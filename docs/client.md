@@ -517,8 +517,11 @@ builds them as workflow artifacts only.
   Wayland, OpenGL and ALSA.
 - None bundle any EA material; the player's files are opened or
   dropped on the window. Our own sample adventures are built in
-  (content.md 7). The forbidden-file check runs on the tree the
-  release is built from.
+  (content.md 7). The release runs the whole CI workflow first
+  (`ci.yml`, the forbidden-file check over the tree among it), and
+  `package.py` stages each package's files in a folder, runs
+  `scripts/check-forbidden-files.sh --dir` over it, and only then
+  archives them.
 
 ## 9. Order of work
 

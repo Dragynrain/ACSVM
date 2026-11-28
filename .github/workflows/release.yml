@@ -18,16 +18,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  forbidden-files:
-    name: Forbidden-file check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: sh scripts/check-forbidden-files.sh --all
+  # The whole CI workflow first (ci.yml: the forbidden-file check, fmt,
+  # clippy, tests, MSRV, wasm, web, Python), so a tag that fails it builds
+  # nothing.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
 
   build:
     name: build (${{ matrix.platform }})
-    needs: forbidden-files
+    needs: ci
     strategy:
       fail-fast: false
       matrix:
@@ -59,19 +59,21 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
       - name: Build (Windows)
         if: matrix.platform == 'windows'
-        run: cargo build -p acs-viewer --profile dist --target x86_64-pc-windows-msvc --features windows-gui
+        run: cargo build --locked -p acs-viewer --profile dist --target x86_64-pc-windows-msvc --features windows-gui
       - name: Build (Linux)
         if: matrix.platform == 'linux'
-        run: cargo build -p acs-viewer --profile dist --target x86_64-unknown-linux-gnu
+        run: cargo build --locked -p acs-viewer --profile dist --target x86_64-unknown-linux-gnu
       - name: Build (macOS, both architectures, joined)
         if: matrix.platform == 'macos'
         run: |
-          cargo build -p acs-viewer --profile dist --target aarch64-apple-darwin
-          cargo build -p acs-viewer --profile dist --target x86_64-apple-darwin
+          cargo build --locked -p acs-viewer --profile dist --target aarch64-apple-darwin
+          cargo build --locked -p acs-viewer --profile dist --target x86_64-apple-darwin
           mkdir -p target/universal
           lipo -create -output target/universal/acs-viewer \
             target/aarch64-apple-darwin/dist/acs-viewer \
             target/x86_64-apple-darwin/dist/acs-viewer
+      # package.py stages each package's files in stage/, runs the
+      # forbidden-file check over them (--dir) and only then archives them.
       - name: Package
         shell: bash
         run: |
@@ -80,7 +82,7 @@ jobs:
             macos)   bin=target/universal/acs-viewer ;;
             linux)   bin=target/x86_64-unknown-linux-gnu/dist/acs-viewer ;;
           esac
-          python3 scripts/package.py "$bin" dist --platform ${{ matrix.platform }} --version "$VERSION"
+          python3 scripts/package.py "$bin" dist --stage stage --platform ${{ matrix.platform }} --version "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.platform }}

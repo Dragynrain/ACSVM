@@ -1,6 +1,6 @@
 """Package a desktop build of the viewer (docs/client.md 8).
 
-Usage: python scripts/package.py BINARY OUTDIR --platform windows|macos|linux [--version V]
+Usage: python scripts/package.py BINARY OUTDIR --platform windows|macos|linux [--version V] [--stage DIR]
 
 BINARY  the built viewer (acs-viewer or acs-viewer.exe)
 OUTDIR  where the package goes: acs-viewer-V-windows-x64.zip,
@@ -10,8 +10,13 @@ OUTDIR  where the package goes: acs-viewer-V-windows-x64.zip,
 Each holds the program, LICENSE, LICENSES/ and a README.txt. The project's
 name comes from the workspace's description in Cargo.toml, never from
 here. V defaults to the workspace version.
+
+The files are staged first, in DIR/NAME/ (default: a temporary folder),
+then scripts/check-forbidden-files.sh --dir runs over the staged folder
+(it needs sh: Git Bash on Windows), and only then is the archive made,
+from the staged files.
 """
-import argparse, io, os, re, stat, tarfile, zipfile
+import argparse, os, re, shutil, stat, subprocess, sys, tarfile, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,36 +93,69 @@ def entries(binary, platform, version, description):
     return files
 
 
+def stage(files, folder):
+    """Write the package's files under folder; (path, file, executable) for each."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    staged = []
+    for name, data, executable in files:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        staged.append((name, path, executable))
+    return staged
+
+
+def check(folder):
+    """The forbidden-file check over the staged folder; exits if it fails."""
+    sh = shutil.which("sh")
+    if not sh:
+        sys.exit("package.py: sh not found (on Windows, run from Git Bash)")
+    script = ROOT / "scripts" / "check-forbidden-files.sh"
+    if subprocess.run([sh, script.as_posix(), "--dir", folder.as_posix()]).returncode != 0:
+        sys.exit(f"package.py: the forbidden-file check failed on {folder}")
+
+
+def archive(staged, out, base, platform):
+    """The archive, from the staged files."""
+    if platform == "linux":
+        with tarfile.open(out, "w:gz") as t:
+            for name, path, executable in staged:
+                info = tarfile.TarInfo(f"{base}/{name}")
+                info.size = path.stat().st_size
+                info.mode = 0o755 if executable else 0o644
+                with path.open("rb") as f:
+                    t.addfile(info, f)
+    else:
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, path, executable in staged:
+                info = zipfile.ZipInfo(f"{base}/{name}", date_time=(2026, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                # Unix permissions, so the app's program stays executable.
+                mode = 0o755 if executable else 0o644
+                info.external_attr = (stat.S_IFREG | mode) << 16
+                z.writestr(info, path.read_bytes())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("binary", type=Path)
     ap.add_argument("outdir", type=Path)
     ap.add_argument("--platform", choices=sorted(NAMES), required=True)
     ap.add_argument("--version")
+    ap.add_argument("--stage", type=Path, help="folder to stage the files in (default: a temporary one)")
     args = ap.parse_args()
     version, description = workspace()
     version = args.version or version
     base = f"acs-viewer-{version}-{NAMES[args.platform]}"
     files = entries(args.binary, args.platform, version, description)
     args.outdir.mkdir(parents=True, exist_ok=True)
-    if args.platform == "linux":
-        out = args.outdir / f"{base}.tar.gz"
-        with tarfile.open(out, "w:gz") as t:
-            for name, data, executable in files:
-                info = tarfile.TarInfo(f"{base}/{name}")
-                info.size = len(data)
-                info.mode = 0o755 if executable else 0o644
-                t.addfile(info, io.BytesIO(data))
-    else:
-        out = args.outdir / f"{base}.zip"
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            for name, data, executable in files:
-                info = zipfile.ZipInfo(f"{base}/{name}", date_time=(2026, 1, 1, 0, 0, 0))
-                info.compress_type = zipfile.ZIP_DEFLATED
-                # Unix permissions, so the app's program stays executable.
-                mode = 0o755 if executable else 0o644
-                info.external_attr = (stat.S_IFREG | mode) << 16
-                z.writestr(info, data)
+    out = args.outdir / f"{base}.{'tar.gz' if args.platform == 'linux' else 'zip'}"
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = (args.stage or Path(tmp)) / base
+        staged = stage(files, folder)
+        check(folder)
+        archive(staged, out, base, args.platform)
     print(f"{out} ({os.path.getsize(out) // 1024} KB, {len(files)} files)")
 
 
