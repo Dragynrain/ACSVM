@@ -186,6 +186,14 @@ holds Constitution with magic defense in the top two bits.
    stay. [research, pass 2; capture: the other disk differed from its copy
    in exactly those 2 bytes in all 3 runs] The back side of the ACS disk
    is never changed. [research, unconfirmed]
+   Which 2 of the name's 10 bytes are cleared, and how the original then
+   tests a roster place as free, is [unknown]. Every name chosen in a run
+   so far had one letter (U, V), which the first 2 bytes hold whole, so
+   clearing those 2 left the whole name blank. A longer name may keep the
+   rest: with only the first 2 bytes (its first 3 letters) cleared, ROBIN
+   HOOD would read "   IN HOOD". **Engine:** the decoder takes a place as
+   free only when its whole name decodes blank, so such a name would stay
+   listed (format notes, Open questions; capture.md 10.52).
 5. **No disk is refused.** Whatever disk is given as the other one, the
    program shows the same steps (3.2), lists that disk's roster and joins
    the chosen player as another adventure's player by 3.3 and 3.4, with no
@@ -619,3 +627,6 @@ holds Constitution with magic defense in the top two bits.
    saved square taken by another player or a creature since.
 8. The new character's picture (2.4): which pictures the original
    offers, in what order, and which is first.
+9. A roster player with a two-word name chosen from the own list: which
+   2 of the name's bytes are cleared, and whether the place stays listed
+   (3.4; planned, capture.md 10.52).

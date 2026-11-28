@@ -4621,3 +4621,16 @@ In this order (planned November 2026):
    3.05M into these 4M runs, inside the last shot or before the round's
    end after the kill), rr31's `arrow-*`
    28 to 59 of 128 or 256 (the same); none of these is wrong.
+52. **A two-word roster name, chosen** (planned November 2026; ours, no
+   research pass: [characters](rules/characters.md) 3.4, format notes,
+   Open questions). Every roster player chosen so far had a one-letter
+   name, so the 2 bytes cleared left the whole name blank. Wanted: a
+   scenario disk with one retired player of ours named with two words
+   (`--player 'name=ROBIN HOOD,...'`, 10 characters, so the packed name
+   fills 7 of its 10 bytes, 3 characters to 2 bytes), started with `start-retired.txt`, the player
+   chosen from the own list and the game saved; then the disk's retired
+   name bytes (creatures + 0x1700 to + 0x1709) read back against the
+   disk before. That gives which 2 bytes are cleared. If the rest of the
+   name stays, the saved disk is started again to see whether the place
+   is still listed (and as what), which settles how the program tests a
+   place as free.

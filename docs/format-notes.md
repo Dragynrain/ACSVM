@@ -584,3 +584,10 @@ Seen by diffing scenario disks (C64):
   by the shipped PC editor may differ, e.g. in door numbering.
 - Music and sound data: still unlocated (expected in the program, not the
   adventure).
+- Retired names: choosing a roster player clears 2 of its name's 10
+  bytes (seen only with one-letter names, where the whole name went
+  blank). Which 2, for a longer name, and how the program then tests a
+  place as free, is unknown. The decoder takes a place as free only when
+  the whole name decodes blank, so a name cleared in its first 2 bytes
+  alone ("   IN HOOD") would stay listed ([characters](rules/characters.md)
+  3.4, capture.md 10.52).
