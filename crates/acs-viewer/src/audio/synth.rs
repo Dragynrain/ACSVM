@@ -3,11 +3,14 @@
 //! The cues made in code (client 6, content 5): `music.rs` says what
 //! each plays, this renders it. Each cue is the same every time.
 
+#[cfg(test)]
 use super::cues::CUES;
 use super::music::{self, Cue, Inst, Pitch, Score};
 use std::f32::consts::TAU;
 
-/// Every cue at `rate` samples a second, cue `n` at index `n - 1`.
+/// Every cue at `rate` samples a second, cue `n` at index `n - 1` (the
+/// output renders each on first use instead).
+#[cfg(test)]
 pub fn bank(rate: u32) -> Vec<Vec<f32>> {
     (1..=CUES).map(|n| cue(n, rate)).collect()
 }

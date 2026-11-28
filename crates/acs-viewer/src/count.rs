@@ -47,8 +47,43 @@ pub fn panic_hook() {
         previous(info);
         let at = info
             .location()
-            .map(|l| format!("panic/{}:{}", l.file(), l.line()))
+            .map(|l| panic_event(l.file(), l.line()))
             .unwrap_or_else(|| "panic/unknown".into());
         event(&at);
     }));
+}
+
+/// A panic's event: the source file from its last `src/` on (or its
+/// name alone), never the full path, which can name the builder's
+/// folders (a dependency's file is an absolute path).
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn panic_event(file: &str, line: u32) -> String {
+    let file = file.replace('\\', "/");
+    let short = match file.rfind("src/") {
+        Some(i) => &file[i..],
+        None => file.rsplit('/').next().unwrap_or(&file),
+    };
+    format!("panic/{short}:{line}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panics_place_keeps_no_folders() {
+        assert_eq!(
+            panic_event("crates/acs-viewer/src/views/walk.rs", 12),
+            "panic/src/views/walk.rs:12"
+        );
+        assert_eq!(
+            panic_event("/home/me/.cargo/registry/src/index/egui-0.37.0/src/lib.rs", 3),
+            "panic/src/lib.rs:3"
+        );
+        assert_eq!(
+            panic_event("C:\\Users\\me\\x\\src\\main.rs", 4),
+            "panic/src/main.rs:4"
+        );
+        assert_eq!(panic_event("/abs/path/build.rs", 5), "panic/build.rs:5");
+    }
 }

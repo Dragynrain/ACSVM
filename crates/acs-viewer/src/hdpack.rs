@@ -25,6 +25,13 @@ pub fn hex(h: u64) -> String {
     format!("{h:016x}")
 }
 
+/// A manifest's hash: exactly 16 lowercase hex digits (client 5), no sign,
+/// no capitals.
+fn parse_hash(s: &str) -> Option<u64> {
+    let ok = s.len() == 16 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    ok.then(|| u64::from_str_radix(s, 16).ok()).flatten()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub format: String,
@@ -75,14 +82,37 @@ impl Pack {
         let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
         decoder.set_transformations(png::Transformations::normalize_to_color8());
         let mut reader = decoder.read_info().map_err(|e| broken(&e))?;
-        let text = reader
-            .info()
-            .utf8_text
-            .iter()
-            .find(|c| c.keyword == KEYWORD)
-            .map(|c| c.get_text())
+        let manifest = |info: &png::Info| {
+            info.utf8_text
+                .iter()
+                .find(|c| c.keyword == KEYWORD)
+                .map(|c| c.get_text())
+        };
+        // The chunk may come before the pixels or after them: `read_info`
+        // stops at the first IDAT, so a chunk after it is only seen once
+        // the frame is read and the rest of the file with it.
+        let early = manifest(reader.info()).is_some();
+        acs_bundle::png_fits(reader.info()).map_err(
+            |e| {
+                if early {
+                    broken(&e)
+                } else {
+                    PackError::NotAPack
+                }
+            },
+        )?;
+        let mut buf = vec![0; reader.output_buffer_size()];
+        let frame = reader
+            .next_frame(&mut buf)
+            .map_err(|e| if early { broken(&e) } else { PackError::NotAPack });
+        if !early {
+            // Some other picture's broken tail is not a pack's problem.
+            let _ = reader.finish();
+        }
+        let text = manifest(reader.info())
             .ok_or(PackError::NotAPack)?
             .map_err(|e| broken(&e))?;
+        let frame = frame?;
         let m: Manifest = serde_json::from_str(&text).map_err(|e| broken(&format!("manifest: {e}")))?;
         if m.format != KEYWORD || m.version != VERSION {
             return Err(broken(&format!(
@@ -90,9 +120,6 @@ impl Pack {
                 m.format, m.version
             )));
         }
-        acs_bundle::png_fits(reader.info()).map_err(|e| broken(&e))?;
-        let mut buf = vec![0; reader.output_buffer_size()];
-        let frame = reader.next_frame(&mut buf).map_err(|e| broken(&e))?;
         let (w, h) = (frame.width, frame.height);
         let rgba: Vec<u8> = match frame.color_type {
             png::ColorType::Rgba => buf[..frame.buffer_size()].to_vec(),
@@ -123,10 +150,8 @@ impl Pack {
         let room = (w / m.tile) * (h / m.tile);
         let mut places = HashMap::new();
         for e in &m.tiles {
-            let hash = u64::from_str_radix(&e.hash, 16)
-                .ok()
-                .filter(|_| e.hash.len() == 16)
-                .ok_or_else(|| broken(&format!("hash {:?} is not 16 hex digits", e.hash)))?;
+            let hash = parse_hash(&e.hash)
+                .ok_or_else(|| broken(&format!("hash {:?} is not 16 lowercase hex digits", e.hash)))?;
             if e.at >= room {
                 return Err(broken(&format!("place {} is past the atlas's {room}", e.at)));
             }
@@ -362,5 +387,45 @@ mod tests {
         let mut old = manifest(16, vec![]);
         old.version = 9;
         assert!(broken(old).contains("version"));
+        // Client 5's hashes are 16 lowercase hex digits, nothing looser.
+        for h in ["00000000000000AB", "+0000000000000ab", "ab", "000000000000000ab"] {
+            let mut m = manifest(16, vec![]);
+            m.tiles.push(Entry {
+                hash: h.into(),
+                at: 0,
+                note: None,
+            });
+            assert!(broken(m).contains("lowercase"), "{h}");
+        }
+        assert_eq!(parse_hash("00000000000000ab"), Some(0xab));
+    }
+
+    /// A pack whose manifest chunk comes after the pixels (allowed in a
+    /// PNG, and what some tools write) loads like one with it before.
+    #[test]
+    fn a_manifest_after_the_pixels_is_found() {
+        let (t, rgba) = (16u32, vec![7u8; 16 * 16 * 4]);
+        let json = serde_json::to_string(&manifest(t, vec![entry(0xab, 0)])).unwrap();
+        // iTXt: keyword, NUL, no compression, method 0, no language, no
+        // translated keyword, the text.
+        let mut data = KEYWORD.as_bytes().to_vec();
+        data.extend_from_slice(&[0, 0, 0, 0, 0]);
+        data.extend_from_slice(json.as_bytes());
+        let mut bytes = Vec::new();
+        {
+            let mut e = png::Encoder::new(&mut bytes, t, t);
+            e.set_color(png::ColorType::Rgba);
+            e.set_depth(png::BitDepth::Eight);
+            let mut w = e.write_header().unwrap();
+            w.write_image_data(&rgba).unwrap();
+            w.write_chunk(png::chunk::iTXt, &data).unwrap();
+            w.finish().unwrap();
+        }
+        let idat = bytes.windows(4).position(|c| c == b"IDAT").unwrap();
+        let itxt = bytes.windows(4).position(|c| c == b"iTXt").unwrap();
+        assert!(itxt > idat, "the chunk is after the pixels");
+        let pack = Pack::read(&bytes).expect("a pack");
+        assert_eq!((pack.entries, pack.place(0xab)), (1, Some(0)));
+        assert_eq!(&pack.tile_rgba(0)[..4], [7, 7, 7, 7]);
     }
 }

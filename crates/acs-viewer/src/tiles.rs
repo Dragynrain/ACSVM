@@ -59,6 +59,21 @@ impl RenderMode {
     }
 }
 
+/// A grid cell's size in original pixels: the original's pictures all
+/// show at 16 x 16, and a picture of another size is fitted inside one.
+pub const CELL: [u32; 2] = [16, 16];
+
+/// Where a picture of `size` original pixels goes in `cell`: as large as
+/// fits without changing its shape, centred (the whole cell for 16 x 16).
+pub fn fit_in(cell: Rect, size: [usize; 2]) -> Rect {
+    let [w, h] = [size[0].max(1) as f32, size[1].max(1) as f32];
+    if w == h {
+        return cell;
+    }
+    let s = (cell.width() / w).min(cell.height() / h);
+    Rect::from_center_size(cell.center(), Vec2::new(w * s, h * s))
+}
+
 pub struct Tiles {
     textures: Vec<TextureHandle>,
     /// Smoothed mode's textures, made when the mode is first chosen.
@@ -70,7 +85,7 @@ pub struct Tiles {
     /// Each picture's pixels at display size, for the smoothed copies.
     pixels: Vec<Vec<[u8; 4]>>,
     mode: RenderMode,
-    /// Display size of one picture in original pixels (16 x 16).
+    /// A grid cell in original pixels: always `CELL` (client 5).
     pub size: [u32; 2],
     /// Palette colour 0, the background of every picture.
     pub background: Color32,
@@ -97,14 +112,9 @@ impl Tiles {
                 ctx.load_texture(format!("picture-{i}"), image, TextureOptions::NEAREST)
             })
             .collect();
-        let size = adv
-            .pictures
-            .first()
-            .map(|p| {
-                let (w, h) = p.display_size();
-                [w, h]
-            })
-            .unwrap_or([16, 16]);
+        // One cell shape for every grid, whatever picture 0 is: a bundle
+        // may mix sizes, and each picture is fitted inside its cell.
+        let size = CELL;
         let background = adv
             .palette
             .colors
@@ -234,11 +244,17 @@ impl Tiles {
 
     /// Paints `picture` into `rect`, or the background colour if there is none.
     pub fn paint(&self, painter: &egui::Painter, picture: Option<u16>, rect: Rect) {
-        match picture.and_then(|p| self.get(p)) {
-            Some(t) => {
+        match picture.and_then(|p| self.get(p).map(|t| (p, t))) {
+            Some((p, t)) => {
+                // The picture's own shape (its Original texture's), so an
+                // HD or smoothed copy fits as the original would.
+                let shape = self.textures.get(p as usize).map_or([16, 16], |o| o.size());
+                if shape[0] != shape[1] {
+                    painter.rect_filled(rect, 0.0, self.background);
+                }
                 painter.image(
                     t.id(),
-                    rect,
+                    fit_in(rect, shape),
                     Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                     Color32::WHITE,
                 );
@@ -369,6 +385,21 @@ mod tests {
         assert_eq!(g.tile, Vec2::splat(48.0)); // 96 physical pixels
                                                // Centred, on a physical pixel.
         assert_eq!(g.origin, Pos2::new(10.0, 10.0));
+    }
+
+    #[test]
+    fn a_picture_of_another_shape_fits_inside_its_cell() {
+        let cell = Rect::from_min_size(Pos2::new(10.0, 20.0), Vec2::splat(32.0));
+        assert_eq!(fit_in(cell, [16, 16]), cell);
+        assert_eq!(fit_in(cell, [64, 64]), cell);
+        let tall = fit_in(cell, [8, 16]);
+        assert_eq!(
+            tall,
+            Rect::from_min_size(Pos2::new(18.0, 20.0), Vec2::new(16.0, 32.0))
+        );
+        let wide = fit_in(cell, [16, 8]);
+        assert_eq!(wide.size(), Vec2::new(32.0, 16.0));
+        assert_eq!(wide.center(), cell.center());
     }
 
     #[test]

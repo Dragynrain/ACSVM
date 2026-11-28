@@ -47,7 +47,10 @@ pub fn install(ctx: &Context) {
 /// The kit font at about `points`, times the text-size option, rounded to
 /// a whole multiple of the font's pixel on this screen (at least 1x).
 pub fn kit(ctx: &Context, points: f32, bold: bool) -> FontId {
-    let text = crate::access::Access::get(ctx).text;
+    let range = crate::access::Access::TEXT_RANGE;
+    let text = crate::access::Access::get(ctx)
+        .text
+        .clamp(*range.start(), *range.end());
     FontId::new(
         size(points * text, ctx.pixels_per_point()),
         FontFamily::Name(if bold { BOLD } else { REGULAR }.into()),

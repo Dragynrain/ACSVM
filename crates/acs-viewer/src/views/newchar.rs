@@ -123,10 +123,12 @@ fn ratings(ui: &mut egui::Ui, p: &Player) {
 
 /// The New character screen (client 4.2): `Begin` puts the walk in `doc`.
 pub fn show_new_character(doc: &mut Doc, ui: &mut egui::Ui) {
-    let adv = doc.decoded.adventure.clone();
+    // Borrowed field by field, not cloned each frame.
+    let adv = &doc.decoded.adventure;
+    let tiles = &doc.tiles;
     let n = doc
         .creating
-        .get_or_insert_with(|| NewCharacter::new(&adv, Rules::default()));
+        .get_or_insert_with(|| NewCharacter::new(adv, Rules::default()));
     let mut begin = false;
     egui::CentralPanel::default_margins().show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -178,11 +180,11 @@ pub fn show_new_character(doc: &mut Doc, ui: &mut egui::Ui) {
                     .on_hover_text("New dice. The original rolls once; nothing has been played yet.")
                     .clicked()
                 {
-                    n.roll(&adv, fresh_seed());
+                    n.roll(adv, fresh_seed());
                 }
                 ui.add_space(8.0);
                 ui.label(RichText::new("Look").strong());
-                picture_grid(ui, &doc.tiles, &adv, &mut n.picture, 48.0);
+                picture_grid(ui, tiles, adv, &mut n.picture, 48.0);
                 ui.add_space(10.0);
                 if ui
                     .button(RichText::new("Begin").font(crate::fonts::kit(ui.ctx(), 22.0, false)))
@@ -197,7 +199,7 @@ pub fn show_new_character(doc: &mut Doc, ui: &mut egui::Ui) {
     });
     if begin {
         if let Some(n) = doc.creating.take() {
-            doc.walk = Some(n.begin(&adv));
+            doc.walk = Some(n.begin(adv));
         }
     }
 }

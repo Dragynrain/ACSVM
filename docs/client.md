@@ -200,7 +200,12 @@ shows. [choice: a presentation, not a rule; the maintainer, November
     goes after it has held 50 ms, a diagonal at once, so pressing two
     arrows is not a stray step first). Held, it repeats after 0.35 s,
     every 0.18 s. On the board these are steps, the cursor or the
-    drop; with a button focused, they move the focus.
+    drop; with a button focused, they move the focus. With Diagonal
+    moves off, on the board the stick goes to the nearest of the four
+    arrows and two D-pad arrows together send nothing (also while a
+    cursor is up, which the viewer's input feed can't see).
+  - In the browser an idle screen still polls every 250 ms, as a pad
+    shows only to a frame that looks for it.
   - South (A, Cross): Space (Rest, OK, the store's button, a focused
     button). East (B, Circle): Escape (cancel, leave the store, and
     back from the menus to the board). West (X, Square): Fire, as the
@@ -305,6 +310,12 @@ cached between sessions (the design's IndexedDB cache isn't needed).
 The top bar's Look menu switches between Original and Smoothed for every
 view; `--render smoothed` starts in it.
 
+**The grid's cells.** Every grid's cell is 16 x 16 original pixels, in
+every mode, whatever picture 0's size. A picture of another display size
+(a bundle may mix them, content.md 2) is drawn as large as fits inside
+its cell without changing its shape, centred on the background colour;
+its HD or smoothed copy takes the same place.
+
 **HD packs.** A pack is replacement art for original pictures, keyed by
 a hash of each picture's pixels, so it names a tile without containing
 it (design.md, "Render modes"). Each replacement is drawn fresh from what
@@ -372,8 +383,10 @@ client's choice:** one cue at a time, and a new one replaces whatever
 plays, a looping theme included. Every other cue plays once and stops.
 
 **Cues.** 30 cues of our own, composed for the project (content.md 5):
-scores in `audio/music.rs`, rendered by `audio/synth.rs` when the
-output opens, so nothing is shipped or copied. Effects 1-12 are under a
+scores in `audio/music.rs`, rendered by `audio/synth.rs` the first time
+each plays and kept for the session, so nothing is shipped or copied.
+A cue is rendered at the device's rate up to 48 kHz; a faster device
+steps through it, taking the line between two samples. Effects 1-12 are under a
 second; themes are short pieces, and the looping ones (14-17) end on
 silence, so they repeat without a click. The original's own audio,
 read from the user's disk, can come later through research.
@@ -381,7 +394,12 @@ read from the user's disk, can come later through research.
 **Output.** `cpal`, on the desktop and in the browser (its Web Audio
 host). The output opens at the first cue after an input, since a
 browser plays nothing before one; a cue arriving before then is
-dropped. Cues from the commands a session starts with (`--walk`, a
+dropped. In the browser the first input also opens and resumes the
+output, and each cue resumes it again, for iOS Safari, which starts
+sound only from an input (untested on a device). The output is reopened
+only when its stream is lost (the device gone, the stream invalidated,
+a backend error), not on an underrun or a followed route change.
+Cues from the commands a session starts with (`--walk`, a
 loaded save's replay) are not played.
 
 **Controls.** In the info column: a volume slider (default 70%) and a
@@ -462,7 +480,11 @@ characters the adventure's disk holds on its own roster (characters
 written, so every new game offers them again. Panel sizes are not kept. A
 screenshot run or a scripted walk (`--screenshot`, `--walk`, `--load`)
 neither reads nor writes any of it, and `--text-size` and
-`--colour-blind` win over the kept options.
+`--colour-blind` win over the kept options. A kept value that can't be
+read (damaged, or written by a newer build) is not overwritten: the
+first save sets it aside under `kept-unreadable` (`kept-unreadable-2`
+and on if that is taken), the session starts afresh, and a line says
+so. A kept text size outside the slider's range is brought inside it.
 
 ### 7.3 Help windows
 
@@ -595,7 +617,8 @@ playtest reaches the parts that matter. The native build counts nothing.
   the loader takes it for), `open/failed` (it didn't open), `play/new` (a
   new game started), `won` (a game was won; once a game, and not again for
   a save loaded after the win) and `panic/FILE:LINE` (the viewer crashed,
-  where; the message is left out, since it can hold a file's name or
+  where: the source file from its last `src/` on, never a full path;
+  the message is left out, since it can hold a file's name or
   contents). Never a file name, an adventure's contents, a save, a
   character's name or anything typed. The events live in
   `crates/acs-viewer/src/count.rs`; adding one is a change to this list.

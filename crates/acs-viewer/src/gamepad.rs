@@ -48,11 +48,19 @@ pub struct Stick {
 
 impl Stick {
     /// The key for the direction held, if any: arrows, and Home, PageUp,
-    /// End and PageDown for the diagonals (play mode's keys).
-    fn key(&self) -> Option<Key> {
+    /// End and PageDown for the diagonals (play mode's keys). Without
+    /// `diagonals` (the game's Diagonal moves off) the stick snaps to the
+    /// nearest of the four arrows, and two D-pad arrows held send nothing,
+    /// as a corner key would be ignored.
+    fn key(&self, diagonals: bool) -> Option<Key> {
         let mut dx = self.right as i8 - self.left as i8;
         let mut dy = self.down as i8 - self.up as i8;
-        if dx == 0 && dy == 0 && self.x.hypot(self.y) > DEADZONE {
+        if dx == 0 && dy == 0 && self.x.hypot(self.y) > DEADZONE && !diagonals {
+            // Four sectors of 90 degrees.
+            let a = self.y.atan2(self.x).to_degrees();
+            let sector = ((a + 360.0 + 45.0) / 90.0) as i32 % 4;
+            (dx, dy) = [(1, 0), (0, -1), (-1, 0), (0, 1)][sector as usize];
+        } else if dx == 0 && dy == 0 && self.x.hypot(self.y) > DEADZONE {
             // Eight sectors of 45 degrees.
             let a = self.y.atan2(self.x).to_degrees();
             let sector = ((a + 360.0 + 22.5) / 45.0) as i32 % 8;
@@ -66,6 +74,9 @@ impl Stick {
                 (0, 1),
                 (1, 1),
             ][sector as usize];
+        }
+        if !diagonals && dx != 0 && dy != 0 {
+            return None;
         }
         Some(match (dx, dy) {
             (0, -1) => Key::ArrowUp,
@@ -168,10 +179,19 @@ impl<Id: PartialEq + Copy> Pads<Id> {
         }
     }
 
-    /// Pad `id`'s direction at time `now` (s): a key when it goes.
-    pub fn stick(&mut self, id: Id, s: Stick, now: f64, player: Option<usize>, out: &mut Out) {
+    /// Pad `id`'s direction at time `now` (s): a key when it goes;
+    /// `diagonals` as for `Stick::key`.
+    pub fn stick(
+        &mut self,
+        id: Id,
+        s: Stick,
+        now: f64,
+        player: Option<usize>,
+        diagonals: bool,
+        out: &mut Out,
+    ) {
         let Some(slot) = self.slot(id) else { return };
-        let key = s.key();
+        let key = s.key(diagonals);
         let plays = self.plays(slot, player);
         let h = &mut self.held[slot];
         if key != h.key {
@@ -238,8 +258,9 @@ impl Gamepads {
     /// `Pads::plays`. A pad takes its slot on its first press, not when it
     /// connects, so a device that never presses (a receiver or wheel
     /// gilrs lists as a pad) takes none. Keeps frames coming while a pad
-    /// is in: gilrs does not wake the window.
-    pub fn feed(&mut self, ctx: &egui::Context, raw: &mut RawInput, player: Option<usize>) {
+    /// is in: gilrs does not wake the window. `diagonals` as for
+    /// `Stick::key`.
+    pub fn feed(&mut self, ctx: &egui::Context, raw: &mut RawInput, player: Option<usize>, diagonals: bool) {
         let Some(g) = &mut self.gilrs else { return };
         let mut out = Out::default();
         while let Some(gilrs::Event { id, event, .. }) = g.next_event() {
@@ -272,10 +293,10 @@ impl Gamepads {
                 x: pad.value(Axis::LeftStickX),
                 y: pad.value(Axis::LeftStickY),
             };
-            if s.key().is_some() {
+            if s.key(true).is_some() {
                 self.pads.connect(id);
             }
-            self.pads.stick(id, s, now, player, &mut out);
+            self.pads.stick(id, s, now, player, diagonals, &mut out);
         }
         out.feed(raw);
         // Fire lasts one frame: one the board didn't take (a title page,
@@ -285,11 +306,14 @@ impl Gamepads {
             ctx.data_mut(|d| d.insert_temp(fire_id(), true));
         }
         // Smoothly once a pad plays; slowly while one only waits for its
-        // first press.
+        // first press. A browser reports a pad only once a frame polls for
+        // it, so there an idle screen keeps looking, slowly.
         let ms = if self.pads.any() {
             16
         } else if g.gamepads().next().is_some() {
             100
+        } else if cfg!(target_arch = "wasm32") {
+            250
         } else {
             return;
         };
@@ -320,7 +344,7 @@ mod tests {
                 y,
                 ..Stick::default()
             }
-            .key()
+            .key(true)
         };
         assert_eq!(at(0.2, 0.3), None);
         assert_eq!(at(0.0, 0.9), Some(Key::ArrowUp));
@@ -334,7 +358,32 @@ mod tests {
             left: true,
             ..Stick::default()
         };
-        assert_eq!(both.key(), Some(Key::Home));
+        assert_eq!(both.key(true), Some(Key::Home));
+    }
+
+    #[test]
+    fn without_diagonals_the_stick_snaps_to_the_nearest_arrow() {
+        let at = |x, y| {
+            Stick {
+                x,
+                y,
+                ..Stick::default()
+            }
+            .key(false)
+        };
+        assert_eq!(at(0.2, 0.3), None);
+        assert_eq!(at(0.6, 0.7), Some(Key::ArrowUp));
+        assert_eq!(at(0.7, 0.6), Some(Key::ArrowRight));
+        assert_eq!(at(-0.7, -0.6), Some(Key::ArrowLeft));
+        assert_eq!(at(-0.6, -0.7), Some(Key::ArrowDown));
+        assert_eq!(at(0.0, 0.9), Some(Key::ArrowUp));
+        // Two D-pad arrows make a corner, which would be ignored.
+        let both = Stick {
+            up: true,
+            left: true,
+            ..Stick::default()
+        };
+        assert_eq!(both.key(false), None);
     }
 
     #[test]
@@ -342,7 +391,7 @@ mod tests {
         let mut p = Pads::<u8>::default();
         p.connect(7);
         let mut out = Out::default();
-        let mut at = |t: f64, s: Stick, out: &mut Out| p.stick(7, s, t, None, out);
+        let mut at = |t: f64, s: Stick, out: &mut Out| p.stick(7, s, t, None, true, out);
         at(0.0, up(), &mut out);
         at(0.03, up(), &mut out);
         assert!(out.keys.is_empty(), "not before it settles");
@@ -365,13 +414,13 @@ mod tests {
         let mut p = Pads::<u8>::default();
         p.connect(1);
         let mut out = Out::default();
-        p.stick(1, up(), 0.0, None, &mut out);
+        p.stick(1, up(), 0.0, None, true, &mut out);
         let ne = Stick {
             up: true,
             right: true,
             ..Stick::default()
         };
-        p.stick(1, ne, 0.02, None, &mut out);
+        p.stick(1, ne, 0.02, None, true, &mut out);
         assert_eq!(keys(&out), [Key::PageUp]);
     }
 

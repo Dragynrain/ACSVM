@@ -12,8 +12,8 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui, r: usize) {
     let Some(region) = adv.regions.get(r) else { return };
     let (rooms, bounds) = scene::region_layout(region);
     let mut action = None;
-    let focus = doc.selected.or(doc.hover);
-    let room_at = |x: u8, y: u8| -> Option<usize> { room_at(&rooms, bounds?, x, y) };
+    let focus = doc.region_hover;
+    let room_at = |x: u16, y: u16| -> Option<usize> { room_at(&rooms, bounds?, x, y) };
 
     let mut show_info = doc.show_info;
     egui::Panel::right("region-info")
@@ -78,7 +78,9 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui, r: usize) {
                 }
             }
         }
-        hover = hovered_cell(&resp, &grid).map(|(x, y)| (x as u8, y as u8));
+        // Cells past a u16 are past any region grid: no room there.
+        hover = hovered_cell(&resp, &grid)
+            .and_then(|(x, y)| Some((u16::try_from(x).ok()?, u16::try_from(y).ok()?)));
         let target = hover.and_then(|(x, y)| room_at(x, y));
         if let Some(i) = target {
             if let Some((_, g)) = rooms.iter().find(|(k, _)| *k == i) {
@@ -94,14 +96,14 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui, r: usize) {
             }
         }
     });
-    doc.hover = hover;
+    doc.region_hover = hover;
     apply(doc, action);
 }
 
 /// The room under a square of the drawn region (relative to `bounds`),
 /// preferring one whose inside holds it, since neighbours share walls.
-fn room_at(rooms: &[(usize, GridRect)], bounds: GridRect, x: u8, y: u8) -> Option<usize> {
-    let (gx, gy) = (bounds.x + x as u16, bounds.y + y as u16);
+fn room_at(rooms: &[(usize, GridRect)], bounds: GridRect, x: u16, y: u16) -> Option<usize> {
+    let (gx, gy) = (bounds.x.checked_add(x)?, bounds.y.checked_add(y)?);
     let inside = |g: &GridRect| gx > g.x && gy > g.y && gx + 1 < g.x + g.w && gy + 1 < g.y + g.h;
     rooms
         .iter()
@@ -185,5 +187,22 @@ mod tests {
         assert_eq!(room_at(&rooms, bounds, 5, 1), Some(1)); // inside B
         assert_eq!(room_at(&rooms, bounds, 4, 1), Some(0)); // the shared wall: first room
         assert_eq!(room_at(&rooms, bounds, 7, 0), Some(1)); // B's corner
+    }
+
+    /// A region wider than 256 squares: a square past 255 finds its own
+    /// room, not the one 256 squares to its left.
+    #[test]
+    fn a_wide_regions_far_rooms_are_found() {
+        let g = |x| GridRect { x, y: 0, w: 4, h: 4 };
+        let rooms = [(0, g(0)), (1, g(300))];
+        let bounds = GridRect {
+            x: 0,
+            y: 0,
+            w: 304,
+            h: 4,
+        };
+        assert_eq!(room_at(&rooms, bounds, 301, 1), Some(1));
+        assert_eq!(room_at(&rooms, bounds, 45, 1), None);
+        assert_eq!(room_at(&rooms, bounds, 1, 1), Some(0));
     }
 }

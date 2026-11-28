@@ -14,6 +14,43 @@ pub struct Incoming {
     pub bytes: Result<Vec<u8>, String>,
 }
 
+/// The largest file the viewer opens: a bundle's cap on any one entry
+/// (64 MiB), far past every real input (an Amiga disk is 880 KB, a bundle
+/// or an HD pack a few MiB), so a wrong file can't fill the memory.
+pub const FILE_MAX: u64 = acs_bundle::ENTRY_MAX;
+
+/// Why a file of `len` bytes is not read, if it is too large.
+pub fn too_large(len: u64) -> Option<String> {
+    (len > FILE_MAX).then(|| {
+        format!(
+            "{:.1} MiB is past the {} MiB the viewer opens (no adventure, save or HD pack is near that)",
+            len as f64 / (1 << 20) as f64,
+            FILE_MAX >> 20
+        )
+    })
+}
+
+/// Refuses bytes already read that are too large (a browser's file,
+/// whose size is known only once read).
+pub fn checked(bytes: Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+    let bytes = bytes?;
+    match too_large(bytes.len() as u64) {
+        Some(why) => Err(why),
+        None => Ok(bytes),
+    }
+}
+
+/// Reads a file from disk, refusing one too large before reading it.
+/// (The command line's paths: the browser has no disk to read.)
+pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
+    let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
+    let len = std::fs::metadata(path).map_err(cannot)?.len();
+    if let Some(why) = too_large(len) {
+        return Err(format!("cannot read {}: {why}", path.display()));
+    }
+    std::fs::read(path).map_err(cannot)
+}
+
 /// Picks the platform from the extension (or the Amiga's `adventure` file
 /// name), falling back to the size: every C64 adventure is a whole `.d64`
 /// disk, so a disk-sized file is a C64 one, and the Amiga's file and disks
@@ -77,6 +114,17 @@ pub fn display_name(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_past_the_cap_is_refused_with_a_reason() {
+        assert_eq!(too_large(901_120), None, "an Amiga disk");
+        assert_eq!(too_large(FILE_MAX), None);
+        assert!(too_large(FILE_MAX + 1).unwrap().contains("64 MiB"));
+        assert!(checked(Ok(vec![0; 10])).is_ok());
+        assert_eq!(checked(Err("gone".into())), Err("gone".into()));
+        let missing = read_file(Path::new("no such file here.d64")).unwrap_err();
+        assert!(missing.starts_with("cannot read"), "{missing}");
+    }
 
     #[test]
     fn platform_from_extension_then_size() {
@@ -163,6 +211,9 @@ mod tests {
         tiles.set_mode(&ctx, RenderMode::Smoothed);
         assert_eq!(tiles.get(last).unwrap().size(), [32, 64]);
         assert_eq!(tiles.get(0).unwrap().size(), [64, 64]);
+        // A narrow picture 0 doesn't set the grid's cell shape.
+        adventure.pictures.swap(0, last as usize);
+        assert_eq!(Tiles::new(&ctx, &adventure).size, [16, 16]);
     }
 
     #[test]

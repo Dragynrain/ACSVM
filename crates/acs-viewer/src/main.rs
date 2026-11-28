@@ -67,11 +67,19 @@ fn main() -> eframe::Result {
             )
         }),
     };
+    // A size asked for on the command line may be below the usual
+    // minimum (a small --size, or --ppp under the screen's scale): the
+    // window must be able to reach it, or a screenshot waits for it.
+    let min = if args.size.is_some() || args.ppp.is_some() {
+        [16.0, 16.0]
+    } else {
+        [480.0, 320.0]
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(&title)
             .with_inner_size(args.size.unwrap_or([1280.0, 800.0]))
-            .with_min_inner_size([480.0, 320.0])
+            .with_min_inner_size(min)
             .with_drag_and_drop(true),
         ..Default::default()
     };

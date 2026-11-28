@@ -3,6 +3,8 @@
 //! Which cue does what, and the one-cue-at-a-time player that the output
 //! pulls samples from (client 6). No device here, so it is testable.
 
+use std::sync::Arc;
+
 /// The Play Music choices (magic 3, action 11).
 pub const CUES: u8 = 30;
 
@@ -19,27 +21,40 @@ pub fn loops(n: u8) -> bool {
 
 /// One cue at a time: a new one replaces whatever plays (client 6).
 pub struct Player {
-    /// Cue `n`'s samples at `bank[n - 1]`.
-    bank: Vec<Vec<f32>>,
-    /// The cue playing and the next sample.
-    now: Option<(u8, usize)>,
+    /// The cue playing, its samples and the next sample's place in them.
+    now: Option<(u8, Arc<Vec<f32>>, f64)>,
+    /// Samples of a cue per device sample: the cues are rendered at most
+    /// at `RENDER_MAX` a second, so a faster device steps through them
+    /// (1 when the rates match, which plays every sample as rendered).
+    step: f64,
     /// 0..=1.
     pub volume: f32,
 }
 
+/// The fastest rate a cue is rendered at: a 192 or 384 kHz device would
+/// otherwise cost seconds and hundreds of megabytes for no audible gain.
+pub const RENDER_MAX: u32 = 48_000;
+
+/// The rate cues are rendered at for a device playing `rate` a second.
+pub fn render_rate(rate: u32) -> u32 {
+    rate.clamp(1, RENDER_MAX)
+}
+
 impl Player {
-    pub fn new(bank: Vec<Vec<f32>>) -> Self {
+    /// A player for a device at `rate` samples a second.
+    pub fn new(rate: u32) -> Self {
         Player {
-            bank,
             now: None,
+            step: render_rate(rate) as f64 / rate.max(1) as f64,
             volume: 1.0,
         }
     }
 
-    /// Starts cue `n`, replacing what plays; other numbers are ignored.
-    pub fn start(&mut self, n: u8) {
-        if (1..=CUES).contains(&n) && self.bank.len() >= n as usize {
-            self.now = Some((n, 0));
+    /// Starts cue `n` with its samples (rendered at `render_rate`),
+    /// replacing what plays; other numbers are ignored.
+    pub fn start(&mut self, n: u8, samples: Arc<Vec<f32>>) {
+        if (1..=CUES).contains(&n) {
+            self.now = Some((n, samples, 0.0));
         }
     }
 
@@ -50,26 +65,39 @@ impl Player {
     /// The cue playing.
     #[cfg(test)]
     pub fn playing(&self) -> Option<u8> {
-        self.now.map(|(n, _)| n)
+        self.now.as_ref().map(|(n, _, _)| *n)
     }
 
     /// The next sample: a looping theme starts over at its end, any other
-    /// cue stops there.
+    /// cue stops there. Between two rendered samples (a device faster
+    /// than `RENDER_MAX`) it takes the line between them.
     pub fn next_sample(&mut self) -> f32 {
-        let Some((n, pos)) = self.now.as_mut() else {
+        let Some((n, buf, pos)) = self.now.as_mut() else {
             return 0.0;
         };
-        let buf = &self.bank[*n as usize - 1];
-        if *pos >= buf.len() {
-            if loops(*n) && !buf.is_empty() {
-                *pos = 0;
+        let len = buf.len() as f64;
+        let looping = loops(*n) && !buf.is_empty();
+        if *pos >= len {
+            if looping {
+                *pos = (*pos - len).min(len - 1.0).max(0.0);
             } else {
                 self.now = None;
                 return 0.0;
             }
         }
-        let v = buf[*pos];
-        *pos += 1;
+        let i = *pos as usize;
+        let frac = (*pos - i as f64) as f32;
+        let v = if frac == 0.0 {
+            buf[i]
+        } else {
+            let next = match buf.get(i + 1) {
+                Some(&v) => v,
+                None if looping => buf[0],
+                None => 0.0,
+            };
+            buf[i] + (next - buf[i]) * frac
+        };
+        *pos += self.step;
         v * self.volume
     }
 }
@@ -79,8 +107,12 @@ mod tests {
     use super::*;
 
     fn player() -> Player {
-        // Cue n: n samples, each worth n.
-        Player::new((1..=CUES).map(|n| vec![n as f32; n as usize]).collect())
+        Player::new(44_100)
+    }
+
+    /// Cue n: n samples, each worth n.
+    fn cue(n: u8) -> Arc<Vec<f32>> {
+        Arc::new(vec![n as f32; n as usize])
     }
 
     fn take(p: &mut Player, k: usize) -> Vec<f32> {
@@ -99,10 +131,10 @@ mod tests {
     #[test]
     fn a_cue_plays_once_and_a_looping_theme_starts_over() {
         let mut p = player();
-        p.start(2);
+        p.start(2, cue(2));
         assert_eq!(take(&mut p, 4), [2.0, 2.0, 0.0, 0.0]);
         assert_eq!(p.playing(), None);
-        p.start(14);
+        p.start(14, cue(14));
         assert_eq!(take(&mut p, 30).iter().filter(|&&v| v == 14.0).count(), 30);
         assert_eq!(p.playing(), Some(14));
     }
@@ -110,16 +142,37 @@ mod tests {
     #[test]
     fn a_new_cue_replaces_a_looping_theme_and_volume_scales() {
         let mut p = player();
-        p.start(15);
+        p.start(15, cue(15));
         take(&mut p, 20);
         p.volume = 0.5;
-        p.start(1);
+        p.start(1, cue(1));
         assert_eq!(take(&mut p, 2), [0.5, 0.0]);
-        p.start(0);
-        p.start(31);
+        p.start(0, cue(0));
+        p.start(31, cue(31));
         assert_eq!(p.playing(), None);
-        p.start(16);
+        p.start(16, cue(16));
         p.stop();
         assert_eq!(p.next_sample(), 0.0);
+    }
+
+    #[test]
+    fn cues_render_at_most_at_48k_and_a_faster_device_steps_through_them() {
+        assert_eq!(render_rate(44_100), 44_100);
+        assert_eq!(render_rate(48_000), 48_000);
+        assert_eq!(render_rate(384_000), 48_000);
+        // At the device's own rate every sample plays as rendered.
+        let mut p = Player::new(48_000);
+        p.start(1, Arc::new(vec![0.1, 0.2, 0.3]));
+        assert_eq!(take(&mut p, 4), [0.1, 0.2, 0.3, 0.0]);
+        // At twice the rate each sample plays twice, the line between.
+        let mut p = Player::new(96_000);
+        p.start(1, Arc::new(vec![0.0, 1.0]));
+        assert_eq!(take(&mut p, 5), [0.0, 0.5, 1.0, 0.5, 0.0]);
+        assert_eq!(p.playing(), None);
+        // A looping theme wraps without losing its place.
+        let mut p = Player::new(96_000);
+        p.start(14, Arc::new(vec![1.0, 1.0, 1.0]));
+        assert!(take(&mut p, 100).iter().all(|&v| v == 1.0));
+        assert_eq!(p.playing(), Some(14));
     }
 }

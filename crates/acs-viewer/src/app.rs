@@ -33,6 +33,9 @@ pub(crate) const NARROW: f32 = 900.0;
 /// In play mode the menu column shows by default only from this width,
 /// where the board still gets room beside it and the info column (client 2).
 const WALK_NAV: f32 = 1500.0;
+/// Frames `--ppp` waits for the window to reach its size before giving up.
+#[cfg(not(target_arch = "wasm32"))]
+const RESIZE_FRAMES: u32 = 300;
 
 /// Whether the menu column shows when no button has fixed it.
 fn nav_default(doc: Option<&Doc>, width: f32) -> bool {
@@ -82,6 +85,9 @@ pub struct Doc {
     pub selected: Option<(u8, u8)>,
     /// Square under the pointer in the last frame.
     pub hover: Option<(u8, u8)>,
+    /// The region view's square under the pointer: a region may be wider
+    /// than 256 squares, so it is kept apart from `hover`.
+    pub region_hover: Option<(u16, u16)>,
     pub thing: usize,
     pub creature: usize,
     pub message_tab: views::messages::Tab,
@@ -132,6 +138,7 @@ impl Doc {
             highlight: None,
             selected: None,
             hover: None,
+            region_hover: None,
             thing: 0,
             creature: 0,
             message_tab: views::messages::Tab::Long,
@@ -160,6 +167,7 @@ impl Doc {
             self.view = view;
             self.selected = None;
             self.hover = None;
+            self.region_hover = None;
             self.note = None;
         }
     }
@@ -169,6 +177,7 @@ impl Doc {
             self.view = v;
             self.selected = None;
             self.hover = None;
+            self.region_hover = None;
             self.highlight = None;
             self.note = None;
         }
@@ -272,6 +281,17 @@ struct KeptGame {
 
 /// The storage key.
 const KEPT: &str = "kept";
+/// Where a kept value that could not be read is set aside (numbered
+/// after the first, so an older one is never overwritten).
+const KEPT_UNREADABLE: &str = "kept-unreadable";
+
+/// The first free key to set an unreadable kept value aside under.
+fn unreadable_key(taken: impl Fn(&str) -> bool) -> String {
+    std::iter::once(KEPT_UNREADABLE.to_string())
+        .chain((2..).map(|n| format!("{KEPT_UNREADABLE}-{n}")))
+        .find(|k| !taken(k))
+        .expect("an unbounded list has a free key")
+}
 
 pub struct Viewer {
     inbox: Arc<Mutex<Vec<Incoming>>>,
@@ -287,8 +307,9 @@ pub struct Viewer {
     /// `--ppp`: the window size in points still to be reached. The first
     /// frames run at the screen's scale, so panels remember sizes from a
     /// different window; they are forgotten once this size is reached.
+    /// The count is the frames waited so far (`RESIZE_FRAMES` at most).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    resize_to: Option<egui::Vec2>,
+    resize_to: Option<(egui::Vec2, u32)>,
     /// The HD pack loaded this session, for every adventure opened.
     pack: Option<std::rc::Rc<crate::hdpack::Pack>>,
     /// The Options menu (client 7).
@@ -322,6 +343,9 @@ pub struct Viewer {
     /// The open file and the game's seed and command count when last
     /// kept, so an unchanged game isn't written again.
     kept_mark: Option<(String, (u64, usize, u32))>,
+    /// The stored kept value when it could not be read: set aside under
+    /// `KEPT_UNREADABLE` at the next save, before the fresh one is written.
+    kept_unreadable: Option<String>,
 }
 
 impl Viewer {
@@ -343,7 +367,7 @@ impl Viewer {
             show_nav: None,
             show_info: None,
             capture: start.screenshot.map(|p| (p, 10)),
-            resize_to: start.ppp.map(|(_, size)| size.into()),
+            resize_to: start.ppp.map(|(_, size)| (size.into(), 0)),
             pack: None,
             access: crate::access::Access {
                 text: start.text_size.unwrap_or(1.0),
@@ -364,17 +388,37 @@ impl Viewer {
             kept_game: None,
             characters: Vec::new(),
             kept_mark: None,
+            kept_unreadable: None,
         };
         if v.keep {
-            let kept: Kept = cc
-                .storage
-                .and_then(|s| eframe::get_value(s, KEPT))
-                .unwrap_or_default();
+            let stored = cc.storage.and_then(|s| s.get_string(KEPT));
+            let kept: Kept = match &stored {
+                None => Kept::default(),
+                Some(text) => cc
+                    .storage
+                    .and_then(|s| eframe::get_value(s, KEPT))
+                    .unwrap_or_else(|| {
+                        // Unreadable (damaged, or from a newer build): set
+                        // aside on the first save rather than overwritten,
+                        // and the player told.
+                        v.kept_unreadable = Some(text.clone());
+                        v.error = Some(format!(
+                            "The kept options, game and characters could not be read; \
+                             they are set aside under a \"{KEPT_UNREADABLE}\" key and this \
+                             session starts afresh."
+                        ));
+                        Kept::default()
+                    }),
+            };
             // The command line's options win over the kept ones, field by
             // field, so a flag doesn't reset the rest (kept on save).
             if let Some(a) = kept.access {
+                let range = crate::access::Access::TEXT_RANGE;
                 v.access = crate::access::Access {
-                    text: start.text_size.unwrap_or(a.text),
+                    text: start
+                        .text_size
+                        .unwrap_or(a.text)
+                        .clamp(*range.start(), *range.end()),
                     colour_blind: start.colour_blind || a.colour_blind,
                     ..a
                 };
@@ -390,7 +434,7 @@ impl Viewer {
         v.access.set(&cc.egui_ctx);
         // The pack first, so the adventure opens with it.
         if let Some(p) = start.pack {
-            let bytes = std::fs::read(&p).map_err(|e| format!("cannot read {}: {e}", p.display()));
+            let bytes = load::read_file(&p);
             v.open(
                 &cc.egui_ctx,
                 Incoming {
@@ -400,7 +444,7 @@ impl Viewer {
             );
         }
         if let Some(p) = start.path {
-            let bytes = std::fs::read(&p).map_err(|e| format!("cannot read {}: {e}", p.display()));
+            let bytes = load::read_file(&p);
             v.open(
                 &cc.egui_ctx,
                 Incoming {
@@ -442,7 +486,7 @@ impl Viewer {
             doc.tiles.set_mode(&cc.egui_ctx, m);
         }
         if let Some(p) = start.load {
-            let bytes = std::fs::read(&p).map_err(|e| format!("cannot read {}: {e}", p.display()));
+            let bytes = load::read_file(&p);
             v.open(
                 &cc.egui_ctx,
                 Incoming {
@@ -470,9 +514,23 @@ impl Viewer {
     /// and closes the window once it is written.
     #[cfg(not(target_arch = "wasm32"))]
     fn capture_tick(&mut self, ctx: &egui::Context) {
-        if let Some(size) = self.resize_to {
+        if let Some((size, waited)) = &mut self.resize_to {
             ctx.request_repaint();
-            if (ctx.content_rect().size() - size).length() > 1.0 {
+            let now = ctx.content_rect().size();
+            if (now - *size).length() > 1.0 {
+                *waited += 1;
+                if *waited >= RESIZE_FRAMES {
+                    // The window manager won't give that size (a screen
+                    // too small, a minimum): fail rather than wait forever.
+                    eprintln!(
+                        "the window did not reach {}x{} points (it is {:.0}x{:.0}); \
+                         no screenshot taken",
+                        size.x, size.y, now.x, now.y
+                    );
+                    self.resize_to = None;
+                    self.capture = None;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
                 return;
             }
             self.resize_to = None;
@@ -706,7 +764,14 @@ impl Viewer {
         let name = load::display_name(file.path());
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let bytes = file.bytes();
+            // A file on disk is sized before it is read (load::FILE_MAX).
+            let big = std::fs::metadata(file.path())
+                .ok()
+                .and_then(|m| load::too_large(m.len()));
+            let bytes = match big {
+                Some(why) => Err(why),
+                None => load::checked(file.bytes()),
+            };
             self.inbox.lock().unwrap().push(Incoming { name, bytes });
         }
         #[cfg(target_arch = "wasm32")]
@@ -714,7 +779,7 @@ impl Viewer {
             let inbox = self.inbox.clone();
             let ctx = ctx.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let bytes = file.bytes_async().await;
+                let bytes = load::checked(file.bytes_async().await);
                 inbox.lock().unwrap().push(Incoming { name, bytes });
                 ctx.request_repaint();
             });
@@ -725,8 +790,12 @@ impl Viewer {
         let inbox = self.inbox.clone();
         let ctx = ctx.clone();
         let task = async move {
-            let file = rfd::AsyncFileDialog::new()
-                .set_title("Open an adventure or a save")
+            let dialog = rfd::AsyncFileDialog::new().set_title("Open an adventure or a save");
+            // In a browser rfd merges every filter into one accept list,
+            // where "*" is no wildcard and would hide the Amiga's
+            // `adventure` file (no extension): no filters there.
+            #[cfg(not(target_arch = "wasm32"))]
+            let dialog = dialog
                 .add_filter(
                     "Adventures (.d64, .fpy, .hrd, .adf, adventure, .advx)",
                     &[
@@ -735,16 +804,22 @@ impl Viewer {
                 )
                 .add_filter("Saves (.json)", &["json", "JSON"])
                 .add_filter("HD packs (.png)", &["png", "PNG"])
-                .add_filter("All files", &["*"])
-                .pick_file()
-                .await;
+                .add_filter("All files", &["*"]);
+            let file = dialog.pick_file().await;
             if let Some(f) = file {
                 let name = f.file_name();
-                let bytes = f.read().await;
-                inbox.lock().unwrap().push(Incoming {
-                    name,
-                    bytes: Ok(bytes),
-                });
+                // On the desktop the file is sized before it is read.
+                #[cfg(not(target_arch = "wasm32"))]
+                let big = std::fs::metadata(f.path())
+                    .ok()
+                    .and_then(|m| load::too_large(m.len()));
+                #[cfg(target_arch = "wasm32")]
+                let big: Option<String> = None;
+                let bytes = match big {
+                    Some(why) => Err(why),
+                    None => load::checked(Ok(f.read().await)),
+                };
+                inbox.lock().unwrap().push(Incoming { name, bytes });
                 ctx.request_repaint();
             }
         };
@@ -1248,6 +1323,10 @@ impl Viewer {
 impl eframe::App for Viewer {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         if self.keep {
+            if let Some(text) = self.kept_unreadable.take() {
+                let key = unreadable_key(|k| storage.get_string(k).is_some());
+                storage.set_string(&key, text);
+            }
             let kept = self.kept();
             eframe::set_value(storage, KEPT, &kept);
         }
@@ -1266,13 +1345,16 @@ impl eframe::App for Viewer {
     /// Gamepads become the keyboard's keys before the frame (client 4);
     /// on the board, whose turn it is decides which pad plays.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        let player = self
+        let walk = self
             .doc
             .as_ref()
             .filter(|d| d.opening.is_none() && d.creating.is_none())
-            .and_then(|d| d.walk.as_ref())
-            .map(|w| w.game.current());
-        self.pads.feed(ctx, raw_input, player);
+            .and_then(|d| d.walk.as_ref());
+        let player = walk.map(|w| w.game.current());
+        // On the board the stick follows Diagonal moves (corner keys are
+        // ignored without it); elsewhere it reads eight ways as before.
+        let diagonals = walk.is_none_or(|w| w.game.rules().diagonals);
+        self.pads.feed(ctx, raw_input, player, diagonals);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -1366,4 +1448,21 @@ fn title_texture(ctx: &egui::Context) -> egui::TextureHandle {
         &buf[..frame.buffer_size()],
     );
     ctx.load_texture("title", image, egui::TextureOptions::NEAREST)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An unreadable kept value is set aside under the first free key,
+    /// never over an older one (client 7.2).
+    #[test]
+    fn an_unreadable_kept_value_never_overwrites_an_older_one() {
+        assert_eq!(unreadable_key(|_| false), KEPT_UNREADABLE);
+        let taken = [KEPT_UNREADABLE.to_string(), format!("{KEPT_UNREADABLE}-2")];
+        assert_eq!(
+            unreadable_key(|k| taken.iter().any(|t| t == k)),
+            format!("{KEPT_UNREADABLE}-3")
+        );
+    }
 }
