@@ -148,7 +148,7 @@ fn room(room: u8, x: u8, y: u8) -> Location {
 }
 
 fn run(adv: &Adventure, script: &str, seed: u64) -> crate::play::Outcome {
-    let script = parse(script, adv).expect("parses");
+    let script = parse(script, adv, 1).expect("parses");
     play(adv, &script, seed, 1)
 }
 
@@ -184,7 +184,7 @@ expect life >= 10
 #[test]
 fn two_players_reach_the_final_room() {
     let adv = adventure();
-    let script = parse(WALKTHROUGH, &adv).expect("parses");
+    let script = parse(WALKTHROUGH, &adv, 1).expect("parses");
     let out = play(&adv, &script, 7, 1);
     assert_eq!(out.failure, None, "{}", out.progress.join("\n"));
     let p = out.game.players();
@@ -223,6 +223,7 @@ fn a_locked_door_turns_back_the_keyless() {
     let script = parse(
         "goto 1 0\ntake 3 2\ndrop key\nexpect not owns key\ndoor 7 2 avoid-takes\n",
         &adv,
+        1,
     )
     .expect("parses");
     let out = play(&adv, &script, 1, 1);
@@ -236,7 +237,7 @@ fn a_locked_door_turns_back_the_keyless() {
 #[test]
 fn an_unreachable_square_says_what_was_reachable() {
     let adv = adventure();
-    let script = parse("goto 1 0\ntake 3 2\ndoor 7 2\nwalk 3 4\nexpect alive\n", &adv).expect("parses");
+    let script = parse("goto 1 0\ntake 3 2\ndoor 7 2\nwalk 3 4\nexpect alive\n", &adv, 1).expect("parses");
     let out = play(&adv, &script, 3, 1);
     let f = out.failure.expect("fails");
     assert!(f.contains("line 4: walk 3 4"), "{f}");
@@ -260,17 +261,17 @@ fn an_unreachable_square_says_what_was_reachable() {
 #[test]
 fn script_errors_name_the_line() {
     let adv = adventure();
-    let e = parse("walk 1\n", &adv).unwrap_err();
+    let e = parse("walk 1\n", &adv, 1).unwrap_err();
     assert!(e.starts_with("line 1:"), "{e}");
-    let e = parse("as 1\nuse NOTHING\n", &adv).unwrap_err();
+    let e = parse("as 1\nuse NOTHING\n", &adv, 1).unwrap_err();
     assert!(e.contains("no thing is named \"NOTHING\""), "{e}");
-    let e = parse("wait\nplayer 2 name=X\n", &adv).unwrap_err();
+    let e = parse("wait\nplayer 2 name=X\n", &adv, 1).unwrap_err();
     assert!(e.contains("header"), "{e}");
     // Names and numbers both name things; a trailing square is a target.
-    let s = parse("use key 3 4\ndrop LOCKED DOOR e\nready 1\n", &adv).unwrap();
+    let s = parse("use key 3 4\ndrop LOCKED DOOR e\nready 1\n", &adv, 1).unwrap();
     assert_eq!(s.steps.len(), 3);
     // A # inside quotes is the value's, not a comment.
-    let s = parse("player 1 name=\"A#1\" # the first\nwait\n", &adv).unwrap();
+    let s = parse("player 1 name=\"A#1\" # the first\nwait\n", &adv, 1).unwrap();
     assert_eq!(s.players[0].1.name, "A#1");
     assert_eq!(s.steps.len(), 1);
 }
@@ -479,7 +480,7 @@ fn avoid_takes_keeps_off_carriable_things() {
         1,
     );
     assert_eq!(out.failure, None, "{}", out.progress.join("\n"));
-    assert!(parse("wait 2 avoid-takes\n", &adv).is_err());
+    assert!(parse("wait 2 avoid-takes\n", &adv, 1).is_err());
 }
 
 #[test]
@@ -583,7 +584,7 @@ fn first_voyage_plays_to_the_end() {
     assert_eq!(adv.player_pictures.len(), 7);
     assert_eq!(adv.creatures.iter().filter(|c| c.in_use).count(), 1);
     let text = std::fs::read_to_string(dir.join("walkthrough.txt")).unwrap();
-    let script = parse(&text, &adv).unwrap_or_else(|e| panic!("{e}"));
+    let script = parse(&text, &adv, 1).unwrap_or_else(|e| panic!("{e}"));
     for seed in 1..=8 {
         let out = play(&adv, &script, seed, 1);
         assert_eq!(out.failure, None, "seed {seed}:\n{}", out.progress.join("\n"));
@@ -676,7 +677,7 @@ fn a_refused_fire_fails_with_the_engines_reason() {
     let out = run(&adv, "goto 1 0\nfire 6 4\n", 1);
     let f = out.failure.expect("fails");
     assert!(f.contains("no missile weapon is readied"), "{f}");
-    assert!(parse("fire 6\n", &adv).is_err());
+    assert!(parse("fire 6\n", &adv, 1).is_err());
 }
 
 /// The world map's grass rolls a brute (record 0, on 2,3 of its area) at
@@ -734,11 +735,12 @@ fn a_walk_into_an_encounter_stays_in_its_area() {
     assert!(out.failure.expect("fails").contains("in an encounter area"));
     assert!(parse(
         "walk 3 3 avoid-takes encounter\nwalk 3 3 encounter avoid-takes\n",
-        &adv
+        &adv,
+        1
     )
     .is_ok());
-    assert!(parse("door 3 3 encounter\n", &adv).is_err());
-    assert!(parse("expect area 5\n", &adv).is_err());
+    assert!(parse("door 3 3 encounter\n", &adv, 1).is_err());
+    assert!(parse("expect area 5\n", &adv, 1).is_err());
 }
 
 #[test]
@@ -779,4 +781,147 @@ fn a_fire_finds_the_encounter_copy_in_its_area() {
     let out = run(&adv, script, 1);
     assert_eq!(out.failure, None, "{}", out.progress.join("\n"));
     assert!(!out.game.alive(Who::Creature { region: 0, slot: 8 }));
+}
+
+#[test]
+fn header_values_are_range_checked() {
+    let adv = adventure();
+    let bad = |line: &str, want: &str| {
+        let e = parse(&format!("{line}\nwait\n"), &adv, 1).unwrap_err();
+        assert!(e.contains(want), "{line}: {e}");
+    };
+    bad(
+        "player 1 magic_defense=4",
+        "magic_defense 4 is out of range (0..=3)",
+    );
+    bad("player 1 life=0", "out of range (1..=63)");
+    bad(
+        "player 1 constitution=10 life=12",
+        "more than the Constitution 10",
+    );
+    bad("player 1 speed=0", "speed 0 is out of range");
+    bad("player 1 constitution=64", "constitution 64 is out of range");
+    bad("player 1 gold=30000", "gold 30000 is out of range (0..=25000)");
+    bad("player 1 strength=300", "strength 300 is out of range");
+    bad("player 1 strength=x", "should be a number");
+    bad("player 1 name=JOS\u{c9}", "which no C64 key types");
+    bad("player 1 name=\"   X\"", "three spaces");
+    // Things a player can't carry, by name or number; undefined ones too.
+    bad("player 1 \"possessions=LOCKED DOOR\"", "can't carry");
+    bad("player 1 possessions=4", "can't carry");
+    bad("player 1 possessions=60", "not defined");
+    let s = parse(
+        "player 1 name=\"A@B\" constitution=10 life=10 gold=25000 possessions=KEY,5\nwait\n",
+        &adv,
+        1,
+    )
+    .expect("parses");
+    assert_eq!(s.players[0].1.possessions, vec![KEY as u16, SWORD as u16]);
+    assert!(parse("use 60\n", &adv, 1).unwrap_err().contains("not defined"));
+    // Out-of-range numbers in steps say so too.
+    assert!(parse("walk 300 1\n", &adv, 1)
+        .unwrap_err()
+        .contains("X 300 is out of range"));
+}
+
+#[test]
+fn script_text_and_step_arity() {
+    let adv = adventure();
+    // A byte order mark is not part of line 1.
+    assert_eq!(parse("\u{feff}wait\n", &adv, 1).unwrap().steps.len(), 1);
+    assert!(crate::script::text(b"\xEF\xBB\xBFwait\n").is_ok());
+    let e = crate::script::text(b"\xFF\xFEw\0a\0").unwrap_err();
+    assert!(e.contains("UTF-16"), "{e}");
+    for (s, want) in [
+        ("leave now\n", "leave takes nothing after it"),
+        ("save x\n", "save takes nothing after it"),
+        ("restore x\n", "restore takes nothing after it"),
+        ("expect won x\n", "expect won takes nothing after it"),
+        ("expect nothing\n", "dead|won|life"),
+    ] {
+        let e = parse(s, &adv, 1).unwrap_err();
+        assert!(e.contains(want), "{s}: {e}");
+    }
+}
+
+#[test]
+fn as_past_the_player_count_is_refused_when_parsed() {
+    let adv = adventure();
+    let e = parse("wait\nas 2\nwait\n", &adv, 1).unwrap_err();
+    assert!(e.starts_with("line 2:") && e.contains("no player 2"), "{e}");
+    assert!(parse("wait\nas 2\nwait\n", &adv, 2).is_ok());
+    assert!(parse("player 3 name=C\nas 3\nwait\n", &adv, 1).is_ok());
+}
+
+#[test]
+fn as_both_restores_once() {
+    let adv = adventure();
+    let out = run(
+        &adv,
+        "player 2 name=BEN\nas both\nwait\nrestore\nexpect alive\n",
+        1,
+    );
+    assert_eq!(out.failure, None, "{}", out.progress.join("\n"));
+    let restores = out
+        .game
+        .log()
+        .iter()
+        .filter(|c| matches!(c, acs_engine::Command::Restore))
+        .count();
+    assert_eq!(restores, 1);
+}
+
+#[test]
+fn a_retired_player_is_out_of_as_both_and_called_retired() {
+    let adv = adventure();
+    let head = "player 1 name=ANNA\nplayer 2 name=BEN\nas 2\nretire save\nas 1\nwait\nwait\n";
+    // BEN retires; `as both` then plays ANNA alone.
+    let out = run(&adv, &format!("{head}as both\nwait\nexpect alive\n"), 1);
+    assert_eq!(out.failure, None, "{}", out.progress.join("\n"));
+    assert!(!out.game.players()[1].alive);
+    let out = run(&adv, &format!("{head}as 2\nwait\n"), 1);
+    let f = out.failure.expect("fails");
+    assert!(f.contains("BEN is retired"), "{f}");
+}
+
+#[test]
+fn a_refused_newcomer_fails_at_once() {
+    let adv = adventure();
+    let mut script = parse("wait\n", &adv, 1).unwrap();
+    let mut s = crate::script::sturdy(1);
+    s.name = "   X".into();
+    script.players.push((1, s));
+    let out = play(&adv, &script, 1, 2);
+    let f = out.failure.expect("fails");
+    assert!(
+        f.contains("player 2 can't join") && f.contains("three spaces"),
+        "{f}"
+    );
+    assert!(
+        out.game.log().len() < 5,
+        "no waits burnt: {}",
+        out.game.log().len()
+    );
+}
+
+#[test]
+fn the_sink_gets_each_steps_lines_as_the_outcome_has_them() {
+    struct Keep(Vec<String>, Vec<String>);
+    impl crate::play::Sink for Keep {
+        fn progress(&mut self, l: &str) {
+            self.0.push(l.into());
+        }
+        fn trace(&mut self, l: &str) {
+            self.1.push(l.into());
+        }
+    }
+    let adv = adventure();
+    // One that passes, one that fails in a goto that rolls hops back.
+    for text in [WALKTHROUGH, "goto 1 0\ntake 3 2\ndrop key\ngoto 1 2\n"] {
+        let script = parse(text, &adv, 1).unwrap();
+        let mut k = Keep(Vec::new(), Vec::new());
+        let out = crate::play::play_to(&adv, &script, 7, 1, &mut k);
+        assert_eq!(k.0, out.progress);
+        assert_eq!(k.1, out.trace);
+    }
 }

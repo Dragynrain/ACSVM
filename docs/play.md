@@ -13,10 +13,19 @@ acs play ADVENTURE --script FILE --seed N [--players 2] --save OUT.json [--trace
 
 The game starts with player 1 at the adventure's start; players 2.. join
 through Add Someone before the first step (player 1 waits out the round
-that brings them in, which is in the save). The save (`docs/saves.md`) is
-written at the end, also after a failure; so is the trace. A real
-adventure's save and trace are derived from it: write them outside the
-repo.
+that brings them in, which is in the save); an add the engine refuses
+fails the run at once with the engine's reason. The script is UTF-8 (a
+byte order mark first is fine; UTF-16 is refused). Both output files are
+made before play starts, so a bad path, or one that is the adventure, the
+script or the other output, fails at once. The trace is written as play
+goes, each step's lines once the step ends; the save
+(`docs/saves.md`) is written at the end, also after a failure, and each
+is written even when the other could not be. A real adventure's save and
+trace are derived from it: write them outside the repo.
+
+The adventure is played even when the decoder reported errors (they are
+printed first); a run that otherwise succeeds then exits 3, as `dump`
+does ([usage.md](usage.md)).
 
 ## 1. Header
 
@@ -29,13 +38,28 @@ ratings (a `PlayerSetup`). Keys: `name`, `speed`, `strength`,
 not given is a sturdy test character: `PLAYER N`, Speed 7, Strength 15,
 Constitution and Life Force 20, Dexterity and Wisdom 15, Size 12, skills
 40 (Missile 30). There are as many players as `--players` or the highest
-`player N`, whichever is more.
+`player N`, whichever is more; an `as N` past that count is refused when
+the script is read.
+
+Values are checked when the script is read, and a number that doesn't
+fit is "out of range": Speed 1..255 (Speed 0 never moves, movement 2.8),
+Constitution 1..63 (a player slot keeps magic defense in that byte's top
+two bits, characters), Life Force 1..63 and at most the Constitution,
+gold 0..25,000 (inventory 1), the other ratings 0..255. A name is at most
+15 characters, each one a C64 key types (characters 5.3: letters, digits,
+the marks of that table, space; `£`, `↑`, `←`), and may not start with
+three spaces (5.6). Possessions are things a player can carry
+(treasure, magic items, weapons, armor, spells); a thing number that is
+not defined in the adventure is refused anywhere a THING goes.
 
 ## 2. Steps
 
 One step a line; `#` starts a comment. A step is for the players picked
-by the last `as`: `as 1`, `as 2`, ... or `as both` (every player in turn,
-player 1 first). The default is `as 1`. Whenever it is the turn of a
+by the last `as`: `as 1`, `as 2`, ... or `as both` (every player still
+in play, in turn, player 1 first: dead and retired players are left out,
+and a step with no one left fails). `restore` acts on the whole game, so
+under `as both` it runs once. The default is `as 1`. A step for a player
+out of play fails, saying whether that player is dead or retired. Whenever it is the turn of a
 player the step isn't for, the driver plays `Wait` for them. Each
 player's script starts at a turn with moves: a turn of theirs with no
 moves left before their first step that needs one (the first after
@@ -158,11 +182,13 @@ the player is never an end.
 
 ## 4. Failure and output
 
-Each step prints a line: the step and where its player stands. On a
+Each step prints a line (one per player) as soon as it ends: the step
+and where its player stands. On a
 failure the run stops and prints the step, every involved player's state
 (place, Life Force, moves, gold, readied things, possessions) and the
 engine's last log lines; the save and trace so far are still written and
-the exit code is 1.
+the exit code is 1 (also when the save or trace couldn't be written; the
+error names the file).
 
 The trace has one JSON object a line: `{"start": ...}`, then for each
 step `{"step", "line", "text", "players"}` followed by one

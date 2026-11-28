@@ -116,8 +116,19 @@ acs pictures GAME.D64 out/ --scale 4 --sheet
 `dump` writes the canonical adventure model as JSON (`<name>.acs.json` by
 default; that pattern is git-ignored because it is derived from your files).
 `pictures` writes one PNG per picture, with C64 pixels doubled in width, and
-optionally a contact sheet. Warnings about odd data go to stderr; the exit code
-is 2 if the decoder hit data it could not interpret.
+optionally a contact sheet; a picture or sheet past 256 MiB of pixels (the
+most any PNG of ours may decode to) is refused before anything is written,
+so lower `--scale`. `dump -o -` writes the JSON alone on stdout and the
+summary on stderr. `acs extract DISK.adf` writes `DISK/adventure` beside
+the disk (a disk file with no extension gets `DISK.d/adventure`).
+Every command refuses an output that is one of its inputs or another of
+its outputs, and its file errors name the file.
+
+Exit codes: 0 success; 1 an error (a file that can't be read or written, a
+script that doesn't parse, a playthrough step that failed); 2 a usage
+error (clap's: a bad option or value); 3 the decoder hit data it could not
+interpret (warnings and errors go to stderr; `dump`, `pictures` and a
+`play` that otherwise succeeded, [play.md](play.md)).
 
 ## Testing
 

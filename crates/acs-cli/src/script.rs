@@ -4,7 +4,9 @@
 //! `player N key=value ...` lines, then one step a line, `#` comments.
 
 use acs_core::model::{Adventure, MagicDefense, ThingId, ThingKind};
-use acs_engine::{Dir, PlayerSetup, NAME_MAX};
+use acs_engine::characters::{fold_key, name_refused};
+use acs_engine::inventory::{carriable, GOLD_LIMIT};
+use acs_engine::{Dir, PlayerSetup, MAX_PLAYERS, NAME_MAX};
 
 /// Who a step is for: a player index (0-based) or every player in turn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +113,15 @@ pub struct Script {
     pub steps: Vec<Step>,
 }
 
+impl Script {
+    /// The game's players (play.md 1): `--players` or the highest
+    /// `player N` of the header, whichever is more.
+    pub fn count(&self, players: usize) -> usize {
+        let declared = self.players.iter().map(|(n, _)| n + 1).max().unwrap_or(1);
+        players.max(declared).clamp(1, MAX_PLAYERS)
+    }
+}
+
 /// The default player: a sturdy test character, not a rolled one.
 pub fn sturdy(index: usize) -> PlayerSetup {
     PlayerSetup {
@@ -180,8 +191,71 @@ fn words(line: &str) -> Result<Vec<String>, String> {
 }
 
 fn num<T: std::str::FromStr>(s: &str, what: &str) -> Result<T, String> {
-    s.parse()
-        .map_err(|_| format!("{what} should be a number, not \"{s}\""))
+    s.parse().map_err(|_| {
+        if s.parse::<i128>().is_ok() {
+            format!("{what} {s} is out of range")
+        } else {
+            format!("{what} should be a number, not \"{s}\"")
+        }
+    })
+}
+
+/// A whole number in `lo..=hi`.
+fn ranged(s: &str, what: &str, lo: u32, hi: u32) -> Result<u32, String> {
+    let n: i128 = num(s, what)?;
+    if n < i128::from(lo) || n > i128::from(hi) {
+        return Err(format!("{what} {s} is out of range ({lo}..={hi})"));
+    }
+    Ok(n as u32)
+}
+
+/// A header rating in `lo..=hi`.
+fn rating(s: &str, what: &str, lo: u8, hi: u8) -> Result<u8, String> {
+    ranged(s, what, lo.into(), hi.into()).map(|n| n as u8)
+}
+
+/// The keys the C64's name entry puts down as a space (characters 5.3).
+/// Any other character that folds to a space has no key of its own, so
+/// the engine would quietly make it a space (5.7).
+const SPACE_KEYS: &str = " @#$%()<>[]";
+
+/// A name as the engine takes it (characters 5): at most [`NAME_MAX`]
+/// characters, each one a C64 key types, and not three spaces at the
+/// start (asked for again, 5.6; the engine refuses it, 5.8).
+fn name(v: &str) -> Result<String, String> {
+    if v.chars().count() > NAME_MAX {
+        return Err(format!("name \"{v}\" is longer than {NAME_MAX}"));
+    }
+    if let Some(c) = v.chars().find(|&c| fold_key(c) == ' ' && !SPACE_KEYS.contains(c)) {
+        return Err(format!(
+            "name \"{v}\" has {c:?}, which no C64 key types (characters 5.3)"
+        ));
+    }
+    if name_refused(v) {
+        return Err(format!(
+            "name \"{v}\" starts with three spaces, which the game refuses (characters 5.6)"
+        ));
+    }
+    Ok(v.to_string())
+}
+
+/// The highest Constitution (and Life Force) a player slot holds: the
+/// slot's first byte keeps magic defense in its top two bits (characters,
+/// words used).
+const CONSTITUTION_MAX: u8 = 63;
+
+/// A thing a player can start with: one a player can carry, not a floor,
+/// wall, obstacle, space, portal or store.
+fn possession(adv: &Adventure, word: &str) -> Result<ThingId, String> {
+    let t = thing(adv, &[word.to_string()])?;
+    let kind = &adv.things[t as usize - 1].kind;
+    if !carriable(kind) {
+        return Err(format!(
+            "{word} is a {}, which a player can't carry",
+            kind.type_name()
+        ));
+    }
+    Ok(t)
 }
 
 /// A master thing by number or by name (case-insensitive).
@@ -192,6 +266,9 @@ pub fn thing(adv: &Adventure, words: &[String]) -> Result<ThingId, String> {
     let text = words.join(" ");
     if let Ok(n) = text.parse::<ThingId>() {
         return match adv.things.get((n as usize).wrapping_sub(1)) {
+            Some(t) if n >= 1 && matches!(t.kind, ThingKind::Undefined) => {
+                Err(format!("thing {n} is not defined in this adventure"))
+            }
             Some(_) if n >= 1 => Ok(n),
             _ => Err(format!("there is no thing {n} (1..={})", adv.things.len())),
         };
@@ -255,27 +332,21 @@ fn setup(adv: &Adventure, w: &[String]) -> Result<(usize, PlayerSetup), String> 
         ));
     }
     let mut s = sturdy(n - 1);
-    let mut life_given = false;
+    let mut life_given = None;
     for kv in &w[1..] {
         let (k, v) = kv
             .split_once('=')
             .ok_or_else(|| format!("\"{kv}\" is not key=value"))?;
         let k = k.to_ascii_lowercase();
-        let b = |v: &str| num::<u8>(v, &k);
+        let b = |v: &str| rating(v, &k, 0, u8::MAX);
         match k.as_str() {
-            "name" => {
-                if v.chars().count() > NAME_MAX {
-                    return Err(format!("name \"{v}\" is longer than {NAME_MAX}"));
-                }
-                s.name = v.to_string();
-            }
-            "speed" => s.speed = b(v)?,
+            "name" => s.name = name(v)?,
+            // A Speed 0 character cannot move (movement 2.8): its turn
+            // would never come.
+            "speed" => s.speed = rating(v, &k, 1, u8::MAX)?,
             "strength" => s.strength = b(v)?,
-            "constitution" => s.constitution = b(v)?,
-            "life_force" | "life" => {
-                s.life_force = b(v)?;
-                life_given = true;
-            }
+            "constitution" => s.constitution = rating(v, &k, 1, CONSTITUTION_MAX)?,
+            "life_force" | "life" => life_given = Some(rating(v, &k, 1, CONSTITUTION_MAX)?),
             "dexterity" => s.dexterity = b(v)?,
             "wisdom" => s.wisdom = b(v)?,
             "power" => s.power = Some(b(v)?),
@@ -285,22 +356,30 @@ fn setup(adv: &Adventure, w: &[String]) -> Result<(usize, PlayerSetup), String> 
             "armor_skill" => s.armor_skill = b(v)?,
             "melee" => s.melee = b(v)?,
             "missile" => s.missile = b(v)?,
-            "magic_defense" => s.magic_defense = MagicDefense::from_code(b(v)?),
-            "gold" => s.gold = num(v, "gold")?,
+            "magic_defense" => s.magic_defense = MagicDefense::from_code(rating(v, &k, 0, 3)?),
+            // The most a player holds (inventory 1); more would be cut.
+            "gold" => s.gold = ranged(v, "gold", 0, GOLD_LIMIT.into())? as u16,
             "possessions" => {
                 s.possessions = v
                     .split(',')
                     .filter(|t| !t.trim().is_empty())
-                    .map(|t| thing(adv, &[t.trim().to_string()]))
+                    .map(|t| possession(adv, t.trim()))
                     .collect::<Result<_, _>>()?
             }
             _ => return Err(format!("unknown player key \"{k}\"")),
         }
     }
     // A sturdy character starts at its Constitution unless told otherwise.
-    if !life_given {
-        s.life_force = s.constitution;
-    }
+    s.life_force = match life_given {
+        Some(l) if l > s.constitution => {
+            return Err(format!(
+                "life_force {l} is more than the Constitution {}",
+                s.constitution
+            ));
+        }
+        Some(l) => l,
+        None => s.constitution,
+    };
     Ok((n - 1, s))
 }
 
@@ -336,8 +415,8 @@ fn step(adv: &Adventure, w: &[String]) -> Result<Action, String> {
             [s] if s.eq_ignore_ascii_case("both") => Action::As(Sel::Both),
             [n] => {
                 let n: usize = num(n, "player")?;
-                if !(1..=acs_engine::MAX_PLAYERS).contains(&n) {
-                    return Err(format!("player {n} is not 1..={}", acs_engine::MAX_PLAYERS));
+                if !(1..=MAX_PLAYERS).contains(&n) {
+                    return Err(format!("player {n} is not 1..={MAX_PLAYERS}"));
                 }
                 Action::As(Sel::One(n - 1))
             }
@@ -408,9 +487,12 @@ fn step(adv: &Adventure, w: &[String]) -> Result<Action, String> {
         "sell" => Action::Sell(thing(adv, rest)?),
         "wait" | "rest" => Action::Wait(count(rest)?),
         "idle" => Action::Idle(count(rest)?),
-        "leave" if rest.is_empty() => Action::Leave,
-        "save" if rest.is_empty() => Action::Save,
-        "restore" if rest.is_empty() => Action::Restore,
+        "leave" | "save" | "restore" if !rest.is_empty() => {
+            return Err(format!("{verb} takes nothing after it"));
+        }
+        "leave" => Action::Leave,
+        "save" => Action::Save,
+        "restore" => Action::Restore,
         "retire" => match rest {
             [s] if s.eq_ignore_ascii_case("save") => Action::Retire(true),
             [s] if s.eq_ignore_ascii_case("destroy") => Action::Retire(false),
@@ -425,6 +507,9 @@ fn step(adv: &Adventure, w: &[String]) -> Result<Action, String> {
 fn expect(adv: &Adventure, w: &[String]) -> Result<Expect, String> {
     let verb = w.first().map(|s| s.to_ascii_lowercase()).unwrap_or_default();
     let rest = w.get(1..).unwrap_or_default();
+    if matches!(verb.as_str(), "alive" | "dead" | "won") && !rest.is_empty() {
+        return Err(format!("expect {verb} takes nothing after it"));
+    }
     Ok(match verb.as_str() {
         "at" => match rest {
             [r, m, x, y] => Expect::At(num(r, "REGION")?, num(m, "ROOM")?, num(x, "X")?, num(y, "Y")?),
@@ -466,13 +551,29 @@ fn expect(adv: &Adventure, w: &[String]) -> Result<Expect, String> {
             }
             _ => return Err("expect life >= N".into()),
         },
-        _ => return Err("expect at|owns|not owns|message|alive|dead|life|area ...".into()),
+        _ => return Err("expect at|owns|not owns|message|alive|dead|won|life|area ...".into()),
     })
 }
 
-/// Parses a script; thing names are looked up in `adv`.
-pub fn parse(text: &str, adv: &Adventure) -> Result<Script, String> {
-    let mut players = Vec::new();
+/// A script file's text: UTF-8 (a byte order mark first is fine).
+/// UTF-16, which some editors save by default, is refused by name.
+pub fn text(bytes: &[u8]) -> Result<String, String> {
+    let utf16 = bytes.starts_with(&[0xFF, 0xFE])
+        || bytes.starts_with(&[0xFE, 0xFF])
+        || (bytes.len() >= 2 && (bytes[0] == 0 || bytes[1] == 0));
+    if utf16 {
+        return Err("the script looks like UTF-16 text; save it as UTF-8".into());
+    }
+    String::from_utf8(bytes.to_vec()).map_err(|e| format!("the script is not UTF-8 text ({e})"))
+}
+
+/// Parses a script for a game of at least `players` players (`--players`,
+/// play.md 1); thing names are looked up in `adv`. An `as N` past the
+/// game's players is refused here, not when the step comes.
+pub fn parse(text: &str, adv: &Adventure, players: usize) -> Result<Script, String> {
+    // The byte order mark some editors put first is not part of line 1.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut setups = Vec::new();
     let mut steps: Vec<Step> = Vec::new();
     for (i, raw) in text.lines().enumerate() {
         let line = i + 1;
@@ -487,8 +588,8 @@ pub fn parse(text: &str, adv: &Adventure) -> Result<Script, String> {
                 return Err(err("player lines go in the header, before the first step".into()));
             }
             let (n, s) = setup(adv, &w[1..]).map_err(err)?;
-            players.retain(|(m, _)| *m != n);
-            players.push((n, s));
+            setups.retain(|(m, _)| *m != n);
+            setups.push((n, s));
             continue;
         }
         let action = step(adv, &w).map_err(err)?;
@@ -498,5 +599,24 @@ pub fn parse(text: &str, adv: &Adventure) -> Result<Script, String> {
             action,
         });
     }
-    Ok(Script { players, steps })
+    let script = Script {
+        players: setups,
+        steps,
+    };
+    let count = script.count(players);
+    for step in &script.steps {
+        if let Action::As(Sel::One(p)) = step.action {
+            if p >= count {
+                return Err(format!(
+                    "line {}: the game has {count} player{} (--players or the header's highest player N), \
+                     so there is no player {}: {}",
+                    step.line,
+                    if count == 1 { "" } else { "s" },
+                    p + 1,
+                    step.text
+                ));
+            }
+        }
+    }
+    Ok(script)
 }

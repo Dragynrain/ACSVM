@@ -16,7 +16,7 @@ use acs_core::model::{Adventure, Destination, ThingKind};
 use acs_core::{decode, Decoded, Image, Platform, Severity};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::fs::File;
-use std::io::BufWriter;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -136,17 +136,82 @@ fn main() -> ExitCode {
 
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
+/// The exit code when the decoder hit data it could not interpret (clap
+/// takes 2 for a usage error; usage.md).
+const DECODER_ERRORS: u8 = 3;
+
+/// An error about `path`, named first.
+fn about(path: &Path, e: impl std::fmt::Display) -> String {
+    format!("{}: {e}", path.display())
+}
+
+fn read(path: &Path) -> AnyResult<Vec<u8>> {
+    Ok(std::fs::read(path).map_err(|e| about(path, e))?)
+}
+
+fn write(path: &Path, bytes: &[u8]) -> AnyResult<()> {
+    Ok(std::fs::write(path, bytes).map_err(|e| about(path, e))?)
+}
+
+fn create(path: &Path) -> AnyResult<File> {
+    Ok(File::create(path).map_err(|e| about(path, e))?)
+}
+
+fn create_dir(path: &Path) -> AnyResult<()> {
+    Ok(std::fs::create_dir_all(path).map_err(|e| about(path, e))?)
+}
+
+/// `path` made absolute: canonical when it exists, else its folder's
+/// canonical path and its name.
+fn resolved(path: &Path) -> PathBuf {
+    if let Ok(c) = path.canonicalize() {
+        return c;
+    }
+    let dir = path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    match (dir.canonicalize(), path.file_name()) {
+        (Ok(d), Some(n)) => d.join(n),
+        _ => std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()),
+    }
+}
+
+/// Whether two paths name the same file (Windows names ignore case).
+fn same_file(a: &Path, b: &Path) -> bool {
+    let (a, b) = (resolved(a), resolved(b));
+    if cfg!(windows) {
+        a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+    } else {
+        a == b
+    }
+}
+
+/// Refuses an output that is one of the inputs or another output, so a
+/// typo can't overwrite the adventure or the script.
+fn distinct(inputs: &[(&str, &Path)], outputs: &[(&str, &Path)]) -> AnyResult<()> {
+    for (i, (what, out)) in outputs.iter().enumerate() {
+        let others = inputs.iter().chain(&outputs[..i]);
+        if let Some((other, _)) = others.into_iter().find(|(_, p)| same_file(out, p)) {
+            return Err(format!("{what} {} is the same file as the {other}", out.display()).into());
+        }
+    }
+    Ok(())
+}
+
 fn load(file: &Path, platform: Option<PlatformArg>) -> AnyResult<Decoded> {
     let name = file.to_string_lossy();
     // By extension or zip signature, as the viewer does.
     let head = {
         use std::io::Read;
         let mut b = [0u8; 4];
-        let n = File::open(file)?.read(&mut b)?;
+        let n = File::open(file)
+            .and_then(|mut f| f.read(&mut b))
+            .map_err(|e| about(file, e))?;
         b[..n].to_vec()
     };
     if acs_bundle::is_bundle(&name, &head) {
-        let bundle = acs_bundle::read(&std::fs::read(file)?)?;
+        let bundle = acs_bundle::read(&read(file)?).map_err(|e| about(file, e))?;
         return Ok(Decoded {
             adventure: bundle.adventure,
             diagnostics: Vec::new(),
@@ -157,8 +222,8 @@ fn load(file: &Path, platform: Option<PlatformArg>) -> AnyResult<Decoded> {
         PlatformArg::C64 => Platform::C64,
         PlatformArg::Amiga => Platform::Amiga,
     });
-    let image = Image::open(file, platform)?;
-    let decoded = decode(&image)?;
+    let image = Image::open(file, platform).map_err(|e| about(file, e))?;
+    let decoded = decode(&image).map_err(|e| about(file, e))?;
     for d in &decoded.diagnostics {
         eprintln!("{d}");
     }
@@ -179,6 +244,65 @@ fn extract(disk: &[u8]) -> AnyResult<(Vec<u8>, Adventure)> {
     Ok((bytes, decoded.adventure))
 }
 
+/// Where `extract` writes by default: `adventure` in a folder named after
+/// the disk, next to it (`DISK.adf` gives `DISK/adventure`). A disk with
+/// no extension would name its own file as the folder, so its folder is
+/// `DISK.d`.
+fn extract_default(disk: &Path) -> PathBuf {
+    let stem = disk.file_stem().unwrap_or_default().to_string_lossy();
+    let dir = if disk.extension().is_some() {
+        stem.into_owned()
+    } else {
+        format!("{stem}.d")
+    };
+    disk.with_file_name(dir).join("adventure")
+}
+
+/// `acs play`'s lines as they come: progress on stdout, the trace to its
+/// file (play.md 4). A trace write that fails stops the trace, and the
+/// error is reported at the end.
+struct CliSink {
+    trace: Option<(PathBuf, BufWriter<File>)>,
+    error: Option<String>,
+}
+
+impl CliSink {
+    /// Flushes the trace; the first error it met, naming the file.
+    fn finish(&mut self) -> Result<(), String> {
+        if let Some((path, w)) = &mut self.trace {
+            if let Err(e) = w.flush() {
+                self.error.get_or_insert(about(path, e));
+            }
+        }
+        self.trace = None;
+        self.error.take().map_or(Ok(()), Err)
+    }
+}
+
+impl play::Sink for CliSink {
+    fn progress(&mut self, line: &str) {
+        println!("{line}");
+    }
+
+    fn trace(&mut self, line: &str) {
+        if let Some((path, w)) = &mut self.trace {
+            if let Err(e) = writeln!(w, "{line}") {
+                self.error = Some(about(path, e));
+                self.trace = None;
+            }
+        }
+    }
+
+    fn flush(&mut self) {
+        if let Some((path, w)) = &mut self.trace {
+            if let Err(e) = w.flush() {
+                self.error = Some(about(path, e));
+                self.trace = None;
+            }
+        }
+    }
+}
+
 fn run(cli: Cli) -> AnyResult<ExitCode> {
     match cli.command {
         Command::Dump {
@@ -187,17 +311,28 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             platform,
             verbose,
         } => {
-            let decoded = load(&file, platform)?;
-            print_summary(&decoded.adventure, verbose);
             let out = output.unwrap_or_else(|| {
                 let stem = file.file_stem().unwrap_or_default().to_string_lossy();
                 file.with_file_name(format!("{stem}.acs.json"))
             });
-            if out.as_os_str() == "-" {
-                serde_json::to_writer_pretty(std::io::stdout().lock(), &decoded.adventure)?;
-                println!();
+            let to_stdout = out.as_os_str() == "-";
+            if !to_stdout {
+                distinct(&[("adventure", &file)], &[("output", &out)])?;
+            }
+            let decoded = load(&file, platform)?;
+            let text = summary(&decoded.adventure, verbose);
+            if to_stdout {
+                // stdout holds the JSON alone, so the summary goes to stderr.
+                eprint!("{text}");
+                let mut w = std::io::stdout().lock();
+                serde_json::to_writer_pretty(&mut w, &decoded.adventure)?;
+                writeln!(w)?;
+                w.flush()?;
             } else {
-                serde_json::to_writer_pretty(BufWriter::new(File::create(&out)?), &decoded.adventure)?;
+                print!("{text}");
+                let mut w = BufWriter::new(create(&out)?);
+                serde_json::to_writer_pretty(&mut w, &decoded.adventure).map_err(|e| about(&out, e))?;
+                w.flush().map_err(|e| about(&out, e))?;
                 eprintln!("wrote {}", out.display());
             }
             Ok(exit_for(&decoded))
@@ -211,20 +346,34 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
         } => {
             let decoded = load(&file, platform)?;
             let adv = &decoded.adventure;
-            std::fs::create_dir_all(&outdir)?;
             let scale = scale.max(1);
-            for (n, pic) in adv.pictures.iter().enumerate() {
-                let (w, h) = pic.display_size();
-                let rgba = upscale(&pic.to_rgba(&adv.palette), w, h, scale);
-                write_png(
-                    &outdir.join(format!("picture-{n:03}.png")),
-                    w * scale,
-                    h * scale,
-                    &rgba,
-                )?;
+            let sheet_path = outdir.join("sheet.png");
+            let names: Vec<PathBuf> = (0..adv.pictures.len())
+                .map(|n| outdir.join(format!("picture-{n:03}.png")))
+                .collect();
+            let outs: Vec<(&str, &Path)> = names
+                .iter()
+                .map(|p| ("picture", p.as_path()))
+                .chain(sheet.then_some(("sheet", sheet_path.as_path())))
+                .collect();
+            for (what, out) in &outs {
+                distinct(&[("adventure", &file)], &[(what, out)])?;
             }
-            if sheet {
-                write_sheet(adv, &outdir.join("sheet.png"), scale)?;
+            // Refuse a sheet too big to make before writing anything.
+            let layout = if sheet {
+                Some(sheet_layout(adv, scale)?)
+            } else {
+                None
+            };
+            create_dir(&outdir)?;
+            for (pic, path) in adv.pictures.iter().zip(&names) {
+                let (w, h) = pic.display_size();
+                let (sw, sh) = scaled(w, h, scale)?;
+                let rgba = upscale(&pic.to_rgba(&adv.palette), w, h, scale);
+                write_png(path, sw, sh, &rgba)?;
+            }
+            if let Some(layout) = layout {
+                write_sheet(adv, &sheet_path, scale, layout)?;
             }
             println!("wrote {} pictures to {}", adv.pictures.len(), outdir.display());
             Ok(exit_for(&decoded))
@@ -236,7 +385,13 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             art,
             tile,
         } => {
-            let adventure: Adventure = serde_json::from_slice(&std::fs::read(&model)?)?;
+            let mut inputs = vec![("model", model.as_path())];
+            if let Some(a) = &art {
+                inputs.push(("atlas", a.as_path()));
+            }
+            distinct(&inputs, &[("output", &output)])?;
+            let adventure: Adventure =
+                serde_json::from_slice(&read(&model)?).map_err(|e| about(&model, e))?;
             let art = match art {
                 Some(path) => Some(read_atlas(&path, tile, adventure.pictures.len())?),
                 None => None,
@@ -249,20 +404,18 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             let bytes = acs_bundle::write(&bundle)?;
             // Read it back: the same checks any player's copy gets.
             acs_bundle::read(&bytes)?;
-            std::fs::write(&output, bytes)?;
+            write(&output, &bytes)?;
             eprintln!("wrote {}", output.display());
             Ok(ExitCode::SUCCESS)
         }
         Command::Extract { disk, output } => {
-            let (bytes, adventure) = extract(&std::fs::read(&disk)?)?;
-            let out = output.unwrap_or_else(|| {
-                let stem = disk.file_stem().unwrap_or_default().to_string_lossy();
-                disk.with_file_name(stem.as_ref()).join("adventure")
-            });
+            let out = output.unwrap_or_else(|| extract_default(&disk));
+            distinct(&[("disk", &disk)], &[("output", &out)])?;
+            let (bytes, adventure) = extract(&read(&disk)?).map_err(|e| about(&disk, e))?;
             if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
-                std::fs::create_dir_all(dir)?;
+                create_dir(dir)?;
             }
-            std::fs::write(&out, &bytes)?;
+            write(&out, &bytes)?;
             eprintln!(
                 "wrote {}: {} ({} bytes)",
                 out.display(),
@@ -272,6 +425,7 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Build { dir, output } => {
+            distinct(&[("source folder", &dir)], &[("output", &output)])?;
             let folder = acs_build::Folder::read(&dir)?;
             let bundle = match acs_build::build(&folder) {
                 Ok(b) => b,
@@ -284,7 +438,7 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             };
             let bytes = acs_bundle::write(&bundle)?;
             acs_bundle::read(&bytes)?;
-            std::fs::write(&output, bytes)?;
+            write(&output, &bytes)?;
             let a = &bundle.adventure;
             eprintln!(
                 "wrote {}: {} regions, {} things, {} creatures, {} pictures",
@@ -308,20 +462,40 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             trace,
             platform,
         } => {
-            let decoded = load(&file, platform)?;
-            let text = std::fs::read_to_string(&script)?;
-            let script = script::parse(&text, &decoded.adventure)?;
-            let out = play::play(&decoded.adventure, &script, seed, players.into());
-            for line in &out.progress {
-                println!("{line}");
+            let mut outputs = vec![("--save", save.as_path())];
+            if let Some(t) = &trace {
+                outputs.push(("--trace", t.as_path()));
             }
-            std::fs::write(&save, out.save.to_json())?;
-            eprintln!("wrote {}", save.display());
-            if let Some(t) = trace {
-                let mut body = out.trace.join("\n");
-                body.push('\n');
-                std::fs::write(&t, body)?;
-                eprintln!("wrote {}", t.display());
+            distinct(&[("adventure", &file), ("script", &script)], &outputs)?;
+            let decoded = load(&file, platform)?;
+            let text = script::text(&read(&script)?).map_err(|e| about(&script, e))?;
+            let parsed =
+                script::parse(&text, &decoded.adventure, players.into()).map_err(|e| about(&script, e))?;
+            // Both outputs are made before playing: a bad path shows now,
+            // not after the whole playthrough.
+            let mut save_file = create(&save)?;
+            let mut sink = CliSink {
+                trace: match &trace {
+                    Some(t) => Some((t.clone(), BufWriter::new(create(t)?))),
+                    None => None,
+                },
+                error: None,
+            };
+            let out = play::play_to(&decoded.adventure, &parsed, seed, players.into(), &mut sink);
+            // The trace is written as it goes; the save at the end. Each
+            // is written whatever became of the other.
+            let traced = sink.finish();
+            if traced.is_ok() {
+                if let Some(t) = &trace {
+                    eprintln!("wrote {}", t.display());
+                }
+            }
+            let saved = save_file
+                .write_all(out.save.to_json().as_bytes())
+                .and_then(|()| save_file.flush())
+                .map_err(|e| about(&save, e));
+            if saved.is_ok() {
+                eprintln!("wrote {}", save.display());
             }
             let p = out.game.players();
             eprintln!(
@@ -331,37 +505,60 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
                 p.iter().filter(|p| p.alive).count(),
                 p.len()
             );
-            match out.failure {
-                Some(f) => {
-                    eprintln!("{f}");
-                    Ok(ExitCode::FAILURE)
-                }
-                None => Ok(ExitCode::SUCCESS),
+            if let Some(f) = &out.failure {
+                eprintln!("{f}");
             }
+            let trace_failed = traced.is_err();
+            if let Err(e) = traced {
+                eprintln!("acs: {e}");
+            }
+            saved?;
+            if out.failure.is_some() || trace_failed {
+                return Ok(ExitCode::FAILURE);
+            }
+            Ok(exit_for(&decoded))
         }
     }
 }
 
 fn exit_for(d: &Decoded) -> ExitCode {
     if d.diagnostics.iter().any(|x| x.severity == Severity::Error) {
-        ExitCode::from(2)
+        ExitCode::from(DECODER_ERRORS)
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// A `w` x `h` RGBA image's size, refused past the most a PNG may decode
+/// to ([`acs_bundle::DECODED_MAX`], as everywhere PNGs are read).
+fn png_size(w: u64, h: u64) -> AnyResult<(u32, u32)> {
+    let bytes = w.checked_mul(h).and_then(|n| n.checked_mul(4));
+    match (bytes, u32::try_from(w), u32::try_from(h)) {
+        (Some(b), Ok(w), Ok(h)) if b <= acs_bundle::DECODED_MAX => Ok((w, h)),
+        _ => Err(format!(
+            "a {w} x {h} picture is past the {} MiB a PNG may decode to; use a smaller --scale",
+            acs_bundle::DECODED_MAX >> 20
+        )
+        .into()),
+    }
+}
+
+/// A picture's size at `scale`.
+fn scaled(w: u32, h: u32, scale: u32) -> AnyResult<(u32, u32)> {
+    png_size(u64::from(w) * u64::from(scale), u64::from(h) * u64::from(scale))
 }
 
 fn upscale(rgba: &[u8], w: u32, h: u32, s: u32) -> Vec<u8> {
     if s == 1 {
         return rgba.to_vec();
     }
-    let mut out = Vec::with_capacity(w as usize * h as usize * (s * s) as usize * 4);
+    let (w, h, s) = (w as usize, h as usize, s as usize);
+    let mut out = Vec::with_capacity(w * h * s * s * 4);
     for y in 0..h {
         let row: Vec<u8> = (0..w)
             .flat_map(|x| {
-                let i = ((y * w + x) * 4) as usize;
-                std::iter::repeat_n(&rgba[i..i + 4], s as usize)
-                    .flatten()
-                    .copied()
+                let i = (y * w + x) * 4;
+                std::iter::repeat_n(&rgba[i..i + 4], s).flatten().copied()
             })
             .collect();
         for _ in 0..s {
@@ -371,52 +568,92 @@ fn upscale(rgba: &[u8], w: u32, h: u32, s: u32) -> Vec<u8> {
     out
 }
 
+/// Encodes in memory, then writes: every encoder and file error is
+/// checked and names the file.
 fn write_png(path: &Path, w: u32, h: u32, rgba: &[u8]) -> AnyResult<()> {
-    let mut enc = png::Encoder::new(BufWriter::new(File::create(path)?), w, h);
-    enc.set_color(png::ColorType::Rgba);
-    enc.set_depth(png::BitDepth::Eight);
-    enc.write_header()?.write_image_data(rgba)?;
-    Ok(())
+    let mut bytes = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut bytes, w, h);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        let mut writer = enc.write_header().map_err(|e| about(path, e))?;
+        writer.write_image_data(rgba).map_err(|e| about(path, e))?;
+        writer.finish().map_err(|e| about(path, e))?;
+    }
+    write(path, &bytes)
 }
 
-/// All pictures on one sheet, 16 per row, with a 1-pixel grey grid.
-fn write_sheet(adv: &Adventure, path: &Path, scale: u32) -> AnyResult<()> {
-    const COLS: u32 = 16;
+/// The contact sheet's cell and whole size, checked before anything is
+/// written.
+#[derive(Clone, Copy)]
+struct SheetLayout {
+    cell: (u32, u32),
+    size: (u32, u32),
+}
+
+const SHEET_COLS: u64 = 16;
+
+fn sheet_layout(adv: &Adventure, scale: u32) -> AnyResult<SheetLayout> {
     // Each cell fits the largest picture; a bundle's need not match.
     let (tw, th) = adv
         .pictures
         .iter()
         .map(|p| p.display_size())
         .fold((1, 1), |(w, h), (pw, ph)| (w.max(pw), h.max(ph)));
-    let (tw, th) = (tw * scale, th * scale);
-    let rows = (adv.pictures.len() as u32).div_ceil(COLS);
-    let (w, h) = (COLS * (tw + 1) + 1, rows * (th + 1) + 1);
-    let mut img = vec![0x80u8; (w * h * 4) as usize];
+    let (tw, th) = scaled(tw, th, scale)?;
+    let rows = (adv.pictures.len() as u64).div_ceil(SHEET_COLS);
+    let w = SHEET_COLS * (u64::from(tw) + 1) + 1;
+    let h = rows * (u64::from(th) + 1) + 1;
+    Ok(SheetLayout {
+        cell: (tw, th),
+        size: png_size(w, h)?,
+    })
+}
+
+/// All pictures on one sheet, 16 per row, with a 1-pixel grey grid.
+fn write_sheet(adv: &Adventure, path: &Path, scale: u32, layout: SheetLayout) -> AnyResult<()> {
+    let cols = SHEET_COLS as usize;
+    let (tw, th) = (layout.cell.0 as usize, layout.cell.1 as usize);
+    let (w, h) = (layout.size.0 as usize, layout.size.1 as usize);
+    let mut img = vec![0x80u8; w * h * 4];
     for (n, pic) in adv.pictures.iter().enumerate() {
         let (pw, ph) = pic.display_size();
         let tile = upscale(&pic.to_rgba(&adv.palette), pw, ph, scale);
-        let (pw, ph) = (pw * scale, ph * scale);
-        let (ox, oy) = ((n as u32 % COLS) * (tw + 1) + 1, (n as u32 / COLS) * (th + 1) + 1);
+        let (pw, ph) = (pw as usize * scale as usize, ph as usize * scale as usize);
+        let (ox, oy) = ((n % cols) * (tw + 1) + 1, (n / cols) * (th + 1) + 1);
         for y in 0..ph {
-            let src = (y * pw * 4) as usize;
-            let dst = (((oy + y) * w + ox) * 4) as usize;
-            img[dst..dst + (pw * 4) as usize].copy_from_slice(&tile[src..src + (pw * 4) as usize]);
+            let src = y * pw * 4;
+            let dst = ((oy + y) * w + ox) * 4;
+            img[dst..dst + pw * 4].copy_from_slice(&tile[src..src + pw * 4]);
         }
     }
-    write_png(path, w, h, &img)
+    write_png(path, layout.size.0, layout.size.1, &img)
 }
 
-fn print_summary(a: &Adventure, verbose: bool) {
-    println!("{} ({})", a.name, a.platform);
-    println!("by {}", a.byline);
-    println!();
-    for line in a.intro.lines() {
-        println!("  {line}");
+/// The summary `dump` prints: on stdout, or on stderr when the JSON goes
+/// to stdout.
+fn summary(a: &Adventure, verbose: bool) -> String {
+    use std::fmt::Write as _;
+    let mut s = String::new();
+    // Writing to a String can't fail.
+    macro_rules! out {
+        () => {
+            s.push('\n')
+        };
+        ($($t:tt)*) => {{
+            let _ = writeln!(s, $($t)*);
+        }};
     }
-    println!();
+    out!("{} ({})", a.name, a.platform);
+    out!("by {}", a.byline);
+    out!();
+    for line in a.intro.lines() {
+        out!("  {line}");
+    }
+    out!();
     let palette: Vec<&str> = a.palette.colors.iter().map(|c| c.name.as_str()).collect();
-    println!("palette: {}", palette.join(", "));
-    println!("theme: {:?} (music {})", a.theme, a.theme.music_number());
+    out!("palette: {}", palette.join(", "));
+    out!("theme: {:?} (music {})", a.theme, a.theme.music_number());
 
     let things: Vec<_> = a
         .things
@@ -435,14 +672,14 @@ fn print_summary(a: &Adventure, verbose: bool) {
         .flat_map(|r| &r.rooms)
         .map(|r| r.items.len())
         .sum();
-    println!(
+    out!(
         "{} regions, {rooms} rooms, {items} room items, {} things, {} creatures, {} pictures",
         a.regions.len(),
         things.len(),
         creatures.len(),
         a.pictures.len()
     );
-    println!(
+    out!(
         "world map {:?}: start {},{}, {} doors, wrap {}",
         a.world.name,
         a.world.start.x,
@@ -450,18 +687,18 @@ fn print_summary(a: &Adventure, verbose: bool) {
         a.world.doors.len(),
         if a.world.wraps { "on" } else { "off" }
     );
-    println!(
+    out!(
         "players: {}, retired: {}",
         a.players.len(),
         a.retired_players.len()
     );
 
     if !verbose {
-        return;
+        return s;
     }
-    println!("\nregions:");
+    out!("\nregions:");
     for r in &a.regions {
-        println!("  {:2} {}", r.number, r.name);
+        out!("  {:2} {}", r.number, r.name);
         for room in r.rooms.iter().filter(|r| !r.deleted) {
             let doors = room
                 .items
@@ -472,7 +709,7 @@ fn print_summary(a: &Adventure, verbose: bool) {
                     Destination::Room { region, room, .. } => format!("r{region}/{room}"),
                 })
                 .collect::<Vec<_>>();
-            println!(
+            out!(
                 "      {:2} {:15} {:2}x{:<2} items {:2}{}",
                 room.number,
                 room.name,
@@ -487,18 +724,18 @@ fn print_summary(a: &Adventure, verbose: bool) {
             );
         }
     }
-    println!("\nthings:");
+    out!("\nthings:");
     for t in &things {
-        println!("  {:3} {:15} {}", t.number, t.name, t.kind.type_name());
+        out!("  {:3} {:15} {}", t.number, t.name, t.kind.type_name());
     }
-    println!("\ncreatures:");
+    out!("\ncreatures:");
     for c in &creatures {
         let class = c
             .class
             .and_then(|k| a.creature_classes.get(k as usize))
             .map(String::as_str)
             .unwrap_or("");
-        println!(
+        out!(
             "  {:3} {:15} {:15} {:?} {} {}  CON {:2} STR {:2} DEX {:2} SPD {:2} WIS {:2} POW {:3}",
             c.number,
             c.name,
@@ -518,17 +755,19 @@ fn print_summary(a: &Adventure, verbose: bool) {
             c.power
         );
     }
+    s
 }
 
 /// An RGBA atlas for `acs bundle --art`: place N holds picture N, for every
 /// place up to the adventure's picture count.
 fn read_atlas(path: &Path, tile: u32, pictures: usize) -> AnyResult<acs_bundle::Art> {
-    let mut decoder = png::Decoder::new(std::io::BufReader::new(File::open(path)?));
+    let file = File::open(path).map_err(|e| about(path, e))?;
+    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
     decoder.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
-    let mut reader = decoder.read_info()?;
+    let mut reader = decoder.read_info().map_err(|e| about(path, e))?;
     acs_bundle::png_fits(reader.info()).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut buf = vec![0; reader.output_buffer_size()];
-    let frame = reader.next_frame(&mut buf)?;
+    let frame = reader.next_frame(&mut buf).map_err(|e| about(path, e))?;
     if frame.color_type != png::ColorType::Rgba {
         return Err(format!(
             "{}: colour type {:?}, need RGBA",
@@ -576,5 +815,60 @@ mod extract_tests {
         let empty = acs_core::adf::write_test_disk(&[("readme", b"x")], false);
         assert!(extract(&empty).is_err());
         assert!(extract(&file).is_err(), "a bare adventure file is not a disk");
+    }
+
+    #[test]
+    fn extract_never_defaults_to_the_disk_itself() {
+        let d = Path::new("corpus").join("DISK.adf");
+        assert_eq!(
+            extract_default(&d),
+            Path::new("corpus").join("DISK").join("adventure")
+        );
+        let bare = Path::new("corpus").join("DISK");
+        assert_eq!(
+            extract_default(&bare),
+            Path::new("corpus").join("DISK.d").join("adventure")
+        );
+    }
+
+    #[test]
+    fn a_sheet_too_big_is_refused_before_it_is_made() {
+        // 1024 pictures at scale 64 overflowed u32 arithmetic.
+        assert!(png_size(16 * (32 * 64 + 1) + 1, 64 * (16 * 64 + 1) + 1).is_err());
+        assert!(png_size(u64::MAX, 2).is_err());
+        assert_eq!(png_size(100, 50).unwrap(), (100, 50));
+        assert!(scaled(32, 16, 64).is_ok());
+    }
+
+    #[test]
+    fn outputs_must_differ_from_inputs_and_each_other() {
+        let dir = std::env::temp_dir();
+        let a = dir.join("acs-cli-distinct-in.txt");
+        std::fs::write(&a, b"x").unwrap();
+        let same = dir.join(".").join("acs-cli-distinct-in.txt");
+        let e = distinct(&[("script", &a)], &[("--save", &same)]).unwrap_err();
+        assert!(e.to_string().contains("same file as the script"), "{e}");
+        let o = dir.join("acs-cli-distinct-out.json");
+        let e = distinct(&[("script", &a)], &[("--save", &o), ("--trace", &o)]).unwrap_err();
+        assert!(e.to_string().contains("same file as the --save"), "{e}");
+        assert!(distinct(&[("script", &a)], &[("--save", &o)]).is_ok());
+        let _ = std::fs::remove_file(&a);
+    }
+
+    #[test]
+    fn io_errors_name_the_file() {
+        let p = Path::new("no-such-dir-acs").join("x.bin");
+        assert!(read(&p).unwrap_err().to_string().contains("x.bin"));
+        assert!(write(&p, b"x").unwrap_err().to_string().contains("x.bin"));
+    }
+
+    #[test]
+    fn dump_summary_is_text_only() {
+        let mut f = test_fixture::Fixture::new(Platform::C64);
+        f.header("SUM", "BY ME", "HI");
+        let adv = decode(&f.build()).unwrap().adventure;
+        let s = summary(&adv, true);
+        assert!(s.starts_with("SUM"), "{s}");
+        assert!(s.contains("\nthings:\n"), "{s}");
     }
 }

@@ -42,11 +42,33 @@ pub struct Outcome {
     pub failure: Option<String>,
 }
 
+/// Where a run's progress and trace lines go as they are made (play.md 4):
+/// each step's lines once the step is over, so a step a `goto` rolled
+/// back never shows, and a crash loses at most the step under way.
+pub trait Sink {
+    fn progress(&mut self, line: &str);
+    fn trace(&mut self, line: &str);
+    /// A step's lines are all sent.
+    fn flush(&mut self) {}
+}
+
+/// A sink that drops everything: the lines are in the [`Outcome`] too.
+pub struct Quiet;
+
+impl Sink for Quiet {
+    fn progress(&mut self, _: &str) {}
+    fn trace(&mut self, _: &str) {}
+}
+
 /// Plays `script` on `adv` (as decoded) with `seed` and at least
 /// `players` players.
 pub fn play(adv: &Adventure, script: &Script, seed: u64, players: usize) -> Outcome {
-    let declared = script.players.iter().map(|(n, _)| n + 1).max().unwrap_or(1);
-    let count = players.max(declared).clamp(1, acs_engine::MAX_PLAYERS);
+    play_to(adv, script, seed, players, &mut Quiet)
+}
+
+/// [`play`], each step's lines sent to `sink` as it ends.
+pub fn play_to(adv: &Adventure, script: &Script, seed: u64, players: usize, sink: &mut dyn Sink) -> Outcome {
+    let count = script.count(players);
     let setup = |i: usize| {
         script
             .players
@@ -66,17 +88,23 @@ pub fn play(adv: &Adventure, script: &Script, seed: u64, players: usize) -> Outc
         deaths: Vec::new(),
         turns: vec![0; acs_engine::MAX_PLAYERS],
         fresh: vec![true; acs_engine::MAX_PLAYERS],
+        retired: vec![false; acs_engine::MAX_PLAYERS],
+        sink,
+        sent_trace: 0,
+        sent_progress: 0,
     };
     d.trace
         .push(json!({"start": {"seed": seed, "players": count}}).to_string());
     d.record(None, None, &ev);
     let mut failure = d.add_players(count, setup).err();
+    d.flush();
     if failure.is_none() {
         failure = d.run(&script.steps);
     }
     if let Some(f) = &failure {
         d.trace.push(json!({ "failure": f }).to_string());
     }
+    d.flush();
     let autosave = Game::replay(
         adv.clone(),
         d.game.seed(),
@@ -127,9 +155,10 @@ struct Checkpoint {
     deaths: Vec<usize>,
     turns: Vec<usize>,
     fresh: Vec<bool>,
+    retired: Vec<bool>,
 }
 
-struct Driver<'a> {
+struct Driver<'a, 's> {
     original: &'a Adventure,
     game: Game,
     trace: Vec<String>,
@@ -145,6 +174,13 @@ struct Driver<'a> {
     /// Players whose script hasn't had a turn yet: a turn of theirs with
     /// no moves left (the first after joining) is waited out.
     fresh: Vec<bool>,
+    /// Slots whose player retired (and no one has joined in since): not
+    /// in play, but not dead either.
+    retired: Vec<bool>,
+    sink: &'s mut dyn Sink,
+    /// Trace and progress lines already sent to `sink`.
+    sent_trace: usize,
+    sent_progress: usize,
 }
 
 /// `(region, room)` of a place; the world map is (0, 0).
@@ -638,7 +674,30 @@ fn plan(game: &Game, me: usize, goal: Goal, avoid_takes: bool) -> Result<Vec<Com
     Err(msg)
 }
 
-impl Driver<'_> {
+impl Driver<'_, '_> {
+    /// Sends the lines made since the last flush to the sink. Called
+    /// between steps only, where nothing is rolled back.
+    fn flush(&mut self) {
+        for line in &self.trace[self.sent_trace..] {
+            self.sink.trace(line);
+        }
+        self.sent_trace = self.trace.len();
+        for line in &self.progress[self.sent_progress..] {
+            self.sink.progress(line);
+        }
+        self.sent_progress = self.progress.len();
+        self.sink.flush();
+    }
+
+    /// "dead" or "retired" for a player out of play.
+    fn gone(&self, p: usize) -> &'static str {
+        if self.retired.get(p).copied().unwrap_or(false) {
+            "retired"
+        } else {
+            "dead"
+        }
+    }
+
     fn me_name(&self, p: usize) -> String {
         self.game
             .players()
@@ -663,7 +722,12 @@ impl Driver<'_> {
                 Event::Died {
                     who: Who::Player { player },
                     ..
-                } => self.deaths.push(*player),
+                } => {
+                    self.deaths.push(*player);
+                    self.set_retired(*player, false);
+                }
+                Event::Retired { player, .. } => self.set_retired(*player, true),
+                Event::PlayerAdded { player, .. } => self.set_retired(*player, false),
                 Event::TurnEnded { player } => {
                     if let Some(t) = self.turns.get_mut(*player) {
                         *t += 1;
@@ -683,6 +747,12 @@ impl Driver<'_> {
         );
     }
 
+    fn set_retired(&mut self, p: usize, yes: bool) {
+        if let Some(r) = self.retired.get_mut(p) {
+            *r = yes;
+        }
+    }
+
     fn apply(&mut self, cmd: Command) -> Vec<Event> {
         let p = self.game.current();
         let ev = self.game.apply(cmd.clone());
@@ -700,10 +770,13 @@ impl Driver<'_> {
             deaths: self.deaths.clone(),
             turns: self.turns.clone(),
             fresh: self.fresh.clone(),
+            retired: self.retired.clone(),
         }
     }
 
     fn rollback(&mut self, c: Checkpoint) {
+        debug_assert!(c.trace >= self.sent_trace && c.progress >= self.sent_progress);
+        self.retired = c.retired;
         self.game = c.game;
         self.trace.truncate(c.trace);
         self.progress.truncate(c.progress);
@@ -722,17 +795,36 @@ impl Driver<'_> {
         setup: impl Fn(usize) -> acs_engine::PlayerSetup,
     ) -> Result<(), String> {
         for i in 1..count {
-            self.apply(Command::AddPlayer { setup: setup(i) });
+            let ev = self.apply(Command::AddPlayer { setup: setup(i) });
+            self.add_refused(i, &ev)?;
             let mut n = 0;
             while self.game.players().len() <= i {
                 if n == WAIT_MAX || self.game.is_over() {
                     return Err(format!("player {} never joined", i + 1));
                 }
-                self.apply(Command::Wait);
+                let ev = self.apply(Command::Wait);
+                self.add_refused(i, &ev)?;
                 n += 1;
             }
         }
         Ok(())
+    }
+
+    /// Fails at once on the engine's refusal of an add (a refused name, or
+    /// no free slot at the round's end): waiting would never bring the
+    /// newcomer in.
+    fn add_refused(&self, i: usize, ev: &[Event]) -> Result<(), String> {
+        match ev
+            .iter()
+            .find(|e| matches!(e, Event::NameRefused | Event::AddRefused))
+        {
+            Some(e) => Err(format!(
+                "player {} can't join: {}",
+                i + 1,
+                describe(&self.game, e)
+            )),
+            None => Ok(()),
+        }
     }
 
     /// Waits for `me`'s turn, playing `Wait` for everyone else. The
@@ -747,7 +839,7 @@ impl Driver<'_> {
                 return Err(format!("player {} is not in the game", me + 1));
             };
             if !p.alive {
-                return Err(format!("{} is dead", self.me_name(me)));
+                return Err(format!("{} is {}", self.me_name(me), self.gone(me)));
             }
             if self.game.current() == me {
                 if !self.fresh[me] {
@@ -984,7 +1076,7 @@ impl Driver<'_> {
         format!(
             "{} ({}): {}; Life Force {}/{}, moves {}/{}, gold {}, weapon {}, armor {}; carries: {}",
             p.name,
-            if p.alive { "alive" } else { "dead" },
+            if p.alive { "alive" } else { self.gone(me) },
             place_name(&self.game, p.at),
             p.life_force,
             p.constitution,
@@ -1038,7 +1130,7 @@ impl Driver<'_> {
             }
             Expect::Alive => {
                 if !p.alive {
-                    return Err(format!("expected {name} alive"));
+                    return Err(format!("expected {name} alive, but {name} is {}", self.gone(me)));
                 }
             }
             Expect::Won => {
@@ -1221,6 +1313,13 @@ impl Driver<'_> {
         self.apply(Command::Restore);
         self.deaths.clear();
         self.fresh.fill(true);
+        // Whoever is back in play is not retired; a slot still empty keeps
+        // what it was.
+        for (i, p) in self.game.players().iter().enumerate() {
+            if p.alive {
+                self.retired[i] = false;
+            }
+        }
     }
 
     /// Attacks whoever stands on `(x, y)`: that individual (by its `Who`),
@@ -1318,11 +1417,28 @@ impl Driver<'_> {
         Err("the firing never ended".into())
     }
 
-    fn players_for(&self, sel: Sel) -> Vec<usize> {
-        match sel {
+    /// Who a step is for: `as both` is every player still in play (alive),
+    /// player 1 first; a step for the whole game (`restore`) runs once,
+    /// for the first of them (play.md 2).
+    fn players_for(&self, sel: Sel, action: &Action) -> Vec<usize> {
+        let mut who = match sel {
             Sel::One(p) => vec![p],
-            Sel::Both => (0..self.game.players().len()).collect(),
+            Sel::Both => {
+                let living: Vec<usize> = (0..self.game.players().len())
+                    .filter(|&p| self.game.players()[p].alive)
+                    .collect();
+                // With no one in play the game-wide step still runs.
+                if living.is_empty() && matches!(action, Action::Restore) {
+                    vec![0]
+                } else {
+                    living
+                }
+            }
+        };
+        if matches!(action, Action::Restore) {
+            who.truncate(1);
         }
+        who
     }
 
     fn report(&self, step: &Step, me: Option<usize>, why: &str) -> String {
@@ -1348,7 +1464,7 @@ impl Driver<'_> {
             if let Action::As(s) = step.action {
                 sel = s;
             }
-            let players = self.players_for(sel);
+            let players = self.players_for(sel, &step.action);
             self.trace.push(
                 json!({
                     "step": i + 1,
@@ -1366,6 +1482,9 @@ impl Driver<'_> {
             // through the `expect`s after it.
             if !matches!(step.action, Action::Expect(_) | Action::As(_)) {
                 self.messages.clear();
+            }
+            if players.is_empty() && !matches!(step.action, Action::As(_)) {
+                return Some(self.report(step, None, "no player is in play for `as both`"));
             }
             for &me in &players {
                 if me >= self.game.players().len() {
@@ -1402,6 +1521,7 @@ impl Driver<'_> {
                     self.progress.push(line);
                 }
             }
+            self.flush();
         }
         None
     }
