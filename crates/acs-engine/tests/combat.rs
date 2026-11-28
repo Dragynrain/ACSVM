@@ -950,29 +950,6 @@ fn an_archer_readies_its_bow_first_and_shoots_from_the_moves_left() {
     });
 }
 
-/// 6.2: "otherwise it keeps what it holds": with no foe beside, a creature
-/// holding a missile weapon keeps it, though it owns a lower-numbered one.
-#[test]
-fn an_archer_holding_a_bow_keeps_it_over_a_lower_numbered_one() {
-    both(|p| {
-        let mut a = archer(p, true, 6);
-        let bow = a.things[BOW as usize - 1].kind.clone();
-        a.things[ROCK as usize - 1].kind = bow;
-        a.regions[0].residents[1].possessions.push(Possession {
-            thing: ROCK,
-            count: 1,
-        });
-        let (g, ev) = shoot(a, 1);
-        assert!(
-            !ev.iter()
-                .any(|e| matches!(e, Event::CreatureReadied { slot: 1, .. })),
-            "{ev:?}"
-        );
-        assert!(fired(&ev).is_some());
-        assert_eq!(g.creature(1, 1).map(|c| c.weapon), Some(BOW));
-    });
-}
-
 /// Creatures 2.7, combat 8.1: above Speed 0, readying with the turn's last
 /// move ends the turn: no shot, no step, no idle move or its healing.
 #[test]
@@ -1979,31 +1956,6 @@ fn a_destroy_loses_what_only_its_owner_may_use_whatever_it_weighs() {
 }
 
 #[test]
-fn a_destroy_loses_treasures_that_disappear_when_dropped_as_a_death_does() {
-    // 7.5 (engine, magic 7.2's death test): a treasure set to disappear
-    // when dropped is lost, and with gold set so, the gold too.
-    both(|p| {
-        let mut a = destroy_adventure(p, &[]);
-        for t in &mut a.things {
-            if let (
-                GEM | GOLD,
-                ThingKind::Treasure {
-                    disappears_when_dropped,
-                    ..
-                },
-            ) = (t.number, &mut t.kind)
-            {
-                *disappears_when_dropped = true;
-            }
-        }
-        let mut g = destroyer_in(a, true);
-        let (left, stack) = destroyed(&mut g);
-        assert_eq!(left, [(SWORD, 1), (BOW, 1), (MAIL, 1)]);
-        assert_eq!(stack, [MAIL, BOW, SWORD]);
-    });
-}
-
-#[test]
 fn a_destroy_in_a_room_is_not_a_save_point() {
     both(|p| {
         // 7.5.4: nothing of the game is written, as last player or not.
@@ -2114,5 +2066,44 @@ fn a_speed_0_fighter_strikes_a_goal_beside_it_once_a_turn() {
             assert_eq!(attacks, 1, "{ev:?}");
             assert_eq!(g.creature(1, 1).map(|c| (c.x, c.y)), Some((3, 2)));
         }
+    });
+}
+
+/// The client's queries (view.rs) answer as FIRE and the turn do.
+#[test]
+fn the_fire_menu_and_hindered_queries_answer_as_fire_and_the_turn_do() {
+    use acs_engine::view::FireMenu;
+    both(|p| {
+        // Holding the bow: the cursor (8.8.3).
+        let g = bowman(p, 1, 6, true, (Alignment::Enemy, true));
+        assert_eq!(g.fire_menu(0), FireMenu::Held);
+        // Holding none: the menu offers the bow, and FIRE takes it.
+        let mut g = bowman(p, 1, 6, false, (Alignment::Enemy, true));
+        g.give(0, SWORD);
+        assert_eq!(g.fire_menu(0), FireMenu::Choose(vec![BOW]));
+        let mut sword = g.clone();
+        let ev = sword.apply(fire(Some((7, 3)), Some(SWORD)));
+        assert!(
+            matches!(ev[..], [Event::CannotFire { .. }]),
+            "the menu leaves out what FIRE refuses: {ev:?}"
+        );
+        let ev = g.apply(fire(Some((7, 3)), Some(BOW)));
+        assert!(
+            !ev.iter().any(|e| matches!(e, Event::CannotFire { .. })),
+            "{ev:?}"
+        );
+        // On the map: FIRE goes at once (and is refused there).
+        let mut g = bowman(p, 1, 6, true, (Alignment::Enemy, true));
+        g.place(0, Location::World { x: 20, y: 20 });
+        assert_eq!(g.fire_menu(0), FireMenu::Map);
+        // An aggressive enemy beside hinders (creatures 2.6), and the next
+        // turn's bar says so; diagonally it does not.
+        let mut g = bowman(p, 1, 6, true, (Alignment::Enemy, true));
+        assert!(!g.is_hindered(0));
+        g.creature_mut(1, 1).unwrap().x = 3;
+        assert!(g.is_hindered(0));
+        g.creature_mut(1, 1).unwrap().y = 4;
+        assert!(!g.is_hindered(0));
+        assert!(!g.is_hindered(7), "no such player");
     });
 }

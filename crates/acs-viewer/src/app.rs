@@ -1352,8 +1352,9 @@ impl eframe::App for Viewer {
             .and_then(|d| d.walk.as_ref());
         let player = walk.map(|w| w.game.current());
         // On the board the stick follows Diagonal moves (corner keys are
-        // ignored without it); elsewhere it reads eight ways as before.
-        let diagonals = walk.is_none_or(|w| w.game.rules().diagonals);
+        // ignored without it) or a target cursor, which moves diagonally
+        // either way; elsewhere it reads eight ways as before.
+        let diagonals = walk.is_none_or(|w| w.diagonals_allowed());
         self.pads.feed(ctx, raw_input, player, diagonals);
     }
 

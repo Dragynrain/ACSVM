@@ -194,9 +194,18 @@ impl Walk {
                 self.apply(Command::Sell { thing });
                 self.sell_from(thing, skipped);
             }
-            (Ask::Push(_) | Ask::Square(..), Prompt::Selling { thing, skipped }) => {
+            (Ask::Push(_), Prompt::Selling { thing, skipped }) => {
                 // The stick skips to the next offer (5.2).
                 self.sell_from(thing, skipped + 1);
+            }
+            (Ask::Square(x, y), Prompt::Selling { thing, skipped }) => {
+                // A click beside the player is a push; others do nothing
+                // while selling.
+                let (px, py) = self.screen.at;
+                let (dx, dy) = (x as i16 - px as i16, y as i16 - py as i16);
+                if (dx, dy) != (0, 0) && dx.abs() <= 1 && dy.abs() <= 1 {
+                    self.sell_from(thing, skipped + 1);
+                }
             }
             (Ask::Button, Prompt::OutOfStock | Prompt::Said(_)) => self.screen.prompt = Prompt::Welcome,
             (Ask::Push(dir), _) => {
@@ -235,7 +244,8 @@ impl Walk {
                 }
                 if !o.kept {
                     s.push_str(" You carry as many as you can: another would be lost.");
-                } else if o.refusal == Some(StoreRefusal::NotEnoughGold) {
+                }
+                if o.refusal == Some(StoreRefusal::NotEnoughGold) {
                     s.push_str(&format!(" {} has only {} gold.", p.name, p.gold));
                 }
                 s

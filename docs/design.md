@@ -320,7 +320,6 @@ Runners-up, in order: **gothic horror** (vampires and Lovecraft; the best showca
 | World map | 40 x 40 | Up to 128 x 128 | A scrolling world-map camera |
 | Terrain types | 16 | 64 | |
 | Map portals | 32 | 512 | |
-| World map encounter records | 8 | 8 (fixed: each has its own square in the area, and the copies share 8 slots) | `limits::WORLD_ENCOUNTERS` |
 | Regions | 15 | 64 | |
 | Rooms per region | 16 | 64 | Door and portal tables |
 | Room size | 15 x 10 | Up to 32 x 32 | A scrolling room camera; the stash square (15,14) becomes its own list |

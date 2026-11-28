@@ -154,11 +154,7 @@ holds Constitution with magic defense in the top two bits.
    (`Adventure::retired_players`: the named places, each with its place
    number; a place whose name is empty is free) joins the same way:
    `characters::from_roster` makes the record `Rejoin` takes, each
-   possession once per count, a region of 0 with room 0 a world map
-   square. A region of 0 with room 1 to 4 is one of the map's encounter
-   areas (the record keeps the area's place and 12,4): it joins at the
-   adventure's start point, as [encounters](encounters.md) 7.6 saw, never
-   on map square 12,4. The
+   possession once per count, a region of 0 a world map square. The
    engine keeps no roster, so the front end lists the disk's entries
    with the game's own and drops one from its list once it has joined;
    the disk is never written, so a new game offers them all again.
@@ -541,18 +537,8 @@ holds Constitution with magic defense in the top two bits.
    the order is 3's; no save point. A destroy with the two marks split
    was not run [unknown]: the engine takes the death's test, which a
    creature's death showed (capture.md 10.43 item 10). (Superseded: the
-   engine's earlier choice of losing only things with both marks.) A
-   destroy with a treasure, or the gold, set to disappear when dropped was
-   not run either [unknown]: the engine takes the death's rule whole (one
-   code path), so such a treasure is lost, and with gold set so no gold
-   goes down, as on a death, a drop, a sale or a gift; the gold, past the
-   pile limit, would go down in several piles as a death's (a player
-   never holds that much). Likewise a weapon in hand or armor worn that
-   is not among the possessions counts among them, as at a death
-   ([magic](magic.md) 7.2's engine choice): it goes down by its number or
-   is lost by the same marks [unknown: the engine's choice; a player's
-   readying keeps it among its possessions, so in play only odd data
-   reaches it]. Then as 7.4.
+   engine's earlier choice of losing only things with both marks.) Then
+   as 7.4.
    5. **Waiting reversals never come due.** A player raised by a
       temporary +10 (Life Force 20 to 30, one step back taken, 29) and
       destroyed with its next step due a few rounds on kept Life Force 29

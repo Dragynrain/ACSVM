@@ -188,6 +188,20 @@ impl Game {
         true
     }
 
+    /// The slot `thing` readies into for player `p`, or why `Ready`
+    /// refuses it (section 4); the one check `ready` and the client's
+    /// `Game::ready_refusal` (view.rs) share.
+    pub(crate) fn ready_slot(&self, p: usize, thing: ThingId) -> Result<Slot, ReadyRefusal> {
+        if thing == GOLD || !self.players[p].owns(thing) {
+            return Err(ReadyRefusal::NotCarried);
+        }
+        match self.thing(thing).map(|t| &t.kind) {
+            Some(ThingKind::MeleeWeapon { .. } | ThingKind::MissileWeapon { .. }) => Ok(Slot::Weapon),
+            Some(ThingKind::Armor { .. }) => Ok(Slot::Armor),
+            _ => Err(ReadyRefusal::NotWeaponOrArmor),
+        }
+    }
+
     /// `Ready { thing }` (section 4).
     pub(crate) fn ready(&mut self, thing: ThingId, ev: &mut Vec<Event>) {
         let p = self.current;
@@ -196,15 +210,10 @@ impl Game {
             thing,
             reason,
         };
-        if thing == GOLD || !self.players[p].owns(thing) {
-            ev.push(refuse(ReadyRefusal::NotCarried));
-            return;
-        }
-        let slot = match self.thing(thing).map(|t| &t.kind) {
-            Some(ThingKind::MeleeWeapon { .. } | ThingKind::MissileWeapon { .. }) => Slot::Weapon,
-            Some(ThingKind::Armor { .. }) => Slot::Armor,
-            _ => {
-                ev.push(refuse(ReadyRefusal::NotWeaponOrArmor));
+        let slot = match self.ready_slot(p, thing) {
+            Ok(slot) => slot,
+            Err(reason) => {
+                ev.push(refuse(reason));
                 return;
             }
         };
@@ -378,6 +387,30 @@ impl Game {
         )
     }
 
+    /// Why player `p` can't drop `thing` anywhere (5.2), before the square
+    /// is looked at: the one check `drop_thing` and the client's
+    /// `Game::drop_refusal` (view.rs) share. Gold goes by `drop_gold`.
+    pub(crate) fn drop_refusal_of(&self, p: usize, thing: ThingId) -> Option<DropRefusal> {
+        if !self.players[p].owns(thing) {
+            return Some(DropRefusal::NotCarried);
+        }
+        let Some(t) = self.thing(thing) else {
+            return Some(DropRefusal::NotCarried);
+        };
+        // 5.2: spells and owner-only weapons and armor stay with the owner.
+        match t.kind {
+            ThingKind::MagicSpell { .. } => Some(DropRefusal::MagicSpell),
+            ThingKind::MissileWeapon { stats, .. }
+            | ThingKind::MeleeWeapon { stats, .. }
+            | ThingKind::Armor { stats, .. }
+                if !stats.usable_by_anyone =>
+            {
+                Some(DropRefusal::OwnerOnly)
+            }
+            _ => None,
+        }
+    }
+
     /// `Drop { thing, dir }` (section 5).
     pub(crate) fn drop_thing(&mut self, thing: ThingId, dir: Option<Dir>, ev: &mut Vec<Event>) {
         if thing == GOLD {
@@ -390,30 +423,14 @@ impl Game {
             thing,
             reason,
         };
-        if !self.players[p].owns(thing) {
-            ev.push(refuse(DropRefusal::NotCarried));
+        if let Some(reason) = self.drop_refusal_of(p, thing) {
+            ev.push(refuse(reason));
             return;
         }
         let Some(t) = self.thing(thing).cloned() else {
             ev.push(refuse(DropRefusal::NotCarried));
             return;
         };
-        // 5.2: spells and owner-only weapons and armor stay with the owner.
-        match t.kind {
-            ThingKind::MagicSpell { .. } => {
-                ev.push(refuse(DropRefusal::MagicSpell));
-                return;
-            }
-            ThingKind::MissileWeapon { stats, .. }
-            | ThingKind::MeleeWeapon { stats, .. }
-            | ThingKind::Armor { stats, .. }
-                if !stats.usable_by_anyone =>
-            {
-                ev.push(refuse(DropRefusal::OwnerOnly));
-                return;
-            }
-            _ => {}
-        }
         let target = match self.drop_target(dir) {
             Ok(t) => t,
             Err(reason) => {

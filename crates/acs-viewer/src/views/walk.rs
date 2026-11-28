@@ -15,6 +15,7 @@ use acs_core::scene::{self, RoomScene};
 use acs_engine::characters::{Mark, Rating};
 use acs_engine::creatures as cr;
 use acs_engine::inventory::{self, GOLD};
+use acs_engine::view::FireMenu;
 use acs_engine::{
     describe, Command, Dir, Event, Game, Location, Newcomer, Player, Rules, SaveFile, Stat, Who,
 };
@@ -411,8 +412,11 @@ pub struct Walk {
     reflow: acs_core::reflow::Reflow,
     /// Restart (with these rules) waits for a yes: it ends this game.
     confirm: Option<Rules>,
-    /// The current turn's bar was halved by a creature (creatures 2.6).
-    hindered: bool,
+    /// Resume from last save waits for a yes while the current player
+    /// lives: what has been played since the save is lost.
+    confirm_resume: bool,
+    /// The held direction keys' repeat clock (client 4).
+    keys: KeyRepeat,
     /// The game at the engine's last save point (`Game::save_point`), and
     /// at the one before it: after a death in a round that also saved, the
     /// button restores the earlier one (`Game::restore_point`).
@@ -487,7 +491,8 @@ impl Walk {
             screen: store::Screen::default(),
             simple_shops: false,
             confirm: None,
-            hindered: false,
+            confirm_resume: false,
+            keys: KeyRepeat::default(),
             others: Vec::new(),
             log_hidden: [false; LOG_GROUPS.len()],
             ending_closed: false,
@@ -592,6 +597,10 @@ impl Walk {
     /// One saved in an earlier game of this adventure comes back as saved
     /// (3.1, `Rejoin`).
     fn add_other(&mut self, c: SavedCharacter) {
+        // The round takes only its first add (characters 6.4).
+        if self.game.pending_add().is_some() {
+            return;
+        }
         let cmd = if c.adventure == self.fingerprint() {
             Command::Rejoin {
                 player: Box::new(c.player.clone()),
@@ -620,7 +629,11 @@ impl Walk {
                     let joined = self.joined_other.clone();
                     self.others.retain(|k| Some(k) != joined.as_ref());
                 }
-                Event::AddRefused | Event::Restored { .. } => self.pending_other = None,
+                // Someone else was the round's one add (characters 6.4):
+                // this one was dropped.
+                Event::PlayerAdded { .. } | Event::AddRefused | Event::Restored { .. } => {
+                    self.pending_other = None
+                }
                 _ => {}
             }
         }
@@ -691,6 +704,12 @@ impl Walk {
                 *r = self.game.current_player().at.region();
             }
         }
+        // A waiting drop or cursor was asked for this moment: anything
+        // else the player sends drops it (the drain's Idle is the clock,
+        // not the player, and keeps it while the turn lasts).
+        if cmd != Command::Idle {
+            self.cancel();
+        }
         let names: Vec<String> = self.game.players().iter().map(|p| p.name.clone()).collect();
         let was_over = self.game.is_over();
         let ev = self.game.apply(cmd.clone());
@@ -760,6 +779,12 @@ impl Walk {
         let ev = self.game.apply(Command::Restore);
         self.save = self.game.clone();
         self.older = self.game.clone();
+        // The game went back past retirements and joins the roster heard
+        // of: rebuilt by replay, as a load does; a waiting add is gone
+        // with the round it was asked in (characters 7.1).
+        self.roster = Roster::of(&self.game);
+        self.pending_other = None;
+        self.confirm_resume = false;
         self.record(&ev);
     }
 
@@ -866,13 +891,21 @@ impl Walk {
     }
 
     /// FIRE goes without a menu: on the map, or holding a missile weapon.
+    /// The engine's answer (`Game::fire_menu`); never on the store screen,
+    /// which takes only its own keys (client 4.1).
     fn fire_ready(&self) -> bool {
-        let p = self.game.current_player();
-        let missile = p
-            .weapon
-            .and_then(|t| self.game.adventure().things.get((t as usize).wrapping_sub(1)))
-            .is_some_and(|t| matches!(t.kind, ThingKind::MissileWeapon { .. }));
-        missile || matches!(p.at, Location::World { .. })
+        !self.screen_open()
+            && matches!(
+                self.game.fire_menu(self.game.current()),
+                FireMenu::Map | FireMenu::Held
+            )
+    }
+
+    /// Whether a direction may be diagonal now: Diagonal moves on, or a
+    /// target cursor up, which moves diagonally either way (client 4).
+    /// A gamepad's stick snaps to four directions otherwise.
+    pub fn diagonals_allowed(&self) -> bool {
+        self.game.rules().diagonals || self.pending_aim.is_some()
     }
 
     /// Whether a drop or a cursor waits.
@@ -955,8 +988,14 @@ impl Walk {
             if let Event::StoreOpened { .. } = e {
                 self.screen = store::Screen::default();
             }
-            if let Event::TurnStarted { hindered, .. } = e {
-                self.hindered = *hindered;
+            // The square a drop or cursor was asked from is gone.
+            if matches!(
+                e,
+                Event::EnteredRoom { .. } | Event::TookDoor { .. } | Event::EnteredWorldMap { .. }
+            ) {
+                self.cancel();
+            }
+            if let Event::TurnStarted { .. } = e {
                 self.idle = 0.0;
                 self.drained = 0;
                 // A drop or cursor belongs to the turn it was asked in: the
@@ -1205,7 +1244,48 @@ fn parse_dir(s: &str) -> Option<Dir> {
     })
 }
 
-fn key_commands(ctx: &egui::Context) -> Vec<Command> {
+/// A held direction key repeats after this (s), then every `KEY_REPEAT`,
+/// as a gamepad's does (client 4), whatever the system's key repeat.
+const KEY_DELAY: f64 = 0.35;
+const KEY_REPEAT: f64 = 0.18;
+
+/// The direction keys held down, each with when its next repeat is due.
+#[derive(Debug, Default, Clone)]
+struct KeyRepeat {
+    held: Vec<(Key, f64)>,
+}
+
+impl KeyRepeat {
+    /// Whether a press of `key` at `now` (a system repeat when `repeat`)
+    /// steps: a new press always, a repeat once its time has come.
+    fn step(&mut self, key: Key, repeat: bool, now: f64) -> bool {
+        let i = self.held.iter().position(|&(k, _)| k == key);
+        match (repeat, i) {
+            (true, Some(i)) if now >= self.held[i].1 => {
+                self.held[i].1 = now + KEY_REPEAT;
+                true
+            }
+            (true, Some(_)) => false,
+            // A repeat whose first press this view didn't see (it went
+            // to a text field, or came before play): its clock starts.
+            (true, None) => {
+                self.held.push((key, now + KEY_DELAY));
+                false
+            }
+            (false, _) => {
+                self.held.retain(|&(k, _)| k != key);
+                self.held.push((key, now + KEY_DELAY));
+                true
+            }
+        }
+    }
+
+    fn release(&mut self, key: Key) {
+        self.held.retain(|&(k, _)| k != key);
+    }
+}
+
+fn key_commands(ctx: &egui::Context, keys: &mut KeyRepeat) -> Vec<Command> {
     const KEYS: [(Key, Option<Dir>); 23] = [
         (Key::ArrowUp, Some(Dir::N)),
         (Key::ArrowDown, Some(Dir::S)),
@@ -1252,26 +1332,47 @@ fn key_commands(ctx: &egui::Context) -> Vec<Command> {
                     .map(|&(_, dir)| Command::Move { dir })
             })
     };
+    // A menu open (Fire, Retire, Cast): Space and Enter are its, not Rest.
+    let menu = egui::Popup::is_any_open(ctx);
     // Every press in the frame, in order: on a slow frame two quick
-    // presses arrive together, and both are steps.
+    // presses arrive together, and both are steps. A held key's system
+    // repeats: none for Rest (a held Space would rest turn after turn),
+    // and a direction at the gamepad's pace.
     ctx.input_mut(|i| {
+        let now = i.time;
         let mut out = Vec::new();
         i.events.retain(|e| {
-            if let egui::Event::Key {
+            let egui::Event::Key {
                 key,
-                pressed: true,
+                pressed,
+                repeat,
                 modifiers,
                 ..
             } = e
-            {
-                if modifiers.matches_logically(Modifiers::NONE) {
-                    if let Some(cmd) = command(*key) {
-                        out.push(cmd);
-                        return false;
-                    }
-                }
+            else {
+                return true;
+            };
+            if !pressed {
+                keys.release(*key);
+                return true;
             }
-            true
+            if !modifiers.matches_logically(Modifiers::NONE) {
+                return true;
+            }
+            let Some(cmd) = command(*key) else {
+                return true;
+            };
+            if cmd == Command::Wait {
+                if menu {
+                    return true;
+                }
+                if !repeat {
+                    out.push(cmd);
+                }
+            } else if keys.step(*key, *repeat, now) {
+                out.push(cmd);
+            }
+            false
         });
         out
     })
@@ -1291,12 +1392,17 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
     {
         let walk = doc.walk.as_mut().unwrap();
         walk.simple_shops = crate::access::Access::get(ui.ctx()).simple_shops;
-        if walk.screen_open()
+        // Escape leaves a store, its screen or its list (client 4.1).
+        if walk.game.store_visit().is_some()
             && ui
                 .ctx()
                 .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {
-            walk.store_ask(store::Ask::Leave);
+            if walk.screen_open() {
+                walk.store_ask(store::Ask::Leave);
+            } else {
+                walk.apply(Command::LeaveStore);
+            }
         }
         if walk.waiting()
             && ui
@@ -1323,7 +1429,7 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
         if touched || keyed || ui.ctx().input(|i| i.pointer.any_pressed()) {
             doc.audio.unlock();
         }
-        for cmd in key_commands(ui.ctx()) {
+        for cmd in key_commands(ui.ctx(), &mut walk.keys) {
             walk.key(cmd);
         }
         // The original's bar drains while the player does nothing
@@ -1364,6 +1470,9 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
             // Taller than the window on a short screen: it scrolls
             // (client 2).
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            // The store screen takes only its own keys and buttons (client
+            // 4.1): the menu's actions and the inventory's wait.
+            let shop = walk.screen_open();
             let g = &walk.game;
             let p = g.current_player();
             // Nobody in play: the engine has cleared every record (magic
@@ -1403,9 +1512,32 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
                 )
                 .clicked()
             {
-                resume = true;
+                // After a death it is the way back; with someone playing
+                // it throws away what was played since, so it asks first.
+                if !over && p.alive {
+                    walk.confirm_resume = true;
+                } else {
+                    resume = true;
+                }
             }
-            let slowed = match (p.turn_moves < p.speed, walk.hindered) {
+            if walk.confirm_resume && !won && !over && p.alive {
+                ui.group(|ui| {
+                    ui.label(
+                        RichText::new("Go back to the last save? What has been played since is lost.")
+                            .color(Color32::from_rgb(255, 215, 0)),
+                    );
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button("Resume").clicked() {
+                            resume = true;
+                        }
+                        if ui.button("Keep playing").clicked() {
+                            walk.confirm_resume = false;
+                        }
+                    });
+                });
+            }
+            let hindered = !over && g.is_hindered(g.current());
+            let slowed = match (p.turn_moves < p.speed, hindered) {
                 (true, true) => format!(" (slowed from {}, hindered)", p.speed),
                 (true, false) => format!(" (slowed from {})", p.speed),
                 _ => String::new(),
@@ -1434,19 +1566,23 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
                 );
             }
             if !over && !won {
-                actions_panel(ui, g, walk.pending_aim.is_some(), &mut fire, &mut click);
+                ui.add_enabled_ui(!shop, |ui| {
+                    actions_panel(ui, g, walk.pending_aim.is_some(), &mut fire, &mut click);
+                });
                 roster_panel(ui, g, &walk.roster, &mut click);
                 others_panel(ui, g, walk.fingerprint(), &walk.others, walk.pending_other.as_ref(), &mut other);
                 ui.separator();
                 stats_panel(ui, g);
-                inventory_panel(
-                    ui,
-                    g,
-                    &mut walk.pending_drop,
-                    &mut walk.gold_amount,
-                    (&mut aim, doc.details),
-                    &mut click,
-                );
+                ui.add_enabled_ui(!shop, |ui| {
+                    inventory_panel(
+                        ui,
+                        g,
+                        &mut walk.pending_drop,
+                        &mut walk.gold_amount,
+                        (&mut aim, doc.details),
+                        &mut click,
+                    );
+                });
                 creatures_panel(ui, g, doc.details);
             } else if !won {
                 // After a win the engine takes no more commands, so no
@@ -1571,7 +1707,7 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
         let waiting = walk.waiting();
         // Diagonal arrows only where diagonal steps are on, or with a
         // cursor up, which moves diagonally either way (client 4).
-        let diagonals = walk.game.rules().diagonals || walk.pending_aim.is_some();
+        let diagonals = walk.diagonals_allowed();
         egui::Panel::bottom("walk-pad").show(ui, |ui| {
             pad_key = touch_pad(ui, waiting, fire, diagonals);
         });
@@ -1807,6 +1943,25 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
     }
 }
 
+/// The height the scrolled part of a window centred on the screen may
+/// take: the screen less the window's title bar, frame and margins, and
+/// `rows` rows of buttons kept under the scrolled part (client 2: no
+/// button off the screen at any size or text size).
+fn window_scroll_height(ui: &egui::Ui, rows: usize) -> f32 {
+    let s = ui.spacing();
+    let screen = ui.ctx().content_rect().height();
+    let title = ui.text_style_height(&egui::TextStyle::Heading) + 2.0 * s.item_spacing.y + 8.0;
+    let button = s
+        .interact_size
+        .y
+        .max(ui.text_style_height(&egui::TextStyle::Button) + 2.0 * s.button_padding.y)
+        + s.item_spacing.y;
+    // The frame and margins round the window, and the gap kept to the
+    // screen's edges, top and bottom.
+    let frame = s.window_margin.sum().y + 32.0;
+    (screen - title - rows as f32 * button - 8.0 - frame).max(48.0)
+}
+
 /// The end screen (winning 4.6): the ending's long message as paragraphs,
 /// who won, the bundle's credits, and a new game or a last look around.
 fn ending_window(
@@ -1832,27 +1987,33 @@ fn ending_window(
         .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
         .max_width((ctx.content_rect().width() - 32.0).clamp(200.0, 560.0))
         .show(ctx, |ui| {
-            ui.label(
-                RichText::new(adv.name.trim())
-                    .font(font.clone())
-                    .color(Color32::from_rgb(255, 215, 0)),
-            );
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new(text)
-                    .font(font)
-                    .color(Color32::from_rgb(251, 241, 207)),
-            );
-            ui.add_space(6.0);
-            if !who.is_empty() {
-                ui.label(format!("Won by {who}."));
-            }
-            if !credits.is_empty() {
-                ui.add_space(4.0);
-                for c in credits {
-                    ui.label(RichText::new(c).weak());
-                }
-            }
+            // The text scrolls, the buttons stay in view (client 2).
+            egui::ScrollArea::vertical()
+                .max_height(window_scroll_height(ui, 1))
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.label(
+                        RichText::new(adv.name.trim())
+                            .font(font.clone())
+                            .color(Color32::from_rgb(255, 215, 0)),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(text)
+                            .font(font)
+                            .color(Color32::from_rgb(251, 241, 207)),
+                    );
+                    ui.add_space(6.0);
+                    if !who.is_empty() {
+                        ui.label(format!("Won by {who}."));
+                    }
+                    if !credits.is_empty() {
+                        ui.add_space(4.0);
+                        for c in credits {
+                            ui.label(RichText::new(c).weak());
+                        }
+                    }
+                });
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 if ui.button("New game").clicked() {
@@ -1886,45 +2047,54 @@ fn store_window(ctx: &egui::Context, g: &Game, click: &mut Option<Command>) {
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .max_width((ctx.content_rect().width() - 32.0).max(200.0))
         .show(ctx, |ui| {
             ui.label(format!("{} has {} gold to spend.", p.name, offers.gold));
             ui.separator();
-            ui.label(RichText::new("For sale").strong());
-            if offers.buy.is_empty() {
-                ui.label(RichText::new("Nothing in stock.").weak());
-            }
-            for o in &offers.buy {
-                ui.horizontal(|ui| {
-                    let count = if o.count > 1 {
-                        format!("{} x ", o.count)
-                    } else {
-                        String::new()
-                    };
-                    ui.label(format!("{count}{}: {} gold", name(o.thing), o.price));
-                    let button = ui.add_enabled(o.refusal.is_none(), egui::Button::new("Buy").small());
-                    let button = if o.kept {
-                        button
-                    } else {
-                        button.on_hover_text("You carry as many as you can: this one would be lost.")
-                    };
-                    if button.clicked() {
-                        *click = Some(Command::Buy { thing: o.thing });
+            // The lists scroll, the way out stays in view (client 2); the
+            // gold line and separators count as a row each.
+            egui::ScrollArea::vertical()
+                .max_height(window_scroll_height(ui, 3))
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.label(RichText::new("For sale").strong());
+                    if offers.buy.is_empty() {
+                        ui.label(RichText::new("Nothing in stock.").weak());
+                    }
+                    for o in &offers.buy {
+                        ui.horizontal(|ui| {
+                            let count = if o.count > 1 {
+                                format!("{} x ", o.count)
+                            } else {
+                                String::new()
+                            };
+                            ui.label(format!("{count}{}: {} gold", name(o.thing), o.price));
+                            let button =
+                                ui.add_enabled(o.refusal.is_none(), egui::Button::new("Buy").small());
+                            let button = if o.kept {
+                                button
+                            } else {
+                                button.on_hover_text("You carry as many as you can: this one would be lost.")
+                            };
+                            if button.clicked() {
+                                *click = Some(Command::Buy { thing: o.thing });
+                            }
+                        });
+                    }
+                    ui.separator();
+                    ui.label(RichText::new("To sell").strong());
+                    if offers.sell.is_empty() {
+                        ui.label(RichText::new("Nothing the store would buy.").weak());
+                    }
+                    for o in &offers.sell {
+                        ui.horizontal(|ui| {
+                            ui.label(format!("{}: the store offers {}", name(o.thing), o.offer));
+                            if ui.small_button("Sell").clicked() {
+                                *click = Some(Command::Sell { thing: o.thing });
+                            }
+                        });
                     }
                 });
-            }
-            ui.separator();
-            ui.label(RichText::new("To sell").strong());
-            if offers.sell.is_empty() {
-                ui.label(RichText::new("Nothing the store would buy.").weak());
-            }
-            for o in &offers.sell {
-                ui.horizontal(|ui| {
-                    ui.label(format!("{}: the store offers {}", name(o.thing), o.offer));
-                    if ui.small_button("Sell").clicked() {
-                        *click = Some(Command::Sell { thing: o.thing });
-                    }
-                });
-            }
             ui.separator();
             if ui.button("Leave the store").clicked() {
                 *click = Some(Command::LeaveStore);
@@ -2080,6 +2250,26 @@ fn bar(ui: &mut egui::Ui, fraction: f32, fill: Option<Color32>, caption: String)
     }
 }
 
+/// Why the add buttons wait: who joins at the round's end.
+fn add_waiting_text(g: &Game) -> String {
+    match g.pending_add() {
+        Some(n) => format!(
+            "{} joins at the end of the round: a round takes one newcomer.",
+            n.name().trim()
+        ),
+        None => String::new(),
+    }
+}
+
+/// While 4 play, the note the add buttons' hover adds (characters 6.1).
+fn full_note(g: &Game) -> &'static str {
+    if g.room_for_newcomer() {
+        ""
+    } else {
+        " 4 characters play now: unless one leaves this round, it is refused at its end."
+    }
+}
+
 fn party_panel(
     ui: &mut egui::Ui,
     tiles: &crate::tiles::Tiles,
@@ -2114,7 +2304,6 @@ fn party_panel(
             });
         }
     }
-    let living = players.iter().filter(|p| p.alive).count();
     ui.horizontal_wrapped(|ui| {
         // The newcomer's picture (characters 2.4): a button showing it,
         // opening the grid to choose from.
@@ -2143,13 +2332,16 @@ fn party_panel(
                 .hint_text(format!("PLAYER {}", players.len() + 1))
                 .desired_width(130.0),
         );
-        let can = living < acs_engine::MAX_PLAYERS;
+        // The engine takes the round's first add and decides at the
+        // round's end (characters 6.2, 6.4).
+        let waiting = g.pending_add().is_some();
+        let full = full_note(g);
         if ui
-            .add_enabled(can, egui::Button::new("Add Someone"))
-            .on_hover_text(
-                "Up to 4 characters play at once; a new one is rolled and joins at the start point next round.",
-            )
-            .on_disabled_hover_text("4 characters already play.")
+            .add_enabled(!waiting, egui::Button::new("Add Someone"))
+            .on_hover_text(format!(
+                "Up to 4 characters play at once; a new one is rolled and joins at the start point at the round's end.{full}"
+            ))
+            .on_disabled_hover_text(add_waiting_text(g))
             .clicked()
         {
             let typed = new_name.trim().to_uppercase();
@@ -2166,6 +2358,9 @@ fn party_panel(
             *new_picture = None;
         }
     });
+    if let Some(n) = g.pending_add() {
+        ui.label(RichText::new(format!("{} joins at the end of the round.", n.name().trim())).weak());
+    }
 }
 
 /// The menu's FIRE and RETIRE (combat 8.8, characters 7), and the
@@ -2180,13 +2375,6 @@ fn actions_panel(
     click: &mut Option<Command>,
 ) {
     let a = g.adventure();
-    let p = g.current_player();
-    let missile = |t: u16| {
-        matches!(
-            a.things.get((t as usize).wrapping_sub(1)).map(|t| &t.kind),
-            Some(ThingKind::MissileWeapon { .. })
-        )
-    };
     let name = |t: u16| {
         a.things
             .get((t as usize).wrapping_sub(1))
@@ -2200,28 +2388,28 @@ fn actions_panel(
         );
     }
     ui.horizontal_wrapped(|ui| {
-        let in_room = matches!(p.at, Location::Room { .. });
-        if p.weapon.is_some_and(missile) || !in_room {
-            if ui.button("Fire").clicked() {
-                *fire = Some((None, true));
+        // What FIRE does now, as the engine has it (combat 8.8).
+        match g.fire_menu(g.current()) {
+            FireMenu::Map | FireMenu::Held => {
+                if ui.button("Fire").clicked() {
+                    *fire = Some((None, true));
+                }
             }
-        } else {
-            ui.menu_button("Fire", |ui| {
+            FireMenu::Choose(owned) => {
+                ui.menu_button("Fire", |ui| {
                 ui.label(RichText::new("Select a missile weapon").weak());
                 if ui.button("NONE").clicked() {
                     *fire = Some((None, false));
                     ui.close();
                 }
-                let mut owned: Vec<u16> = p.possessions.iter().copied().filter(|&t| missile(t)).collect();
-                owned.sort_unstable();
-                owned.dedup();
                 for t in owned {
                     if ui.button(name(t)).clicked() {
                         *fire = Some((Some(t), true));
                         ui.close();
                     }
                 }
-            });
+                });
+            }
         }
         if ui
             .add_enabled(!aiming, egui::Button::new("Rest"))
@@ -2267,8 +2455,9 @@ fn roster_panel(ui: &mut egui::Ui, g: &Game, roster: &Roster, click: &mut Option
     if roster.saved.is_empty() && roster.disk.is_empty() {
         return;
     }
-    let living = g.players().iter().filter(|p| p.alive).count();
-    let room = living < acs_engine::MAX_PLAYERS;
+    // The engine's own waiting add (characters 6.4), whoever asked it.
+    let waiting = g.pending_add().is_some();
+    let full = full_note(g);
     ui.label(RichText::new("Retired, saved:").weak());
     for p in roster.disk.iter().chain(&roster.saved) {
         ui.horizontal_wrapped(|ui| {
@@ -2278,26 +2467,18 @@ fn roster_panel(ui: &mut egui::Ui, g: &Game, roster: &Roster, click: &mut Option
                 p.life_force,
                 p.gold
             ));
-            let waiting = roster.joining.is_some();
             let b = ui
-                .add_enabled(room && !waiting, egui::Button::new("Rejoin").small())
-                .on_hover_text(
-                    "Joins at the end of the round as saved: where it retired, with its gear readied (at the start point if that square is taken now).",
-                )
-                .on_disabled_hover_text(if waiting {
-                    "Someone is already joining this round."
-                } else {
-                    "4 characters already play."
-                });
+                .add_enabled(!waiting, egui::Button::new("Rejoin").small())
+                .on_hover_text(format!(
+                    "Joins at the end of the round as saved: where it retired, with its gear readied (at the start point if that square is taken now).{full}"
+                ))
+                .on_disabled_hover_text(add_waiting_text(g));
             if b.clicked() {
                 *click = Some(Command::Rejoin {
                     player: Box::new(p.clone()),
                 });
             }
         });
-    }
-    if let Some(name) = &roster.joining {
-        ui.label(RichText::new(format!("{} joins at the end of the round.", name.trim())).weak());
     }
 }
 
@@ -2315,8 +2496,8 @@ fn others_panel(
     if others.is_empty() {
         return;
     }
-    let living = g.players().iter().filter(|p| p.alive).count();
-    let room = living < acs_engine::MAX_PLAYERS;
+    let open = g.pending_add().is_none() && pending.is_none();
+    let full = full_note(g);
     for (own, heading) in [
         (true, "Saved in earlier games:"),
         (false, "From another adventure:"),
@@ -2327,39 +2508,45 @@ fn others_panel(
         }
         ui.label(RichText::new(heading).weak());
         for c in list {
-            other_row(ui, c, own, room && pending.is_none(), out);
+            other_row(ui, g, c, own, (open, full), out);
         }
-    }
-    if let Some(c) = pending {
-        ui.label(RichText::new(format!("{} joins at the end of the round.", c.player.name.trim())).weak());
     }
 }
 
 /// One kept character and its Join button (`others_panel`): one from an
 /// earlier game of this adventure as saved (3.1), one from another as 3.3
 /// makes it.
-fn other_row(ui: &mut egui::Ui, c: &SavedCharacter, own: bool, open: bool, out: &mut Option<SavedCharacter>) {
+fn other_row(
+    ui: &mut egui::Ui,
+    g: &Game,
+    c: &SavedCharacter,
+    own: bool,
+    (open, full): (bool, &str),
+    out: &mut Option<SavedCharacter>,
+) {
     ui.horizontal_wrapped(|ui| {
         let p = &c.player;
         if own {
             ui.label(format!("{} · LF {} · {} gold", p.name.trim(), p.life_force, p.gold));
         } else {
+            // The gold it joins with, as the engine sets it up (3.3).
+            let gold = acs_engine::characters::from_another_adventure(p, None).gold;
             ui.label(format!(
-                "{} ({}) · LF {} · {} gold",
+                "{} ({}) · LF {} · {gold} gold",
                 p.name.trim(),
                 c.adventure_name,
                 p.life_force,
-                p.gold.max(acs_engine::characters::STRANGER_GOLD)
             ));
         }
+        let what = if own {
+            "Joins as saved: where it retired, with its gear readied (at the start point if that square is taken). It leaves the list."
+        } else {
+            "Joins at the start point with its ratings, Life Force and Power, but none of its things, and at least 1,000 gold. It leaves the list."
+        };
         let b = ui
             .add_enabled(open, egui::Button::new("Join").small())
-            .on_hover_text(if own {
-                "Joins as saved: where it retired, with its gear readied (at the start point if that square is taken). It leaves the list."
-            } else {
-                "Joins at the start point with its ratings, Life Force and Power, but none of its things, and at least 1,000 gold. It leaves the list."
-            })
-            .on_disabled_hover_text("Someone is already joining, or 4 characters already play.");
+            .on_hover_text(format!("{what}{full}"))
+            .on_disabled_hover_text(add_waiting_text(g));
         if b.clicked() {
             *out = Some(c.clone());
         }
@@ -2553,12 +2740,9 @@ fn inventory_panel(
                 label.push_str(" (worn)");
             }
             ui.label(label);
-            let readiable = matches!(
-                kind,
-                Some(
-                    ThingKind::MeleeWeapon { .. } | ThingKind::MissileWeapon { .. } | ThingKind::Armor { .. }
-                )
-            );
+            // Ready and Drop where the engine would take them (inventory
+            // 4, 5.2): not a spell, not an owner-only weapon or armor.
+            let readiable = g.ready_refusal(g.current(), t).is_none();
             if readiable
                 && p.weapon != Some(t)
                 && p.armor != Some(t)
@@ -2608,7 +2792,7 @@ fn inventory_panel(
                 }
                 _ => {}
             }
-            if !matches!(kind, Some(ThingKind::MagicSpell { .. })) && ui.small_button("Drop").clicked() {
+            if g.drop_refusal(g.current(), t).is_none() && ui.small_button("Drop").clicked() {
                 *pending = Some(t);
             }
         });
@@ -3762,7 +3946,8 @@ end"
             ..Default::default()
         };
         let mut got = Vec::new();
-        let mut out = ctx.run_ui(input, |ui| got = key_commands(ui.ctx()));
+        let mut keys = KeyRepeat::default();
+        let mut out = ctx.run_ui(input, |ui| got = key_commands(ui.ctx(), &mut keys));
         out.textures_delta.clear();
         assert_eq!(
             got,
@@ -3772,5 +3957,175 @@ end"
                 Command::Wait
             ]
         );
+    }
+
+    /// Client 4: a held key's system repeats rest no more turns, and step
+    /// at the gamepad's pace (0.35 s, then every 0.18 s).
+    #[test]
+    fn held_keys_repeat_at_the_pads_pace_and_rest_once() {
+        let ctx = egui::Context::default();
+        let key = |key, repeat| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat,
+            modifiers: Modifiers::NONE,
+        };
+        let mut keys = KeyRepeat::default();
+        let mut frame = |time: f64, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            let mut got = Vec::new();
+            let mut out = ctx.run_ui(input, |ui| got = key_commands(ui.ctx(), &mut keys));
+            out.textures_delta.clear();
+            got
+        };
+        let n = Command::Move { dir: Dir::N };
+        assert_eq!(
+            frame(0.0, vec![key(Key::ArrowUp, false)]),
+            std::slice::from_ref(&n)
+        );
+        assert!(frame(0.1, vec![key(Key::ArrowUp, true)]).is_empty());
+        assert!(frame(0.3, vec![key(Key::ArrowUp, true)]).is_empty());
+        assert_eq!(
+            frame(0.36, vec![key(Key::ArrowUp, true)]),
+            std::slice::from_ref(&n)
+        );
+        assert!(frame(0.45, vec![key(Key::ArrowUp, true)]).is_empty());
+        assert_eq!(frame(0.55, vec![key(Key::ArrowUp, true)]), [n]);
+        assert_eq!(
+            frame(1.0, vec![key(Key::Space, false), key(Key::Space, true)]),
+            [Command::Wait]
+        );
+        assert!(frame(1.2, vec![key(Key::Space, true)]).is_empty());
+    }
+
+    /// Client 4: a waiting drop or cursor goes when another command is
+    /// sent; the drain's Idle keeps it.
+    #[test]
+    fn another_command_drops_a_waiting_drop_or_cursor() {
+        let mut w = in_a_room();
+        w.pending_drop = Some(GOLD);
+        w.apply(Command::Idle);
+        assert_eq!(w.pending_drop, Some(GOLD));
+        w.apply(Command::SaveGame);
+        assert_eq!(w.pending_drop, None);
+        assert!(w.start_aim(Aim::Fire(None)));
+        w.apply(Command::Ready { thing: 1 });
+        assert_eq!(w.pending_aim, None);
+        // A room change drops it too, whatever brought it.
+        assert!(w.start_aim(Aim::Fire(None)));
+        w.record(&[Event::EnteredWorldMap { player: 0 }]);
+        assert!(!w.waiting());
+    }
+
+    /// Characters 6.4: one add a round, whoever asked it; the round's
+    /// first add of any kind holds the others back, and a stranger whose
+    /// add was dropped for another's is no longer waiting.
+    #[test]
+    fn one_add_waits_a_round_whichever_button_asked_it() {
+        let mut w = in_a_room();
+        w.apply(Command::CreatePlayer {
+            name: "ANNA".into(),
+            picture: None,
+        });
+        assert_eq!(w.game.pending_add().map(|n| n.name()), Some("ANNA"));
+        let mut p = w.game.players()[0].clone();
+        p.name = "VISITOR".into();
+        let c = SavedCharacter {
+            adventure: "elsewhere".into(),
+            adventure_name: "ELSEWHERE".into(),
+            player: p,
+        };
+        w.add_other(c.clone());
+        assert!(w.pending_other.is_none(), "not asked while an add waits");
+        assert_eq!(w.game.log().len(), 1);
+        // Asked anyway (another source): any join clears it.
+        w.pending_other = Some(c);
+        for _ in 0..4 {
+            w.apply(Command::Wait);
+        }
+        assert!(w.game.players().iter().any(|p| p.name == "ANNA"));
+        assert!(w.pending_other.is_none());
+        assert!(w.take_joined_other().is_none());
+    }
+
+    /// A resume rebuilds the roster (characters 7.1): a Rejoin asked after
+    /// the save point is no longer waiting, and the retired character is
+    /// still on the list once.
+    #[test]
+    fn a_resume_rebuilds_the_roster() {
+        let mut w = in_a_room();
+        w.apply(Command::CreatePlayer {
+            name: "ANNA".into(),
+            picture: None,
+        });
+        for _ in 0..4 {
+            if w.game.players().len() > 1 {
+                break;
+            }
+            w.apply(Command::Wait);
+        }
+        assert_eq!(w.game.players().len(), 2);
+        // One retires with Save: the round's end saves (creatures 2.2.7).
+        w.apply(Command::Retire { save: true });
+        for _ in 0..6 {
+            if !w.roster.saved.is_empty() {
+                break;
+            }
+            w.apply(Command::Wait);
+        }
+        assert_eq!(w.roster.saved.len(), 1);
+        let player = Box::new(w.roster.saved[0].clone());
+        w.apply(Command::Rejoin { player });
+        assert!(w.roster.joining.is_some() && w.game.pending_add().is_some());
+        w.resume();
+        assert!(w.game.pending_add().is_none());
+        assert!(w.roster.joining.is_none(), "{:?}", w.roster);
+        assert_eq!(w.roster.saved.len(), 1);
+        assert_eq!(w.roster.saved, Roster::of(&w.game).saved);
+    }
+
+    /// Client 4.1: while selling, only a click beside the player skips.
+    #[test]
+    fn a_click_across_the_store_does_not_skip_a_sale() {
+        use store::Prompt;
+        let mut w = by_a_store();
+        w.key(Command::Move { dir: Dir::E });
+        assert!(w.screen_open());
+        assert!(!w.fire_ready(), "no FIRE on the store screen");
+        w.key(Command::Wait);
+        assert_eq!(
+            w.screen.prompt,
+            Prompt::Selling {
+                thing: 33,
+                skipped: 0
+            }
+        );
+        w.store_ask(store::Ask::Square(1, 4));
+        assert_eq!(
+            w.screen.prompt,
+            Prompt::Selling {
+                thing: 33,
+                skipped: 0
+            }
+        );
+        let (x, y) = w.screen.at;
+        w.store_ask(store::Ask::Square(x, y - 1));
+        assert_eq!(w.screen.prompt, Prompt::Welcome, "skipped past the last good");
+    }
+
+    /// Simplified shops: Escape's LeaveStore works there too (client 4.1).
+    #[test]
+    fn leave_store_from_the_list() {
+        let mut w = by_a_store();
+        w.simple_shops = true;
+        w.key(Command::Move { dir: Dir::E });
+        assert!(w.game.store_visit().is_some());
+        w.apply(Command::LeaveStore);
+        assert!(w.game.store_visit().is_none());
     }
 }

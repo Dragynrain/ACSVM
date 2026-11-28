@@ -5,11 +5,11 @@
 //! them out itself. Nothing here changes the game or rolls.
 
 use crate::characters::{mark, Mark, Rating};
-use crate::game::{Game, Player};
-use crate::inventory;
+use crate::game::{Game, Newcomer, Player, MAX_PLAYERS};
+use crate::inventory::{self, GOLD};
 use crate::magic::cast_chance;
 use crate::stores::{buy_price, offered, sell_offer, value};
-use crate::{Location, StoreRefusal};
+use crate::{DropRefusal, Location, ReadyRefusal, StoreRefusal, Who};
 use acs_core::model::{Creature, ThingId, ThingKind};
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,101 @@ pub struct StoreOffers {
     pub sell: Vec<SellOffer>,
 }
 
+/// What the menu's FIRE does for a player now (combat 8.8).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FireMenu {
+    /// On the world map: FIRE goes at once, and is refused there (8.8.5).
+    Map,
+    /// Holding a missile weapon: the target cursor (8.8.3).
+    Held,
+    /// Holding none: the menu of NONE and these, the missile weapons
+    /// owned, in thing order (8.8.4).
+    Choose(Vec<ThingId>),
+}
+
+impl Newcomer {
+    /// The name the newcomer joins under, as asked (characters 5 may
+    /// still fold it).
+    pub fn name(&self) -> &str {
+        match self {
+            Newcomer::Join(s) => &s.name,
+            Newcomer::Create { create, .. } => create,
+            Newcomer::Rejoin { rejoin } => &rejoin.name,
+        }
+    }
+}
+
 impl Game {
+    /// The "Add Someone" waiting for the round's end (characters 6.2,
+    /// 6.4): the round's first, the only one it takes; a later request
+    /// that round changes nothing, so a client offers none while this is
+    /// `Some`.
+    pub fn pending_add(&self) -> Option<&Newcomer> {
+        self.adds.first()
+    }
+
+    /// Whether a newcomer would be taken if the round ended now: fewer
+    /// than `MAX_PLAYERS` live (characters 6.1). The engine decides at the
+    /// round's end, so a request is still taken while this is false (a
+    /// player may die or retire first).
+    pub fn room_for_newcomer(&self) -> bool {
+        self.players().iter().filter(|p| p.alive).count() < MAX_PLAYERS
+    }
+
+    /// Whether an aggressive creature not a Friend stands beside `player`
+    /// (creatures 2.6): what halves a turn's bar when the turn starts
+    /// there. During a player's own turn only that player moves, so this
+    /// is the turn's start unless the player has stepped since.
+    pub fn is_hindered(&self, player: usize) -> bool {
+        player < self.players().len() && self.hindered(player)
+    }
+
+    /// Why `Command::Ready` of `thing` by `player` would be refused, if
+    /// it would (inventory 4): the engine's own check.
+    pub fn ready_refusal(&self, player: usize, thing: ThingId) -> Option<ReadyRefusal> {
+        if player >= self.players().len() {
+            return Some(ReadyRefusal::NotCarried);
+        }
+        self.ready_slot(player, thing).err()
+    }
+
+    /// Why `Command::Drop` of `thing` by `player` would be refused
+    /// whatever the square (inventory 5.2), if it would: the engine's own
+    /// check. The square's refusals (a wall, an obstacle) depend on the
+    /// direction chosen and come with the command. Gold: whether the
+    /// player has any.
+    pub fn drop_refusal(&self, player: usize, thing: ThingId) -> Option<DropRefusal> {
+        let Some(p) = self.players().get(player) else {
+            return Some(DropRefusal::NotCarried);
+        };
+        if thing == GOLD {
+            return (p.gold == 0).then_some(DropRefusal::NotCarried);
+        }
+        self.drop_refusal_of(player, thing)
+    }
+
+    /// What the menu's FIRE does for `player` now (combat 8.8).
+    pub fn fire_menu(&self, player: usize) -> FireMenu {
+        let Some(p) = self.players().get(player) else {
+            return FireMenu::Choose(Vec::new());
+        };
+        if !matches!(p.at, Location::Room { .. }) {
+            return FireMenu::Map;
+        }
+        if self.held_missile(Who::Player { player }).is_some() {
+            return FireMenu::Held;
+        }
+        let mut owned: Vec<ThingId> = p
+            .possessions
+            .iter()
+            .copied()
+            .filter(|&t| self.fire_choice_ok(player, t))
+            .collect();
+        owned.sort_unstable();
+        owned.dedup();
+        FireMenu::Choose(owned)
+    }
+
     /// Whether `at` is a square a player can stand on: on the world map, or
     /// inside a room that exists and isn't deleted (for tool placements).
     pub fn is_square(&self, at: Location) -> bool {

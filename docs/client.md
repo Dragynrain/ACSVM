@@ -28,6 +28,10 @@ arithmetic in the client. The queries so far:
 | `Game::residents_in` | The live creatures in a room, with their slots |
 | `Player::rating`, `Player::mark` | A profile rating and its mark (characters 4) |
 | `view::wits` | A creature's wits from its Wisdom, for Show more details (creatures 6) |
+| `Game::pending_add`, `Game::room_for_newcomer` | The round's one waiting add, which holds back Add Someone, Rejoin and Join; whether it would be taken if the round ended now (characters 6.1, 6.4) |
+| `Game::is_hindered` | An aggressive foe beside a player, which halves the bar at a turn's start (creatures 2.6) |
+| `Game::ready_refusal`, `Game::drop_refusal` | Why Ready or Drop of a thing would be refused, by the engine's own checks (inventory 4, 5.2): the inventory's buttons show only where they'd be taken |
+| `Game::fire_menu` | What FIRE does now: at once on the map, the cursor holding a missile weapon, else the menu of the missile weapons owned (combat 8.8) |
 
 ## 2. Layout
 
@@ -114,8 +118,9 @@ lines stay in the event]
 An adventure with endings (winning 4) is won when the engine says
 `AdventureWon`. The log says who won, and an end screen opens over the
 board: the adventure's name, the ending's long message as paragraphs,
-who won and the bundle's credits, with **New game** (the New character
-screen, client 4.2) and **Look around**, which closes it to show the
+who won and the bundle's credits, scrolling where they are taller than
+the screen, with **New game** (the New character
+screen, client 4.2) and **Look around** kept in view under them; Look around closes it to show the
 board as play ended; the info column then offers **Show the ending**.
 Play is over: the bar stops, and the info column keeps only the options,
 Restart and the save buttons.
@@ -164,7 +169,13 @@ shows. [choice: a presentation, not a rule; the maintainer, November
 ## 4. Input
 
 - **Keyboard**: the original's eight directions and its commands
-  (`key_commands`, walk.rs: every press in a frame, in order).
+  (`key_commands`, walk.rs: every press in a frame, in order). A held
+  direction repeats at the gamepad's pace (after 0.35 s, every 0.18 s)
+  whatever the system's key repeat; a held Space, Enter or keypad 5
+  rests once. While a menu is open (Fire, Retire, Cast) Space and Enter
+  are the menu's, not Rest. A waiting drop or cursor goes when any other
+  command is sent (the bar's drain keeps it) and when the player changes
+  room or reaches the map.
 - **Mouse and taps** on the board (a tap is a click). What a click on a
   square does depends on what is waiting:
   - Nothing waiting: a square beside the player (any of the eight,
@@ -202,8 +213,9 @@ shows. [choice: a presentation, not a rule; the maintainer, November
     every 0.18 s. On the board these are steps, the cursor or the
     drop; with a button focused, they move the focus. With Diagonal
     moves off, on the board the stick goes to the nearest of the four
-    arrows and two D-pad arrows together send nothing (also while a
-    cursor is up, which the viewer's input feed can't see).
+    arrows and two D-pad arrows together send nothing, except while a
+    target cursor is up, which moves diagonally either way
+    (`Walk::diagonals_allowed`).
   - In the browser an idle screen still polls every 250 ms, as a pad
     shows only to a frame that looks for it.
   - South (A, Cross): Space (Rest, OK, the store's button, a focused
@@ -246,7 +258,8 @@ what the original's bottom line says, with buttons for its answers:
   stock; into an exit it thanks the player and the button leaves.
 - Selling (stores 5.2): the player's goods in thing order, one offer per
   copy ("T has 2 Xs. Sell one for N?"); the button sells and offers the
-  next, a push skips to it, and after the last it is back at the first
+  next, a push (a click beside the player included; other clicks do
+  nothing) skips to it, and after the last it is back at the first
   prompt.
 - A purchase or a refusal is said on the line until the button.
 
@@ -257,7 +270,9 @@ on the welcome prompt starts selling at any time (the original sells
 only before the player first moves; every other prompt's Not now or OK
 goes back to the welcome), **Leave the store** there leaves, and Escape
 leaves from anywhere. Walking about the store sends nothing to the engine: only Buy,
-Sell and LeaveStore (stores 3.8). [choice]
+Sell and LeaveStore (stores 3.8). While the screen is up the info
+column's actions and inventory are greyed and FIRE (the pad's, a
+gamepad's) is hidden: the screen takes only its own keys. [choice]
 
 ### 4.2 A new character
 
@@ -285,7 +300,15 @@ sharing a square show the topmost's picture and every badge.
 **Options > Simplify shops** (off by default, kept with the options,
 7.2) shows a store as a plain list instead: what it sells at its prices,
 what it would buy for what, and the way out; a step then leaves the
-store, as the engine has it.
+store, as the engine has it, and so does Escape. Its lists scroll in a
+window no taller than the screen, the way out kept in view.
+
+**Add Someone**, **Rejoin** and **Join** ask the engine (characters
+6.2, 6.4): a round takes one newcomer, the first asked, so all three
+wait while one is waiting ("X joins at the end of the round"). The
+engine decides at the round's end whether there is room, so with 4 in
+play they stay open, their hover saying the add is refused then unless
+someone leaves first.
 
 ## 5. Render modes
 
@@ -510,7 +533,10 @@ In play the Info column keeps the character, actions, stats, inventory
 and creatures in view; the settings (Diagonal moves, On-screen pad,
 Turn-based, Show more details (3.4), Restart, Sound) and the save files sit under a closed **Game
 options** header, open while a restart waits for its answer. Resume from
-last save shows only once there is a save to go back to.
+last save shows only once there is a save to go back to; while the
+current player lives it asks first (what was played since is lost), as
+Restart does, and after a death it goes back at once. A resume rebuilds
+the retired list from the game it went back to, as a load does.
 
 Neither shows in a screenshot run or a scripted walk.
 

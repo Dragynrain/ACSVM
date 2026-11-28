@@ -30,12 +30,7 @@ capture.md 10.36 (runs rr32, 2026-11-15; our own, no research pass).
 1. The world map has 8 random creature records, each with a terrain and a
    chance code 0..15. [data] An unused record is stored as an empty
    creature on terrain 0 with code 0. [data: the capture template;
-   research, run] **Engine:** 8 is the most in every profile, Extended
-   included: each record's copy has its own square in the area (2.6) and
-   the copies share the map region's slots 8..15, so a ninth record
-   would have no square the original defines. `limits::check` reports
-   more than 8 ("world encounters"), so a bundle with more is refused,
-   and `acs build` stops at a ninth `[[encounter]]`.
+   research, run]
 2. **The chance**: 2 x c percent for c 0..5, then 10 + 5 x (c - 5) for
    c 6..15: 0, 2, 4, 6, 8, 10, 15, 20, .., 60. [manual: 0..60%] This is
    the decoder's reading (`WorldCreature::chance`). [research: run for

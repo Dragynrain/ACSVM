@@ -652,6 +652,16 @@ impl Game {
         }
     }
 
+    /// Whether FIRE's menu (8.8.4) may name `t` for player `p`: a missile
+    /// weapon the player owns. The one check `fire_command` and the
+    /// client's `Game::fire_menu` (view.rs) share.
+    pub(crate) fn fire_choice_ok(&self, p: usize, t: ThingId) -> bool {
+        matches!(
+            self.thing(t).map(|t| &t.kind),
+            Some(ThingKind::MissileWeapon { .. })
+        ) && self.players[p].owns(t)
+    }
+
     /// The menu's FIRE for the current player (8.8): refused with no move
     /// on the world map (8.8.5) or with a foe beside (8.8.2); holding a
     /// missile weapon, the shots from the moves left (8.8.3); holding none,
@@ -691,11 +701,7 @@ impl Game {
         }
         if !held {
             if let Some(t) = weapon {
-                let missile = matches!(
-                    self.thing(t).map(|t| &t.kind),
-                    Some(ThingKind::MissileWeapon { .. })
-                );
-                if !missile || !self.players[p].owns(t) {
+                if !self.fire_choice_ok(p, t) {
                     ev.push(refuse(FireRefusal::NotAMissileWeapon));
                     return;
                 }
