@@ -1130,8 +1130,24 @@ fn a_cost_0_summons_into_a_full_region_spends_and_draws_nothing() {
             at: None,
             target: None,
         });
-        assert_eq!(ev[0], Event::SummonUnanswered { creature: IMP });
-        assert!(!ev.iter().any(|e| matches!(e, Event::SpellCast { .. })));
+        // Told as a failed cast at no cost, then the summons unanswered.
+        assert_eq!(
+            ev[..2],
+            [
+                Event::SpellCast {
+                    by: ME,
+                    thing: CALL,
+                    target: ME,
+                    chance: 100,
+                    cost: 0,
+                    success: false
+                },
+                Event::SummonUnanswered { creature: IMP }
+            ]
+        );
+        let lines: Vec<String> = ev[..2].iter().map(|e| describe(&g, e)).collect();
+        assert!(lines[0].ends_with("it fails."), "{lines:?}");
+        assert!(lines[1].starts_with("No one answers"), "{lines:?}");
         assert!(ev.contains(&Event::TurnEnded { player: 0 }));
         assert_eq!(g.stat(ME, Stat::Power), Some(13));
         // The cast drew nothing: a game whose player casts another cost-0
@@ -3055,5 +3071,197 @@ fn an_ending_under_activate_all_wins_but_not_in_another_room() {
         let mut g = start(a, 2, 1, setup());
         mv(&mut g, Dir::E);
         assert_eq!(g.won(), None);
+    });
+}
+
+// ---- review fixes: Activate All's target, bounds, readied things --------
+
+const ALL: u16 = 46; // magic spell: Activate All, cost 0
+const ALLROD: u16 = 47; // magic item, used: Activate All
+
+fn activators(a: &mut Adventure) {
+    a.things[ALL as usize - 1].kind = spell(0, act(K::ActivateAll, 0), false);
+    a.things[ALL as usize - 1].name = "ALL".into();
+    a.things[ALLROD as usize - 1].kind = item(act(K::ActivateAll, 0), true, false, false);
+    a.things[ALLROD as usize - 1].name = "ALLROD".into();
+}
+
+#[test]
+fn a_cast_or_used_activate_all_ignores_the_target_and_runs_the_casters_square() {
+    // 2.5, 3.14: aimed at a creature standing on a stack, it runs the
+    // caster's own square for the caster, not the creature's.
+    both(|p| {
+        let mut a = adventure(p);
+        activators(&mut a);
+        put_item(&mut a, 0, 2, 2, GIFT, 0); // under the caster: Give GEM
+        put_item(&mut a, 0, 5, 3, TUNE, 0); // under the creature: music
+        put_creature(&mut a, 1, 5, 3, |c| c.strategy.alignment = Alignment::Neutral);
+        let mut g = start(
+            a,
+            2,
+            2,
+            PlayerSetup {
+                possessions: vec![ALL, ALLROD],
+                ..setup()
+            },
+        );
+        let check = |ev: &[Event]| {
+            assert!(
+                ev.contains(&Event::Given {
+                    who: ME,
+                    thing: GEM,
+                    kept: true
+                }),
+                "{ev:?}"
+            );
+            assert!(!ev.iter().any(|e| matches!(e, Event::Music { .. })), "{ev:?}");
+            assert!(!ev
+                .iter()
+                .any(|e| matches!(e, Event::Given { who, .. } if *who != ME)));
+        };
+        let ev = g.apply(Command::Use {
+            thing: ALLROD,
+            at: Some((5, 3)),
+            target: None,
+        });
+        assert!(ev.contains(&Event::ItemUsed {
+            by: ME,
+            thing: ALLROD,
+            target: ME
+        }));
+        check(&ev);
+        let ev = g.apply(Command::Cast {
+            thing: ALL,
+            at: None,
+            target: Some(cr(1)),
+        });
+        assert!(ev.iter().any(|e| matches!(
+            e,
+            Event::SpellCast {
+                thing: ALL,
+                target: ME,
+                ..
+            }
+        )));
+        check(&ev);
+    });
+}
+
+#[test]
+fn bounds_hold_only_in_the_direction_of_the_change() {
+    // 3.7, 3.8: a value past its maximum is never pulled down to it.
+    use acs_engine::magic::bounded;
+    assert_eq!(bounded(80, 5, 63), 80);
+    assert_eq!(bounded(80, -5, 63), 75);
+    assert_eq!(bounded(60, 10, 63), 63);
+    assert_eq!(bounded(3, -10, 63), 0);
+    assert_eq!(bounded(200, -1, 127), 199);
+    both(|p| {
+        let a = adventure(p);
+        let mut g = start(
+            a,
+            2,
+            2,
+            PlayerSetup {
+                constitution: 40,
+                life_force: 80,
+                possessions: vec![HEAL, ROD],
+                ..setup()
+            },
+        );
+        g.apply(Command::Cast {
+            thing: HEAL,
+            at: None,
+            target: None,
+        });
+        assert_eq!(lf(&g, ME), 80);
+        g.apply(Command::Use {
+            thing: ROD,
+            at: None,
+            target: None,
+        });
+        assert_eq!(lf(&g, ME), 77);
+    });
+}
+
+#[test]
+fn a_thing_in_hand_but_not_owned_goes_down_at_a_death() {
+    // 7.2 (the engine's choice): a held weapon or worn armor missing from
+    // the possessions is left on the square like the rest.
+    const OPEN0: u16 = 6;
+    both(|p| {
+        let mut a = adventure(p);
+        a.things[OPEN0 as usize - 1].kind = ThingKind::MeleeWeapon {
+            picture: 6,
+            disappears_after_use: false,
+            carry: Carry { weight: 0, value: 0 },
+            stats: WeaponStats {
+                power: 3,
+                range: None,
+                break_chance: 0,
+                attack_adjustment: 0,
+                usable_by_anyone: true,
+                magic: false,
+            },
+        };
+        put_creature(&mut a, 1, 5, 3, |c| {
+            c.strategy.alignment = Alignment::Friend;
+            c.weapon = OPEN0;
+        });
+        let mut g = start(
+            a,
+            2,
+            2,
+            PlayerSetup {
+                possessions: vec![DOOM, AMULET],
+                ..setup()
+            },
+        );
+        let ev = g.apply(Command::Cast {
+            thing: DOOM,
+            at: None,
+            target: Some(cr(1)),
+        });
+        assert!(
+            ev.contains(&Event::Died {
+                who: cr(1),
+                at: hall(5, 3),
+                left: vec![(OPEN0, 1)]
+            }),
+            "{ev:?}"
+        );
+        assert_eq!(stack(&g, 0, 5, 3), vec![OPEN0]);
+        assert_eq!(g.adventure().regions[0].residents[1].weapon, 0);
+    });
+}
+
+#[test]
+fn a_rid_room_under_activate_all_takes_what_lies_lower_before_it_runs() {
+    // 3.14 (the engine's choice): top to bottom DOALL, CLEAN (rid room of
+    // GEM), a GEM (here a magic item playing music), GIFT (Give GEM): the
+    // gem goes before its turn, GIFT still runs at its depth as it is now.
+    both(|p| {
+        let mut a = adventure(p);
+        a.things[GEM as usize - 1].kind = item(act(K::PlayMusic, 1), false, false, false);
+        for t in [GIFT, GEM, CLEAN, DOALL] {
+            put_item(&mut a, 0, 3, 2, t, 0);
+        }
+        let mut g = start(a, 2, 2, setup());
+        let ev = mv(&mut g, Dir::E);
+        let fired: Vec<u16> = ev
+            .iter()
+            .filter_map(|e| match e {
+                Event::SpellTriggered { thing, .. } => Some(*thing),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fired, vec![DOALL, CLEAN, GIFT], "{ev:?}");
+        assert!(!ev.iter().any(|e| matches!(e, Event::Music { .. })), "{ev:?}");
+        assert!(ev.contains(&Event::Given {
+            who: ME,
+            thing: GEM,
+            kept: true
+        }));
+        assert_eq!(stack(&g, 0, 3, 2), vec![DOALL, CLEAN, GIFT]);
     });
 }

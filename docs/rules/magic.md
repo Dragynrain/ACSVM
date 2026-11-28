@@ -79,7 +79,10 @@ researcher's plain-language findings (CONTRIBUTING.md 3;
    square nothing happens. [capture: rr38 `ta-sel`, `ta-actc`, `tb-c`,
    capture.md 10.42 item 1; ours, no research pass, 2026-11-16]
    **Engine:** so: a cast Activate All ignores the target and runs the
-   caster's square. Whether Rid Room and banishing ask for a target is
+   caster's square, for the caster (its conditions judged on what the
+   caster owns, its spells acting on the caster), even when a front end
+   or a creature sends a square or an individual; a used one the same,
+   on the user's square (3.14). Whether Rid Room and banishing ask for a target is
    [unknown]: the front end's only, since they ignore it either way, and
    not yet run (capture.md 10.43).
 
@@ -174,7 +177,8 @@ The parameter layout is the format draft's; numbers below are corpus counts.
      `sg-r85`, `sg-r170`, capture.md 10.42 item 1; ours, no research pass,
      2026-11-16] **Engine:** a cast summons in a full region spends and
      rolls as any cast (4.1; at cost 0 nothing is spent and nothing
-     drawn), then fails whatever the roll (`SummonUnanswered`), with no
+     drawn, and `SpellCast` tells a failure at chance 100), then fails
+     whatever the roll (`SummonUnanswered`), with no
      target chosen and no slot changed, and ends the turn as any cast does
      (4.3). From a space, an obstacle, a door or an item, nothing happens
      [unknown: not tried full]. (Superseded: the engine's earlier choice
@@ -202,11 +206,17 @@ The parameter layout is the format draft's; numbers below are corpus counts.
 7. **Change Power by** -63..+63 (bits 0-5 the amount, bit 7 negative).
    Power always drifts back toward Wisdom, so the temporary/permanent bit
    (bit 6) makes no difference. [manual] **Engine:** Power stays within
-   0..127. 52 uses.
+   0..127, held only in the direction of the change, as for 3.5: a rise
+   stops at 127 and leaves a value already past it as it is; a fall
+   stops at 0 and starts from the value as it is, never pulled down to
+   127 first [unknown]. 52 uses.
 8. **Change Life Force by** -63..+63, the same layout. Life Force raised
    above Constitution by a permanent change does not decay; a temporary
    change wears off. [manual] **Engine:** see section 5. Life Force stays
-   within 0..63, and at 0 the individual dies (section 7). 432 uses, 367 of
+   within 0..63, held only in the direction of the change as Power is
+   (3.7): Life Force 80 healed by 5 stays 80, and damage or a fall of 5
+   leaves 75, never more taken than dealt [unknown]; a reversal's step
+   (5.2) the same. At 0 the individual dies (section 7). 432 uses, 367 of
    them negative. [data]
 9. **Give the victim one** (thing). [manual] **Engine:** as a pick-up
    within the carry limits ([inventory](inventory.md) 1.2); at the limit
@@ -301,6 +311,12 @@ The parameter layout is the format draft's; numbers below are corpus counts.
       goes as the stack runs (movement 5.9) [capture: rr41 `v3-ewe`,
       capture.md 10.45 item 1];
     - another Activate All lower down is skipped, so a stack runs once;
+    - each entry is found again just before it runs, by its thing and its
+      depth from the bottom of the stack as it is then; one no longer
+      there is skipped. So a Rid Room higher in the stack takes the copies
+      lying lower before their turn, and they do not run; what lands
+      during the run (Add to Room, a death's things) goes on top and moves
+      no entry [unknown: not run];
     - cast, used or picked up away from a stack, it runs the whole stack on
       the square where it takes effect: for a cast, the caster's own square
       (2.5) [capture: rr38 `tb-c`, `ta-sel`, capture.md 10.42 item 1]; for
@@ -464,7 +480,11 @@ spell included: it vanishes instead of landing
    toward undoing the change) and its count; at the end of each round
    every due reversal takes its step, then, with count left, counts down
    and is due again a die roll of rounds later. A dead individual's
-   reversals are dropped. `temporary_life` reports what is still to be
+   reversals are dropped. A change cut short at 0 or 63 (3.8) counts its
+   reversal from the change made, not from N: a temporary +10 at Life
+   Force 60 moves it 3 and is taken back 4 times; one that moves nothing
+   (+10 at 63 or above) queues no reversal [unknown: whether the C64
+   counts from N not run]. `temporary_life` reports what is still to be
    taken back (11 just after a temporary +10).
 3. **Natural healing.** Life Force below Constitution heals on its own, about
    6 times slower than resting. [manual] On the C64 there are two chances,
@@ -777,7 +797,10 @@ Combat will reuse this; spells are the first thing that can kill.
    item 10] **Engine:** so, on the death square; treasures that vanish
    when dropped vanish; magic spells and weapons and armor only their
    owner may use are lost, whatever they weigh; a drop spell does not go
-   off. (Superseded: the engine's earlier choices of the gold on top, and
+   off. A weapon in hand or armor worn that is not among the possessions
+   (bundles and Classic data allow it) counts among them: it goes down
+   by its number, or is lost by the same marks, and the slot clears
+   [unknown: the engine's choice]. (Superseded: the engine's earlier choices of the gold on top, and
    of losing a weapon only when it both weighed 0 and was owner-only.)
    Owner-only armor was not run; the engine treats it as the weapon. On
    the world map everything is lost. One `Died` event lists what was

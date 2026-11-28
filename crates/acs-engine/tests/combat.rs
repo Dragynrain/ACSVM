@@ -690,6 +690,76 @@ fn armor_that_disappears_goes_after_the_first_blow_it_meets() {
 }
 
 #[test]
+fn armor_worn_but_not_owned_is_used_up_all_the_same() {
+    // 6.3, 6.4 (the engine's choice): a thing in hand or on the body that
+    // is not among the possessions (bundles and Classic data allow it)
+    // still breaks or is used up, and its slot clears.
+    both(|p| {
+        let mut gone = false;
+        for seed in 0..20 {
+            let mut a = adventure(p);
+            let bow = &mut a.things[BOW as usize - 1];
+            if let ThingKind::MissileWeapon {
+                picture,
+                carry,
+                mut stats,
+                ..
+            } = bow.kind.clone()
+            {
+                stats.power = 2;
+                stats.attack_adjustment = 0;
+                bow.kind = ThingKind::Armor {
+                    picture,
+                    disappears_after_use: true,
+                    carry,
+                    stats,
+                };
+            }
+            let mut s = spec(0, 3, 2, Alignment::Neutral, true);
+            s.speed = 0;
+            put(&mut a, 1, s);
+            let c = &mut a.regions[0].residents[1];
+            c.possessions.clear();
+            c.armor = BOW;
+            c.life_force = 63;
+            c.constitution = 63;
+            let (mut g, _) = Game::new(
+                a,
+                seed,
+                Rules { diagonals: true },
+                PlayerSetup {
+                    speed: 15,
+                    ..swordsman()
+                },
+            );
+            g.place(0, at(0, 2, 2));
+            let ev = g.apply(Command::Move { dir: Dir::E });
+            if ev.iter().any(|e| {
+                matches!(
+                    e,
+                    Event::Blow {
+                        outcome: BlowOutcome::Hit { .. },
+                        ..
+                    }
+                )
+            }) {
+                gone = true;
+                assert!(
+                    ev.contains(&Event::Broke {
+                        who: C1,
+                        thing: BOW,
+                        used_up: true
+                    }),
+                    "seed {seed}"
+                );
+                assert_eq!(g.creature(1, 1).map(|c| c.armor), Some(0));
+            }
+        }
+        assert!(gone);
+    });
+}
+
+#[test]
 fn a_fighter_enemy_attacks_a_player_it_reaches_and_its_turn_ends() {
     both(|p| {
         let (mut hurt, mut attacks) = (false, 0);

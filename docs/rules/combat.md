@@ -389,13 +389,19 @@ Constitution (capture.md 10.39, run rr35, 2026-11-16, no research pass).
    ended there; the player's blade broke 3 times on parried counter-blows
    and the enemy's attack went on. [capture: rr31 `brk-parry`, 32 of 32
    runs, capture.md 10.35; ours, no research pass, 2026-11-15]
-   **Engine:** so.
+   **Engine:** so. A weapon in hand or armor worn that is not among the
+   possessions (bundles and Classic data allow it) breaks the same way:
+   the slot clears, and it goes back into the region's stock as a broken
+   thing does [unknown: the engine's choice].
 4. **Disappearing after use**: a melee weapon after its first damaging
    blow, and **the attack ends there**, also with blows still due; armor
    as 5.2; taken from the owner as on breaking. [research] The blade set
    to disappear went at the enemy's first damaging blow in 11 of 16 runs
    (one more on the runs' last roll) and no blow followed it. [capture:
-   once, 16 runs]
+   once, 16 runs] **Engine:** so; one in hand or worn but not among the
+   possessions goes the same way (6.3). A counter-striker's weapon used
+   up on its counter-blow goes, and the attacker's attack goes on, as for
+   a counter-striker's weapon breaking (6.3) [unknown: not run].
 5. **The lost move** our `once` runs showed (a creature whose weapon had
    disappeared had 2 of its 3 moves on turns that began beside the
    player) is not the weapon: it is the halving of a turn's moves with a

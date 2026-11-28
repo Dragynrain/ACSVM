@@ -902,9 +902,14 @@ impl Game {
         });
     }
 
-    /// 6.3, 6.4: a weapon or armor broken or used up leaves its owner.
+    /// 6.3, 6.4: a weapon or armor broken or used up leaves its owner; one
+    /// in hand but not among the possessions (bundles and Classic data
+    /// allow it) leaves the hand alone (the engine's choice).
     fn lose(&mut self, who: Who, thing: ThingId, used_up: bool, ev: &mut Vec<Event>) {
-        if self.take_from(who, thing) {
+        if self.take_from(who, thing)
+            || self.held(who, Slot::Weapon) == Some(thing)
+            || self.held(who, Slot::Armor) == Some(thing)
+        {
             // The last copy leaving clears the slot; a further copy stays
             // owned but is no longer in hand.
             for slot in [Slot::Weapon, Slot::Armor] {

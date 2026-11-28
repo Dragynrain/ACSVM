@@ -8,7 +8,7 @@
 use crate::creatures;
 use crate::game::Game;
 use crate::inventory::{self, GOLD, PILE_LIMIT};
-use crate::{CastRefusal, Event, Location, RemovalReason, SpellSource, Stat, Who};
+use crate::{CastRefusal, Event, Location, RemovalReason, Slot, SpellSource, Stat, Who};
 use acs_core::model::ThingId;
 use acs_core::model::{
     Creature, CustomTrigger, MagicDefense, Possession, SpellAction, SpellActionKind, ThingKind,
@@ -115,6 +115,22 @@ pub fn amount(parameter: u16) -> (i16, bool) {
     let n = (parameter & 0x3F) as i16;
     let n = if parameter & 0x80 != 0 { -n } else { n };
     (n, parameter & 0x40 != 0)
+}
+
+/// `from` moved by `delta`, held only in the direction of the change
+/// (3.7, 3.8): a fall stops at 0, a rise at `max`; a value already past
+/// `max` is never pulled down to it, and a rise leaves it as it is.
+pub fn bounded(from: i16, delta: i16, max: u8) -> i16 {
+    let max = max as i16;
+    if delta > 0 {
+        if from >= max {
+            from
+        } else {
+            (from + delta).min(max)
+        }
+    } else {
+        (from + delta).max(0)
+    }
 }
 
 /// How a creature sees a spell (6.4): `Some(true)` hurtful, `Some(false)`
@@ -475,7 +491,7 @@ impl Game {
             }
             ChangePower => {
                 let now = self.stat(s.target, Stat::Power).unwrap_or(0) as i16;
-                let to = (now + amount(p).0).clamp(0, Stat::Power.max() as i16) as u8;
+                let to = bounded(now, amount(p).0, Stat::Power.max()) as u8;
                 self.change_stat(s.target, Stat::Power, to, ev);
             }
             ChangeLifeForce => {
@@ -541,10 +557,11 @@ impl Game {
     }
 
     /// 3.8 / 5.2: a temporary change moves the temporary part too; at 0 the
-    /// individual dies.
+    /// individual dies. The reversal counts from the change made, cut
+    /// short at 0 or 63 (5.2, the engine's choice).
     pub(crate) fn change_life(&mut self, who: Who, delta: i16, temporary: bool, ev: &mut Vec<Event>) {
         let from = self.stat(who, Stat::LifeForce).unwrap_or(0) as i16;
-        let to = (from + delta).clamp(0, Stat::LifeForce.max() as i16);
+        let to = bounded(from, delta, Stat::LifeForce.max());
         if temporary && to != from && self.reversals.len() < REVERSALS {
             let due = self.sched.round + 1 + self.rng.below(6);
             self.reversals.push(Reversal {
@@ -652,15 +669,43 @@ impl Game {
             .map(|(i, it)| (i, it.thing, it.parameter))
             .collect();
         let n = square.len();
-        // With each one's depth from the bottom of the stack, which the
-        // spells above it leave alone.
-        let below: Vec<(usize, ThingId, u8, usize)> = square
+        // The square's things by depth from the bottom of the stack: what
+        // lands during the run goes on top, so only what leaves below an
+        // entry (a Rid Room, a thing that disappears) moves its depth.
+        let by_depth: Vec<ThingId> = square.iter().rev().map(|&(_, thing, _)| thing).collect();
+        let mut present = vec![true; n];
+        let below: Vec<(ThingId, usize)> = square
             .into_iter()
             .enumerate()
             .filter(|(_, (i, ..))| s.stack.is_none_or(|top| *i > top))
-            .map(|(k, (i, thing, parameter))| (i, thing, parameter, n - 1 - k))
+            .map(|(k, (_, thing, _))| (thing, n - 1 - k))
             .collect();
-        for (index, thing, parameter, depth) in below {
+        for (thing, entry) in below {
+            // Re-found before it runs: an entry no longer there is skipped.
+            if !present[entry] {
+                continue;
+            }
+            let depth = present[..entry].iter().filter(|&&p| p).count();
+            let Some(r) = self.room(region, room) else {
+                return;
+            };
+            let here: Vec<usize> = r
+                .items
+                .iter()
+                .enumerate()
+                .filter(|(_, it)| (it.x, it.y) == (x, y))
+                .map(|(i, _)| i)
+                .collect();
+            let found = here
+                .len()
+                .checked_sub(depth + 1)
+                .map(|k| here[k])
+                .filter(|&i| r.items[i].thing == thing);
+            let Some(index) = found else {
+                present[entry] = false;
+                continue;
+            };
+            let parameter = r.items[index].parameter;
             let Some(t) = self.thing(thing).cloned() else {
                 continue;
             };
@@ -717,6 +762,7 @@ impl Game {
             if action.kind == SpellActionKind::ActivateAll {
                 continue;
             }
+            let mark = ev.len();
             self.run_spell(
                 Spell {
                     by: s.by,
@@ -731,6 +777,24 @@ impl Game {
                 },
                 ev,
             );
+            // A Rid Room of this room took every copy lying in the stack too.
+            for e in &ev[mark..] {
+                if let Event::RoomRidOf {
+                    region: rg,
+                    room: rm,
+                    thing: rid,
+                    ..
+                } = *e
+                {
+                    if (rg, rm) == (region, room) {
+                        for (p, &t) in present.iter_mut().zip(&by_depth) {
+                            if t == rid {
+                                *p = false;
+                            }
+                        }
+                    }
+                }
+            }
             // Movement 5.7: as on a direct step, after the spell.
             if let Some(needed) = used_up {
                 if self.take_from(s.target, needed) {
@@ -743,8 +807,10 @@ impl Game {
                     }
                 }
             }
-            if crate::step::disappears(&t) {
+            if present[entry] && crate::step::disappears(&t) {
+                let depth = present[..entry].iter().filter(|&&p| p).count();
                 self.vanish(region, room, (x, y), thing, depth, ev);
+                present[entry] = false;
             }
         }
     }
@@ -844,11 +910,22 @@ impl Game {
         let unanswered = Event::SummonUnanswered {
             creature: action.parameter,
         };
+        // 2.5: Activate All ignores the target and runs the caster's square.
+        let all = action.kind == SpellActionKind::ActivateAll;
+        let target = if all { by } else { aim.who.unwrap_or(by) };
         if full && cost == 0 {
+            // Nothing spent, nothing drawn; the cast is told as a failure.
+            ev.push(Event::SpellCast {
+                by,
+                thing,
+                target,
+                chance: 100,
+                cost,
+                success: false,
+            });
             ev.push(unanswered);
             return false;
         }
-        let target = aim.who.unwrap_or(by);
         let power = self.stat(by, Stat::Power).unwrap_or(0);
         let chance = cast_chance(power, cost);
         let success = cast_roll(&mut self.rng, power, cost) && !full;
@@ -882,7 +959,7 @@ impl Game {
                 action,
                 message: self.message(&t.spell_message),
                 at,
-                on: aim.at,
+                on: if all { at } else { aim.at },
                 stack: None,
             },
             ev,
@@ -907,7 +984,9 @@ impl Game {
         let Some(at) = self.location(by) else {
             return;
         };
-        let target = aim.who.unwrap_or(by);
+        // 2.5, 3.14: Activate All ignores the target, the user's own square.
+        let all = action.kind == SpellActionKind::ActivateAll;
+        let target = if all { by } else { aim.who.unwrap_or(by) };
         ev.push(Event::ItemUsed { by, thing, target });
         // 4.2: a use costs 2 Power, not below 0.
         let power = self.stat(by, Stat::Power).unwrap_or(0);
@@ -924,7 +1003,7 @@ impl Game {
                 action,
                 message: self.message(&t.spell_message),
                 at,
-                on: aim.at,
+                on: if all { at } else { aim.at },
                 stack: None,
             },
             ev,
@@ -1115,7 +1194,7 @@ impl Game {
                 continue;
             }
             let life = self.stat(r.who, Stat::LifeForce).unwrap_or(0) as i16;
-            let to = (life + r.step as i16).clamp(0, Stat::LifeForce.max() as i16);
+            let to = bounded(life, r.step as i16, Stat::LifeForce.max());
             if to != life {
                 self.set_stat(r.who, Stat::LifeForce, to as u8);
             }
@@ -1161,6 +1240,16 @@ impl Game {
                 (v, c.wealth)
             }
         };
+        // 7.2 (the engine's choice): a weapon or armor in hand that is not
+        // among the possessions (bundles and Classic data allow it) goes
+        // down with them, or is lost by the same marks.
+        for slot in [Slot::Weapon, Slot::Armor] {
+            if let Some(t) = self.held(who, slot) {
+                if !things.contains(&t) {
+                    things.push(t);
+                }
+            }
+        }
         things.sort_unstable();
         let mut left = Vec::new();
         if let Location::Room { region, room, x, y } = at {
@@ -1215,6 +1304,8 @@ impl Game {
                     c.in_use = false;
                     c.possessions.clear();
                     c.wealth = 0;
+                    c.weapon = 0;
+                    c.armor = 0;
                 }
                 // Creatures 2.4 (engine choice): a death keeps the slot's
                 // random mark; its carried moves (5.4) go.
