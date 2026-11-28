@@ -77,6 +77,9 @@ Use SPDX headers (`// SPDX-License-Identifier: GPL-3.0-or-later`) in source file
 
 ## 6. The project name
 
-"ACSVM" is a working name. Keep it out of code and strings: it lives in the
-workspace `description` in `Cargo.toml` (read via `CARGO_PKG_DESCRIPTION`) and
-in `README.md`.
+"ACSVM" is a working name. Keep it out of code and strings: as a display
+name it lives in the workspace `description` in `Cargo.toml` (read via
+`CARGO_PKG_DESCRIPTION`) and in `README.md`. Format IDs (`acsvm-save`,
+`acsvm-adventure`, `acsvm-hd-pack`), the viewer's element IDs
+(`acsvm-live`, `acsvm-access`) and repository URLs are identifiers and
+stay; docs may mention it.

@@ -163,7 +163,7 @@ def main():
                 meta["glyphs" if gs is glyphs else "bold"][c] = {"x": x + 1, "y": y + 1, "w": len(gs[c][0])}
         atlas.save(out / f"{name}.png")
     json.dump(meta, open(out / "font.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    bdf = ["STARTFONT 2.1", "FONT -acsvm-pirates-medium-r-normal--10-100-75-75-p-50-iso10646-1",
+    bdf = ["STARTFONT 2.1", "FONT -misc-pirates-medium-r-normal--10-100-75-75-p-50-iso10646-1",
            f"SIZE {h} 75 75", f"FONTBOUNDINGBOX {cw} {h} 0 {BASELINE - h}",
            "STARTPROPERTIES 2", f"FONT_ASCENT {BASELINE}", f"FONT_DESCENT {h - BASELINE}", "ENDPROPERTIES",
            f"CHARS {len(chars)}"]

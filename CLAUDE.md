@@ -1,7 +1,9 @@
 # Project instructions
 
-Open-source engine for Adventure Construction Set adventures (working name in
-`Cargo.toml` `description` and `README.md` only; never hard-code it elsewhere).
+Open-source engine for Adventure Construction Set adventures (working name as
+a display name in `Cargo.toml` `description` and `README.md` only; format and
+element IDs such as `acsvm-save` and repository URLs are identifiers and stay, and docs may
+mention it).
 Plan: `docs/design.md`. Phases 2 (rules engine from the manual), 3 (the
 capture harness, `docs/capture.md`) and 4 (formulas through research and
 capture, hot-seat) are done: the Phase 4 gate is two players finishing
