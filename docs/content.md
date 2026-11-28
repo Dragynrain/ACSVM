@@ -39,7 +39,8 @@ Zip entries (stored or deflate; nothing else):
 
 Any other entry is ignored, so later versions can add entries (audio,
 scene pictures) that older readers skip. A path with `..`, a leading
-`/` or a backslash is refused.
+`/` or a backslash is refused, and so is a name held by two entries
+(which one a reader took would be up to its zip library).
 
 **`bundle.json`:**
 
@@ -47,7 +48,7 @@ scene pictures) that older readers skip. A path with `..`, a leading
 {
   "format": "acsvm-adventure",
   "version": 1,
-  "name": "The King's Pardon",
+  "name": "THE KING'S PARDON",
   "byline": "ACSVM contributors",
   "license": "CC BY-SA 4.0",
   "credits": ["Pirate kit art: ..."],
@@ -60,7 +61,9 @@ scene pictures) that older readers skip. A path with `..`, a leading
   refused.
 - `name`, `byline`, `license` and `credits` are free text for the open
   dialog and the title screen; the model's own `name` and `byline` are
-  what the game shows in play. `credits` may be empty.
+  what the game shows in play (`acs build` writes the model's `name`
+  here too). `credits` may be empty; `acs build` writes the adventure's
+  own, then its kit's (4.1) that aren't already listed.
 - `features` names rule extensions (design.md). The engine knows one,
   `endings` (winning 4), listed exactly when the model has endings; a
   bundle listing any other is refused with the names it lacks.
@@ -90,14 +93,37 @@ manifest's format, version and features, the model's version, the
 profile (`extended`; a Classic model in a bundle is refused, since
 Classic means decoded from an original file), the limits
 (`limits::check` against the model's own `limits`, and those limits
-within `Limits::EXTENDED`), the model's shape (each picture 1 to 16
-square with its pixels filling it, though pictures need not share a
-size; every world map row as wide as the first; each region numbered
-by its place in the list, from 1; each room numbered by its place in
-its region's list, which is how rooms are found; each
-resident inside its room), and the art (atlas decodes, tile divides
-it, every place and picture number in range). Each failure is one
-message naming the entry; nothing loads in part.
+within `Limits::EXTENDED`), the model's shape (below), and the art
+(atlas decodes, tile divides it, every place and picture number in
+range). Each failure is one message naming the entry; nothing loads in
+part.
+
+The shape is what the engine and the viewer index without checking:
+
+- each picture 1 to 16 square with its pixels filling it, though
+  pictures need not share a size;
+- each thing's fields fit its property bytes
+  (`acs_core::encode::thing_props`: weight, value, power, range, break
+  chance, attack adjustment within 3.4's ranges);
+- the world map has at least one square, every row as wide as the
+  first, every square a terrain the map lists, and the start on it;
+- at least one region, each numbered by its place in the list, from 1;
+  each room numbered by its place in its region's list, which is how
+  rooms are found;
+- each in-use resident in a room that is there (not deleted), inside its
+  walls, one creature to a square, and no more to a room than
+  `limits.creatures_per_room`;
+- the lists no limit covers, within what the format and the rules hold:
+  four encounter areas' item lists (`area_items`); each room's items,
+  each area's and the open map's at most 4,096 (four to a square of the
+  largest Extended room) [choice]; at most 32 exit points (the format's
+  32 extra map points) and 8 bytes of `unknown_806`; at most 4 players
+  (the engine's `MAX_PLAYERS`) and 34 retired ones (the roster's
+  places); a region's door table at most 256 entries (a portal's
+  parameter is one byte), its `unknown_59` at most 20 bytes, its store
+  at most 80 lines (things 1..80, stores 6); each creature's possessions
+  at most `limits.things`; at most 256 endings [choice]; and at most
+  `limits.pictures` player pictures.
 
 **Writing** (`acs_bundle::write`) puts `bundle.json` first, then
 `adventure.json`, then the art, deflated, with fixed timestamps, so the
@@ -134,8 +160,11 @@ CC BY-SA 4.0); the bundle is build output. Code: `crates/acs-build`.
 | `regions/*.toml` | One region each, in file-name order (`01-port.toml`, ...) |
 
 A key is unique within its kind (two things can't share one; a thing
-and a creature can). Rooms are named `region.room`. Unknown fields are
-errors, so a misspelt field is caught.
+and a creature can, in an adventure and in a kit alike). Rooms are
+named `region.room`, and two regions can't share a key. Unknown fields
+are errors, so a misspelt field is caught; that includes a top-level
+table other than `[[thing]]` in `things.toml` and `[[creature]]` in
+`creatures.toml`, an adventure's or a kit's.
 
 ### 3.2 `adventure.toml`
 
@@ -177,8 +206,10 @@ Endings make the bundle list the `endings` feature. Each trigger must be
 placed in its room and hold a spell (a space's or portal's `access =
 { spell = .. }`, the others' `spell`), or the build fails.
 
-The model's `limits` are `Limits::CLASSIC` with `[limits]` laid over it
-(field names as in `Limits`), each value within `Limits::EXTENDED`; its
+Creature classes are names, each listed once. The model's `limits` are
+`Limits::CLASSIC` with `[limits]` laid over it (field names as in
+`Limits`), each value from Classic's up to `Limits::EXTENDED`'s (a cap
+can be raised, not lowered); its
 profile is Extended and its platform PC. [choice: Classic sizes unless
 an adventure asks, so our adventures play inside the sizes the golden
 tests cover.]
@@ -205,6 +236,12 @@ pixels** made from it: the tile is box-averaged to 16 x 16 (transparent
 pixels count as colour 0, the background), and each pixel takes the
 nearest palette colour (squared RGB distance, the lower index on a
 tie). [choice]
+
+The bundle's atlas is 16 tiles wide and as many rows as the pictures
+need, and its decoded RGBA must stay within the reader's 256 MiB
+(`DECODED_MAX`, 2): `16 x ceil(pictures / 16) x tile² x 4` bytes at
+most, so 256 pictures at tile 512, 1,024 at tile 256. The build refuses
+more before it lays out the atlas.
 
 ### 3.4 Things
 
@@ -329,6 +366,10 @@ locked = "THE GATE IS BARRED."
 
 Long and short messages are numbered from 1 in file order. Text is
 UTF-8 up to 4,000 characters (design.md, "Limits"); the client wraps it.
+A thing names its short message in one byte (the model's
+`MessageRef`), so `acs build` takes at most 255 short messages whatever
+`limits.short_messages` says, and an ending's message (also one byte) is
+one of long messages 1..255; spells name any long message.
 A long message is paragraphs: a single line break inside one is a space,
 so the source can be hard-wrapped at any width; a blank line starts a
 new paragraph.
@@ -338,7 +379,7 @@ new paragraph.
 ```toml
 name = "THE SPANISH MAIN"
 wraps = false
-start = [4, 6]
+start = [1, 1]
 map = """
 ~~~~~~
 ~..P.~
@@ -374,12 +415,16 @@ terrain = "deep_sea"
 chance = 5             # percent per move, 0..60
 ```
 
-The map's rows must all be one length; its size is the world's. Door
+The map's rows must all be one length; its size is the world's. Each
+legend key is one character and its value a terrain key. Door
 terrains take numbers 12..15 (at most four), the others 0..11 and then
-16 on (movement 4.4 makes 12..15 the doors). Every cell of door terrain
+16 on (movement 4.4 makes 12..15 the doors), so under Classic's
+`limits.terrain_types` of 16 there are at most 12 ordinary terrains,
+and each raise of it adds one. Every cell of door terrain
 needs a `[[door]]`, and a door must stand on door terrain. Doors are
-numbered in file order. `{ spell = KEY }` names a thing whose spell
-runs. The four encounter areas keep the model's stock lists and door
+numbered in file order. `{ spell = KEY }` names a magic spell or magic
+item, whose spell runs (the engine runs no other kind's, movement 4.3).
+The four encounter areas keep the model's stock lists and door
 table.
 
 ### 3.9 Regions
@@ -411,6 +456,10 @@ map = """
 "D" = { thing = "wooden_door", to = "port.street" }
 ```
 
+Every room needs its `at`. A store line names a thing 1..80 once, and
+not a magic spell (stores 2.1, 6). `random` is a list of creature keys,
+at most `Limits::EXTENDED.random_creatures_per_region`.
+
 The map draws the room with its walls; its size is the room's (3..16
 a side in Classic). A legend value is `"wall"`, `"floor"`, a thing key,
 a table, or a list of thing keys and tables (top first) stacked on one
@@ -421,15 +470,17 @@ square. A table is one of:
   a room it may be left out when the two rooms share the wall the door
   is in, and then it is the square one step through that wall on the
   region grid); a custom space's or custom obstacle's `parameter`
-  (`thing = KEY` for a custom space whose choice is `thing`, else a
-  number 0..255).
+  (`{ thing = KEY }` for a custom space whose choice is `thing`, else a
+  number 0..255; the other form is an error).
 - `{ thing = KEY, count = N }` for a carriable thing: a take gives
   the placed count (inventory 2.7), 1 by default, up to 3 for things
   1..32. A thing named by key alone is placed with 1, never 0, which
   would be taken off the floor and owned by no one.
 - `{ gold = N }`, a gold pile of N (1..25,000).
 - `{ creature = KEY }`, a resident with the master's record, standing on
-  that square; `things = [...]` lists what lies under it.
+  that square; `things = [...]` lists what lies under it, things and
+  gold only. One creature to a square: a list holds at most one, and a
+  resident's `things` none.
 
 Only portals, obstacles and custom obstacles may replace a wall square
 (movement 5.2), and a resident must stand inside. Rooms are numbered
@@ -455,7 +506,7 @@ creatures, all under CC BY-SA 4.0, in `kits/NAME/` in the repository.
 
 | File | Holds |
 | --- | --- |
-| `kit.toml` | Name, licence, credits, the atlas and its picture list (as `pictures.toml`, 3.3) |
+| `kit.toml` | Name, licence and credits (text, the credits a list; they go into the bundle's credits, 2), the atlas and its picture list (as `pictures.toml`, 3.3) |
 | `atlas.png` | The kit's tiles, packed |
 | `things.toml`, `creatures.toml` | As an adventure's (3.4, 3.6) |
 | `provenance.json` | Each tile's generation record, from the art pipeline's packing step (`docs/art/pirates-style.md` 18) |
@@ -471,9 +522,13 @@ creatures are written by hand.
 adventure's folder. The path must be relative (no drive or leading
 `/`) and lead to a folder holding `kit.toml`, or the build stops before
 reading it: a source folder from someone else can't have the build read
-an arbitrary folder of your disk. In the adventure's folder and the
-kit's alike, links (to files or folders) are skipped, and a file over
-64 MiB stops the build (the most the bundle reader takes for one entry).
+an arbitrary folder of your disk; a kit path that is itself a link is
+refused too. In the adventure's folder and the kit's alike, links (to
+files or folders) are skipped, and a file over 64 MiB stops the build
+(the most the bundle reader takes for one entry), as does a folder of
+more than 4,096 files or 256 MiB in all. [choice] The adventure's own
+folder is the one named on the command line, so it is read even when
+it is a link.
 Then:
 
 - A kit entry (picture, thing or creature) is **taken** when its key

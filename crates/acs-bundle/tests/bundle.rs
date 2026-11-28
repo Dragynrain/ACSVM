@@ -307,3 +307,152 @@ fn the_endings_feature_goes_with_endings() {
     let e = read(&write(&b).unwrap()).unwrap_err().to_string();
     assert!(e.contains("no endings"), "{e}");
 }
+
+fn refused(b: &Bundle) -> String {
+    read(&write(b).unwrap()).unwrap_err().to_string()
+}
+
+#[test]
+fn a_name_held_by_two_entries_is_refused() {
+    // The zip writer won't make one, so the second name is patched in.
+    let (m, a) = parts(&bundle(false));
+    let mut bytes = zip_of(&[(MANIFEST, &m), (ADVENTURE, &a), ("adventure.jsoX", &a)]);
+    let (from, to) = (b"adventure.jsoX", b"adventure.json");
+    let mut i = 0;
+    while let Some(at) = bytes[i..].windows(from.len()).position(|w| w == from) {
+        bytes[i + at..i + at + to.len()].copy_from_slice(to);
+        i += at + to.len();
+    }
+    let e = read(&bytes).unwrap_err().to_string();
+    assert!(e.contains("share a name"), "{e}");
+}
+
+#[test]
+fn a_thing_past_its_property_bytes_is_refused() {
+    // The engine adds weights and values without checking (3.4's ranges).
+    let mut b = bundle(false);
+    b.adventure.things[0].kind = acs_core::model::ThingKind::Treasure {
+        picture: 0,
+        disappears_when_dropped: false,
+        carry: acs_core::model::Carry {
+            weight: i32::MAX,
+            value: 1,
+        },
+    };
+    let e = refused(&b);
+    assert!(e.contains("malformed") && e.contains("thing 1: weight"), "{e}");
+}
+
+#[test]
+fn lists_no_limit_covers_are_capped() {
+    type Edit = Box<dyn Fn(&mut Adventure)>;
+    let cases: Vec<(&str, Edit)> = vec![
+        ("area_items", Box::new(|a| a.world.area_items.push(Vec::new()))),
+        (
+            "world exit points",
+            Box::new(|a| a.world.exit_points = vec![None; 33]),
+        ),
+        (
+            "players",
+            Box::new(|a| a.players = vec![a.creatures[0].clone(); 5]),
+        ),
+        (
+            "retired players",
+            Box::new(|a| a.retired_players = vec![a.creatures[0].clone(); 35]),
+        ),
+        (
+            "door table",
+            Box::new(|a| a.regions[0].portal_table = vec![[0, 0]; 257]),
+        ),
+        ("unknown_59", Box::new(|a| a.regions[0].unknown_59 = vec![0; 21])),
+        (
+            "room 0 items",
+            Box::new(|a| {
+                let item = acs_core::model::RoomItem {
+                    x: 1,
+                    y: 1,
+                    thing: 127,
+                    parameter: 0,
+                    flag: false,
+                    destination: None,
+                    gold: None,
+                };
+                a.regions[0].rooms[0].items = vec![item; acs_bundle::ROOM_ITEMS_MAX + 1];
+            }),
+        ),
+        (
+            "store lines",
+            Box::new(|a| a.regions[0].store = vec![acs_core::model::Possession { thing: 1, count: 1 }; 81]),
+        ),
+    ];
+    for (what, edit) in cases {
+        let mut b = bundle(false);
+        edit(&mut b.adventure);
+        let e = refused(&b);
+        assert!(e.contains("malformed") && e.contains(what), "{what}: {e}");
+    }
+}
+
+#[test]
+fn residents_stand_inside_a_room_that_is_there_one_to_a_square() {
+    let with = |edit: &dyn Fn(&mut Vec<acs_core::model::Creature>)| {
+        let mut b = bundle(false);
+        let r = &mut b.adventure.regions[0].residents;
+        for (i, c) in r.iter_mut().take(2).enumerate() {
+            c.in_use = true;
+            c.room = 0;
+            (c.x, c.y) = (1 + i as u8, 1);
+        }
+        edit(r);
+        b
+    };
+    assert!(read(&write(&with(&|_| {})).unwrap()).is_ok());
+    let e = refused(&with(&|r| r[0].room = 9));
+    assert!(e.contains("no such room"), "{e}");
+    let e = refused(&with(&|r| r[0].x = 0));
+    assert!(e.contains("not inside"), "{e}");
+    let e = refused(&with(&|r| r[1].x = 1));
+    assert!(e.contains("a second creature"), "{e}");
+    let mut b = with(&|_| {});
+    b.adventure.limits.creatures_per_room = 1;
+    let e = refused(&b);
+    assert!(e.contains("creatures_per_room"), "{e}");
+    let mut b = with(&|_| {});
+    b.adventure.regions[0].rooms[0].deleted = true;
+    let e = refused(&b);
+    assert!(e.contains("no such room"), "{e}");
+}
+
+#[test]
+fn the_world_needs_a_square_a_start_on_it_and_a_region() {
+    let mut b = bundle(false);
+    b.adventure.world.start.x = 200;
+    let e = refused(&b);
+    assert!(e.contains("world start"), "{e}");
+    let mut b = bundle(false);
+    b.adventure.world.tiles.clear();
+    let e = refused(&b);
+    assert!(e.contains("no squares"), "{e}");
+    let mut b = bundle(false);
+    b.adventure.world.tiles[0][0] = 63;
+    let e = refused(&b);
+    assert!(e.contains("terrain 63"), "{e}");
+    let mut b = bundle(false);
+    b.adventure.regions.clear();
+    let e = refused(&b);
+    assert!(e.contains("no regions"), "{e}");
+}
+
+#[test]
+fn a_picture_is_named_by_its_number() {
+    let mut b = bundle(false);
+    let n = b.adventure.pictures.len();
+    b.adventure.pictures.push(acs_core::graphics::Picture {
+        width: 16,
+        height: 16,
+        pixel_aspect: 1,
+        pixels: vec![],
+    });
+    let e = refused(&b);
+    assert!(e.contains(&format!("picture {n}:")), "{e}");
+}

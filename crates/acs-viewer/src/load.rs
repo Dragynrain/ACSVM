@@ -156,6 +156,17 @@ mod tests {
         use crate::tiles::{RenderMode, Tiles};
         let mut f = crate::test_fixture::Fixture::new(Platform::Pc);
         f.header("COVE", "", "");
+        // A bundle needs a region (content 2, the shape).
+        f.region(crate::test_fixture::RegionSpec {
+            name: "COVE",
+            rooms: vec![crate::test_fixture::RoomSpec {
+                name: "BEACH",
+                w: 6,
+                h: 5,
+                ..Default::default()
+            }],
+            ..Default::default()
+        });
         let mut adventure = decode(&f.build()).expect("decodes").adventure;
         adventure.profile = acs_core::Profile::Extended;
         adventure.limits = acs_core::Limits::EXTENDED;

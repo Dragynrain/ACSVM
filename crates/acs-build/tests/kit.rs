@@ -349,3 +349,53 @@ fn an_oversized_source_file_stops_the_build() {
     assert_eq!(e.kind(), std::io::ErrorKind::InvalidData, "{e}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// content.md 3.1: keys are unique within a kind, so an own creature that
+/// shares a kit thing's key replaces nothing, and the kit thing still
+/// brings its picture.
+#[test]
+fn an_own_creature_does_not_shadow_a_kit_thing_of_its_key() {
+    let f = folder("").with(
+        "creatures.toml",
+        "[[creature]]\nkey = \"rum_flask\"\nname = \"FLASK MAN\"\npicture = \"barrels\"\n",
+    );
+    let a = built(&f).adventure;
+    assert!(a.things.iter().any(|t| t.name == "RUM FLASK"));
+    assert!(a.creatures.iter().any(|c| c.name == "FLASK MAN"));
+}
+
+/// content.md 2, 4.1: the kit's credits follow the adventure's own in the
+/// manifest, and kit.toml's text fields are text.
+#[test]
+fn the_kits_credits_reach_the_manifest() {
+    let b = built(&folder("\"MY MAP\""));
+    assert_eq!(b.manifest.credits[0], "MY MAP");
+    assert!(
+        b.manifest.credits[1].starts_with("Pirate kit art"),
+        "{:?}",
+        b.manifest.credits
+    );
+    let mut f = folder("");
+    let kit = f.kit.as_mut().unwrap();
+    let toml = String::from_utf8(kit.files["kit.toml"].clone())
+        .unwrap()
+        .replace("name = \"Pirates\"", "name = 3");
+    kit.files.insert("kit.toml".into(), toml.into_bytes());
+    let p: Vec<String> = build(&f).unwrap_err().iter().map(ToString::to_string).collect();
+    assert!(
+        p.iter().any(|m| m.contains("kit/kit.toml: name: should be text")),
+        "{p:#?}"
+    );
+}
+
+/// content.md 4.2: a folder of more files than the cap stops the build.
+#[test]
+fn a_source_folder_past_the_file_cap_stops_the_build() {
+    let root = scratch("manyfiles");
+    for i in 0..=acs_build::FOLDER_FILES_MAX {
+        std::fs::write(root.join(format!("f{i}.txt")), "").unwrap();
+    }
+    let e = Folder::read(&root).expect_err("over the cap");
+    assert_eq!(e.kind(), std::io::ErrorKind::InvalidData, "{e}");
+    let _ = std::fs::remove_dir_all(&root);
+}

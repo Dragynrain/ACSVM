@@ -65,7 +65,7 @@ enum Command {
         sheet: bool,
     },
     /// Write an Extended bundle (.advx) from model JSON (docs/content.md 2).
-    /// A stopgap until `acs build`: the model must already be Extended.
+    /// For a model JSON that is already Extended; adventures build with `acs build`.
     Bundle {
         /// The model, as `dump` writes it.
         model: PathBuf,

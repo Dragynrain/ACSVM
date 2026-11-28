@@ -19,6 +19,7 @@ use acs_core::model::*;
 use acs_core::Platform;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
+use std::rc::Rc;
 use toml::{Table, Value};
 
 /// A source folder's files, by path relative to its root with `/`.
@@ -49,7 +50,13 @@ impl Folder {
     }
 
     fn read_one(dir: &Path) -> std::io::Result<Folder> {
-        fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) -> std::io::Result<()> {
+        fn walk(
+            root: &Path,
+            dir: &Path,
+            out: &mut BTreeMap<String, Vec<u8>>,
+            total: &mut u64,
+        ) -> std::io::Result<()> {
+            let too_big = |why: String| std::io::Error::new(std::io::ErrorKind::InvalidData, why);
             for e in std::fs::read_dir(dir)? {
                 let e = e?;
                 let path = e.path();
@@ -61,7 +68,7 @@ impl Folder {
                     continue;
                 }
                 if kind.is_dir() {
-                    walk(root, &path, out)?;
+                    walk(root, &path, out, total)?;
                 } else {
                     let rel = path.strip_prefix(root).unwrap_or(&path);
                     let key = rel
@@ -69,11 +76,20 @@ impl Folder {
                         .map(|c| c.as_os_str().to_string_lossy())
                         .collect::<Vec<_>>()
                         .join("/");
-                    if e.metadata()?.len() > acs_bundle::ENTRY_MAX {
-                        return Err(std::io::Error::new(
-                            std::io::ErrorKind::InvalidData,
-                            format!("{key}: larger than {} bytes", acs_bundle::ENTRY_MAX),
-                        ));
+                    let len = e.metadata()?.len();
+                    if len > acs_bundle::ENTRY_MAX {
+                        return Err(too_big(format!(
+                            "{key}: larger than {} bytes",
+                            acs_bundle::ENTRY_MAX
+                        )));
+                    }
+                    *total += len;
+                    if out.len() >= FOLDER_FILES_MAX || *total > FOLDER_BYTES_MAX {
+                        return Err(too_big(format!(
+                            "{}: more than {FOLDER_FILES_MAX} files or {} MiB",
+                            root.display(),
+                            FOLDER_BYTES_MAX >> 20
+                        )));
                     }
                     out.insert(key, std::fs::read(&path)?);
                 }
@@ -81,7 +97,7 @@ impl Folder {
             Ok(())
         }
         let mut files = BTreeMap::new();
-        walk(dir, dir, &mut files)?;
+        walk(dir, dir, &mut files, &mut 0)?;
         Ok(Folder { files, kit: None })
     }
 
@@ -104,6 +120,12 @@ impl Folder {
     }
 }
 
+/// The most files a source or kit folder may hold. [choice] content 4.2.
+pub const FOLDER_FILES_MAX: usize = 4096;
+/// The most bytes a source or kit folder may hold, all files together:
+/// 256 MiB. [choice] content 4.2.
+pub const FOLDER_BYTES_MAX: u64 = 256 << 20;
+
 /// The kit folder `adventure.toml` names (content 4.2): a relative path
 /// from the adventure's folder to a folder holding `kit.toml`, checked
 /// before anything of it is read.
@@ -124,6 +146,12 @@ fn kit_path(dir: &Path, kit: &str) -> std::io::Result<std::path::PathBuf> {
         return Err(refuse("should be a relative path from the adventure's folder"));
     }
     let path = dir.join(rel);
+    // A linked kit folder is refused as links inside folders are skipped
+    // (content 4.2). The adventure's own folder is the one the user
+    // named, so it is followed.
+    if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(refuse("is a link; name the kit's folder itself"));
+    }
     if !path.join("kit.toml").is_file() {
         return Err(refuse("is not a kit folder (no kit.toml)"));
     }
@@ -164,8 +192,9 @@ const KIT_CREATURES: &str = "kit/creatures.toml";
 /// A `[[thing]]` or `[[creature]]` table and the file it is from.
 type Entry = (String, Table);
 
-/// An atlas's tile size and, in list order, each picture's key and pixels.
-type Tiles = (u32, Vec<(String, Vec<u8>)>);
+/// An atlas's tile size and, in list order, each picture's key and pixels
+/// (keys on one atlas place share its tile).
+type Tiles = (u32, Vec<(String, Rc<Vec<u8>>)>);
 
 /// Fixed thing numbers (content 3.4).
 const GOLD: u16 = 81;
@@ -244,6 +273,8 @@ struct Build<'a> {
     long: HashMap<String, u16>,
     short: HashMap<String, u8>,
     things: HashMap<String, (u16, Type)>,
+    /// Each custom space's placement choice, by thing number.
+    choices: HashMap<u16, PlacementChoice>,
     creatures: HashMap<String, u16>,
     masters: Vec<Creature>,
     rooms: HashMap<String, RoomInfo>,
@@ -265,6 +296,7 @@ impl<'a> Build<'a> {
             long: HashMap::new(),
             short: HashMap::new(),
             things: HashMap::new(),
+            choices: HashMap::new(),
             creatures: HashMap::new(),
             masters: Vec::new(),
             rooms: HashMap::new(),
@@ -368,16 +400,19 @@ impl<'a> Build<'a> {
                 strings(&Value::Table(t), &mut words);
             }
         }
-        let own_keys: HashSet<String> = own_things
-            .iter()
-            .chain(&own_creatures)
-            .map(|(_, t)| entry_key(t))
-            .collect();
+        // Keys are unique within a kind only (content 3.1): an own thing
+        // replaces the kit's thing of its key, never the kit's creature.
+        let keys = |list: &[Entry]| -> HashSet<String> { list.iter().map(|(_, t)| entry_key(t)).collect() };
+        let (own_thing_keys, own_creature_keys) = (keys(&own_things), keys(&own_creatures));
         loop {
             let before = words.len();
-            for (_, t) in kit_things.iter().chain(&kit_creatures) {
+            let kit = kit_things
+                .iter()
+                .map(|e| (e, &own_thing_keys))
+                .chain(kit_creatures.iter().map(|e| (e, &own_creature_keys)));
+            for ((_, t), own) in kit {
                 let k = entry_key(t);
-                if words.contains(&k) && !own_keys.contains(&k) {
+                if words.contains(&k) && !own.contains(&k) {
                     strings(&Value::Table(t.clone()), &mut words);
                 }
             }
@@ -463,11 +498,38 @@ impl<'a> Build<'a> {
         let mut manifest = Manifest::new(&adventure, &header.license);
         manifest.byline = header.byline;
         manifest.credits = header.credits;
+        // The kit's credits follow the adventure's own (content 2, 4.1).
+        for c in self.kit_credits(tables.get(KIT)) {
+            if !manifest.credits.contains(&c) {
+                manifest.credits.push(c);
+            }
+        }
         Some(Bundle {
             manifest,
             adventure,
             art: Some(art),
         })
+    }
+
+    /// `kit.toml`'s credits, once its name, licence and credits are
+    /// checked to be text (the atlas reads the rest).
+    fn kit_credits(&self, kit: Option<&Table>) -> Vec<String> {
+        let Some(t) = kit else { return Vec::new() };
+        for k in ["name", "license"] {
+            if t.get(k).is_some_and(|v| !v.is_str()) {
+                self.p.push(KIT, "", format!("{k}: should be text"));
+            }
+        }
+        match t.get("credits") {
+            None => Vec::new(),
+            Some(Value::Array(a)) if a.iter().all(Value::is_str) => {
+                a.iter().filter_map(Value::as_str).map(String::from).collect()
+            }
+            Some(_) => {
+                self.p.push(KIT, "", "credits: should be a list of text");
+                Vec::new()
+            }
+        }
     }
 
     // -------------------------------------------------------------------
@@ -522,11 +584,14 @@ impl<'a> Build<'a> {
             })
             .collect::<Vec<PaletteColor>>();
         self.palette = Palette { colors };
-        let classes: Vec<String> = a
-            .array("classes")
-            .iter()
-            .filter_map(|v| v.as_str().map(String::from))
-            .collect();
+        let mut classes: Vec<String> = Vec::new();
+        for v in a.array("classes") {
+            match v.as_str() {
+                Some(c) if classes.iter().any(|x| x == c) => a.err(format!("classes: {c:?} listed twice")),
+                Some(c) => classes.push(c.to_string()),
+                None => a.err("classes: should be a list of class names"),
+            }
+        }
         if let Some(t) = a.table("limits") {
             let o = a.child(t, "limits");
             self.limits = self.limits_over(&o);
@@ -547,12 +612,14 @@ impl<'a> Build<'a> {
         }
     }
 
+    /// `[limits]`: caps above Classic's (content 3.2), each from Classic's
+    /// up to Extended's.
     fn limits_over(&self, o: &Obj) -> Limits {
         let e = Limits::EXTENDED;
         let mut l = Limits::CLASSIC;
         macro_rules! over {
             ($($f:ident),*) => {$(
-                if let Some(v) = o.int(stringify!($f), 0, e.$f as i64) {
+                if let Some(v) = o.int(stringify!($f), l.$f as i64, e.$f as i64) {
                     l.$f = v as u16;
                 }
             )*};
@@ -618,9 +685,10 @@ impl<'a> Build<'a> {
             rgba,
             places: BTreeMap::new(),
         };
-        // Refused before any tile is cut: each key copies a whole tile. A
-        // kit lists more than an adventure takes, so the cap is Extended's;
-        // the adventure's own limit is checked on what it takes.
+        // Refused before any tile is cut. A kit lists more than an
+        // adventure takes, so the cap is Extended's; the adventure's own
+        // limit is checked on what it takes. Each place is cut once,
+        // however many keys name it.
         let most = Limits::EXTENDED.pictures;
         if list.len() > usize::from(most) {
             o.err(format!(
@@ -630,6 +698,7 @@ impl<'a> Build<'a> {
             return None;
         }
         let mut out = Vec::new();
+        let mut cut: HashMap<u32, Rc<Vec<u8>>> = HashMap::new();
         for (key, v) in list {
             let at = format!("picture {key}");
             if !is_key(key) {
@@ -637,8 +706,14 @@ impl<'a> Build<'a> {
             }
             match v {
                 Value::Integer(n) if (0..places as i64).contains(n) => {
-                    art.places.insert(0, *n as u32);
-                    out.push((key.clone(), art.picture(0).expect("placed")));
+                    let tile = cut
+                        .entry(*n as u32)
+                        .or_insert_with(|| {
+                            art.places.insert(0, *n as u32);
+                            Rc::new(art.picture(0).expect("placed"))
+                        })
+                        .clone();
+                    out.push((key.clone(), tile));
                 }
                 _ => self
                     .p
@@ -671,7 +746,7 @@ impl<'a> Build<'a> {
                 return None;
             }
         }
-        let own_list: &[(String, Vec<u8>)] = own.as_ref().map_or(&[], |o| &o.1);
+        let own_list: &[(String, Rc<Vec<u8>>)] = own.as_ref().map_or(&[], |o| &o.1);
         let mut chosen: Vec<(&str, &[u8])> = Vec::new();
         if let Some((_, list)) = &kit {
             for (key, px) in list {
@@ -689,6 +764,23 @@ impl<'a> Build<'a> {
         const PER_ROW: usize = 16;
         let rows = chosen.len().div_ceil(PER_ROW).max(1);
         let (width, height) = (PER_ROW as u32 * tile, rows as u32 * tile);
+        // The reader refuses art past DECODED_MAX (content 2, 3.3), so
+        // the build does too, before the atlas is allocated.
+        let bytes = u64::from(width) * u64::from(height) * 4;
+        if bytes > acs_bundle::DECODED_MAX {
+            let most = acs_bundle::DECODED_MAX / (u64::from(tile) * u64::from(tile) * 4 * PER_ROW as u64)
+                * PER_ROW as u64;
+            self.p.push(
+                PICTURES,
+                "",
+                format!(
+                    "{} pictures at tile {tile} make a {width} x {height} atlas, past the {} MiB a bundle's art may decode to; at most {most} at this tile",
+                    chosen.len(),
+                    acs_bundle::DECODED_MAX >> 20
+                ),
+            );
+            return None;
+        }
         let row = (tile * 4) as usize;
         let mut rgba = vec![0u8; width as usize * height as usize * 4];
         let mut places = BTreeMap::new();
@@ -770,11 +862,17 @@ impl<'a> Build<'a> {
         let long = text("long");
         let short = text("short");
         o.done();
+        // A thing's message slot is one byte (MessageRef), so 255 short
+        // messages at most whatever limits.short_messages says (content 3.7).
         if short.len() > u8::MAX as usize {
             o.err(format!("{} short messages; at most 255", short.len()));
         }
-        for (i, (k, _)) in long.iter().enumerate() {
-            self.long.insert(k.clone(), i as u16 + 1);
+        let most = usize::from(Limits::EXTENDED.long_messages);
+        if long.len() > most {
+            o.err(format!("{} long messages; at most {most}", long.len()));
+        }
+        for (i, (k, _)) in long.iter().enumerate().take(most) {
+            self.long.insert(k.clone(), (i + 1) as u16);
         }
         for (i, (k, _)) in short.iter().enumerate() {
             self.short.insert(k.clone(), (i + 1).min(255) as u8);
@@ -846,7 +944,7 @@ impl<'a> Build<'a> {
             };
             let spell = match things.get(usize::from(thing) - 1).map(|t| &t.kind) {
                 Some(ThingKind::Space { access, .. } | ThingKind::Portal { access, .. }) => {
-                    matches!(access, Access::InvokeSpell { .. })
+                    matches!(access, Access::InvokeSpell { action } if action.kind != SpellActionKind::Nothing)
                 }
                 Some(
                     ThingKind::CustomSpace { action, .. }
@@ -887,6 +985,12 @@ impl<'a> Build<'a> {
 
     /// A file's `[[name]]` tables, each with the file.
     fn entries(&self, file: &str, t: Option<&Table>, name: &str) -> Vec<Entry> {
+        // Unknown fields are errors (content 3.1): a misspelt [[thing]]
+        // would otherwise leave the list empty without a word.
+        for k in t.into_iter().flat_map(Table::keys).filter(|k| *k != name) {
+            self.p
+                .push(file, "", format!("{k}: not a field here (only [[{name}]])"));
+        }
         match t.and_then(|t| t.get(name)) {
             None => Vec::new(),
             Some(Value::Array(a)) => a
@@ -909,6 +1013,17 @@ impl<'a> Build<'a> {
     }
 
     fn number_things(&mut self, list: &[Entry]) {
+        // Counted before numbering, so the numbers below stay far from
+        // u16's end (fixtures go on from 129).
+        let most = usize::from(Limits::EXTENDED.things);
+        if list.len() > most {
+            self.p.push(
+                THINGS,
+                "",
+                format!("{} things; at most {most} in any adventure", list.len()),
+            );
+            return;
+        }
         let (mut carriable, mut fixture) = (1u16, FIRST_FIXTURE);
         for (file, e) in list {
             let key = e.get("key").and_then(Value::as_str).unwrap_or("");
@@ -993,6 +1108,9 @@ impl<'a> Build<'a> {
             };
             let (kind, flags, blocked, spell_msg) = self.thing_kind(&o, ty, flags_index);
             o.done();
+            if let ThingKind::CustomSpace { placement_choice, .. } = &kind {
+                self.choices.insert(number, *placement_choice);
+            }
             let raw = match thing_props(&kind, flags) {
                 Ok(r) => r,
                 Err(e) => {
@@ -1448,6 +1566,15 @@ impl<'a> Build<'a> {
     // creatures.toml
 
     fn number_creatures(&mut self, list: &[Entry]) {
+        let most = usize::from(Limits::EXTENDED.creatures);
+        if list.len() > most {
+            self.p.push(
+                CREATURES,
+                "",
+                format!("{} creatures; at most {most} in any adventure", list.len()),
+            );
+            return;
+        }
         for (i, (file, e)) in list.iter().enumerate() {
             let key = e.get("key").and_then(Value::as_str).unwrap_or("");
             if !is_key(key) {
@@ -1463,6 +1590,7 @@ impl<'a> Build<'a> {
 
     fn creature_list(&self, list: &[Entry], classes: &[String]) -> Vec<Creature> {
         list.iter()
+            .take(usize::from(Limits::EXTENDED.creatures))
             .enumerate()
             .map(|(i, (file, e))| {
                 let key = e.get("key").and_then(Value::as_str).unwrap_or("");
@@ -1605,16 +1733,29 @@ impl<'a> Build<'a> {
     // regions/*.toml, first pass: every room's place
 
     fn room_places(&mut self, files: &[(&str, &Table)]) {
+        let mut region_keys = HashSet::new();
         for (i, (f, t)) in files.iter().enumerate() {
             let region = u8::try_from(i + 1).unwrap_or(u8::MAX);
             let rkey = t.get("key").and_then(Value::as_str).unwrap_or("");
             if !is_key(rkey) {
                 self.p.push(f, "", "key: missing or not a key");
+            } else if !region_keys.insert(rkey) {
+                self.p
+                    .push(f, "", format!("key: {rkey:?} is another region's too"));
             }
             let Some(Value::Array(rooms)) = t.get("room") else {
                 self.p.push(f, "", "no [[room]]");
                 continue;
             };
+            let most = usize::from(Limits::EXTENDED.rooms_per_region);
+            if rooms.len() > most {
+                self.p.push(
+                    f,
+                    "",
+                    format!("{} rooms; at most {most} in any region", rooms.len()),
+                );
+                continue;
+            }
             for (n, r) in rooms.iter().enumerate() {
                 let Some(r) = r.as_table() else { continue };
                 let key = r.get("key").and_then(Value::as_str).unwrap_or("");
@@ -1626,7 +1767,17 @@ impl<'a> Build<'a> {
                 }
                 let rows = r.get("map").and_then(Value::as_str).map(grid).unwrap_or_default();
                 let (width, height) = (rows.first().map_or(0, Vec::len), rows.len());
-                let (x, y) = r.get("at").and_then(|v| point(v, 255)).unwrap_or((0, 0));
+                let (x, y) = match r.get("at") {
+                    None => {
+                        self.p.push(f, &format!("room {full}"), "at: missing");
+                        (0, 0)
+                    }
+                    Some(v) => point(v, 255).unwrap_or_else(|| {
+                        self.p
+                            .push(f, &format!("room {full}"), "at: should be [x, y], each 0..255");
+                        (0, 0)
+                    }),
+                };
                 let info = RoomInfo {
                     region,
                     room: n as u8,
@@ -1677,6 +1828,15 @@ impl<'a> Build<'a> {
                 if ordinary == 12 {
                     ordinary = 16;
                 }
+                // 0..11, then 16 on: 12..15 are the doors whether used
+                // or not, so limits.terrain_types of 16 holds 12.
+                let tt = self.limits.terrain_types;
+                if u16::from(n) == tt.max(16) {
+                    to.err(format!(
+                        "more than {} ordinary terrains (0..11, then 16 up to limits.terrain_types, {tt}; 12..15 are the doors)",
+                        12 + tt.saturating_sub(16)
+                    ));
+                }
                 n
             };
             let (passability, parameter) = match to.raw("pass") {
@@ -1690,10 +1850,13 @@ impl<'a> Build<'a> {
                             self.owned_ref(&po, "owners_of", k).map_or(0, |x| x.0),
                         )
                     } else if let Some(k) = po.str("spell") {
-                        (
-                            Passability::TriggersSpell,
-                            self.thing_ref(&po, "spell", k).map_or(0, |x| x.0),
-                        )
+                        // Movement 4.3: the thing's spell runs, and only a
+                        // magic spell or magic item holds one there.
+                        let r = self.thing_ref(&po, "spell", k);
+                        if r.is_some_and(|(_, ty)| !matches!(ty, Type::Spell | Type::MagicItem)) {
+                            po.err(format!("spell: {k:?} is not a magic spell or magic item"));
+                        }
+                        (Passability::TriggersSpell, r.map_or(0, |x| x.0))
                     } else {
                         po.err("should be { owners_of = KEY } or { spell = KEY }");
                         (Passability::Impassable, 0)
@@ -1753,9 +1916,13 @@ impl<'a> Build<'a> {
             }
             let mut out = Vec::new();
             for (x, ch) in row.iter().enumerate() {
-                let key = legend
-                    .and_then(|l| l.get(&ch.to_string()))
-                    .and_then(Value::as_str);
+                let entry = legend.and_then(|l| l.get(&ch.to_string()));
+                let key = entry.and_then(Value::as_str);
+                if entry.is_some() && key.is_none() {
+                    // Reported once, with the legend.
+                    out.push(0);
+                    continue;
+                }
                 match key.and_then(|k| keys.get(k).map(|v| (k, *v))) {
                     Some((_, (n, door))) => {
                         out.push(n);
@@ -1780,8 +1947,14 @@ impl<'a> Build<'a> {
         self.world_size = (width.min(255) as u8, rows.len().min(255) as u8);
         if let Some(l) = legend {
             let lo = o.child(l, "legend");
-            for k in l.keys() {
+            for (k, v) in l {
                 lo.raw(k);
+                if k.chars().count() != 1 {
+                    lo.err(format!("{k:?} should be one character"));
+                }
+                if !v.is_str() {
+                    lo.err(format!("{k:?}: should be a terrain key"));
+                }
             }
             lo.done();
         }
@@ -1959,25 +2132,43 @@ impl<'a> Build<'a> {
                 continue;
             };
             let c = o.child(st, format!("store {}", i + 1));
-            if let Some(p) = self.possession(&c) {
-                // Stores 6: the store screen has a shelf for things 1..80
-                // only, and the engine stocks no other (stores 2.3).
-                if p.thing > 80 {
-                    c.err(format!(
-                        "thing: thing {} has no shelf; a store stocks things 1..80 (stores 2.3, 6)",
-                        p.thing
-                    ));
+            // possession() takes carriable things only, which are 1..80
+            // (more is refused when numbering): the store shelves of
+            // stores 6. Stores 2.1: no magic spells either.
+            let spell = c
+                .table
+                .get("thing")
+                .and_then(Value::as_str)
+                .and_then(|k| self.things.get(k))
+                .is_some_and(|&(_, ty)| ty == Type::Spell);
+            if spell {
+                c.err("thing: a magic spell can't be stocked (stores 2.1)");
+                c.raw("thing");
+                c.raw("count");
+            } else if let Some(p) = self.possession(&c) {
+                if store.iter().any(|q: &Possession| q.thing == p.thing) {
+                    c.err("thing listed twice");
                 }
                 store.push(p);
             }
             c.done();
         }
         store.sort_by_key(|p| p.thing);
-        let random_keys: Vec<String> = o
-            .array("random")
-            .iter()
-            .filter_map(|v| v.as_str().map(String::from))
-            .collect();
+        let mut random_keys: Vec<String> = Vec::new();
+        for v in o.array("random") {
+            match v.as_str() {
+                Some(k) => random_keys.push(k.to_string()),
+                None => o.err("random: should be a list of creature keys"),
+            }
+        }
+        let most = usize::from(Limits::EXTENDED.random_creatures_per_region);
+        if random_keys.len() > most {
+            o.err(format!(
+                "random: {} creatures; at most {most} in any region",
+                random_keys.len()
+            ));
+            random_keys.truncate(most);
+        }
         let random_creatures: Vec<Creature> = random_keys
             .iter()
             .enumerate()
@@ -2130,7 +2321,7 @@ impl<'a> Build<'a> {
                     portal_table,
                     residents,
                     &mut items,
-                    true,
+                    Depth::Top,
                 );
             }
         }
@@ -2171,7 +2362,7 @@ impl<'a> Build<'a> {
         portal_table: &mut Vec<[u8; 2]>,
         residents: &mut Vec<Creature>,
         items: &mut Vec<RoomItem>,
-        top: bool,
+        depth: Depth,
     ) {
         match v {
             Value::String(s) if s == "wall" => {
@@ -2189,10 +2380,30 @@ impl<'a> Build<'a> {
                 t.insert("thing".into(), Value::String(k.clone()));
                 self.placement(o, &t, edge, (x, y), room, portal_table, items);
             }
-            Value::Array(list) if top => {
-                for v in list {
-                    self.cell(o, v, edge, (x, y), room, portal_table, residents, items, false);
+            Value::Array(list) if depth == Depth::Top => {
+                let creatures = list
+                    .iter()
+                    .filter(|v| v.as_table().is_some_and(|t| t.contains_key("creature")))
+                    .count();
+                if creatures > 1 {
+                    o.err("two creatures on one square; one resident to a square");
                 }
+                for v in list {
+                    self.cell(
+                        o,
+                        v,
+                        edge,
+                        (x, y),
+                        room,
+                        portal_table,
+                        residents,
+                        items,
+                        Depth::List,
+                    );
+                }
+            }
+            Value::Table(t) if t.contains_key("creature") && depth == Depth::Things => {
+                o.err("a creature in a resident's things; one resident to a square");
             }
             Value::Table(t) if t.contains_key("creature") => {
                 let c = o.child(t, o.at.clone());
@@ -2201,7 +2412,8 @@ impl<'a> Build<'a> {
                     c.err("a resident must stand inside the room");
                 }
                 if let Some(mut m) = self.master(&c, k) {
-                    m.number = residents.len() as u16 + 1;
+                    // Past u16 the region's count check has refused it.
+                    m.number = u16::try_from(residents.len() + 1).unwrap_or(u16::MAX);
                     m.class = None;
                     m.x = x;
                     m.y = y;
@@ -2210,7 +2422,17 @@ impl<'a> Build<'a> {
                     residents.push(m);
                 }
                 for v in c.array("things") {
-                    self.cell(&c, v, edge, (x, y), room, portal_table, residents, items, false);
+                    self.cell(
+                        &c,
+                        v,
+                        edge,
+                        (x, y),
+                        room,
+                        portal_table,
+                        residents,
+                        items,
+                        Depth::Things,
+                    );
                 }
                 c.done();
             }
@@ -2283,7 +2505,19 @@ impl<'a> Build<'a> {
             }
             Type::CustomSpace | Type::CustomObstacle => match c.raw("parameter") {
                 None => {}
+                // Content 3.9: a custom space whose choice is `thing` takes
+                // { thing = KEY }; the others a number.
+                Some(Value::Integer(_)) if self.choices.get(&n) == Some(&PlacementChoice::Thing) => {
+                    c.err(format!("parameter: {k}'s choice is thing, so {{ thing = KEY }}"));
+                }
                 Some(Value::Integer(p)) if (0..=255).contains(p) => parameter = *p as u8,
+                Some(Value::Table(_))
+                    if ty == Type::CustomSpace && self.choices.get(&n) != Some(&PlacementChoice::Thing) =>
+                {
+                    c.err(format!(
+                        "parameter: {k}'s choice is spell_parameter, so a number 0..255"
+                    ));
+                }
                 Some(Value::Table(pt)) if ty == Type::CustomSpace => {
                     let po = c.child(pt, format!("{} parameter", c.at));
                     if let Some((pn, _)) = po
@@ -2332,6 +2566,15 @@ impl<'a> Build<'a> {
             _ => [0xFF, 0xFF],
         }
     }
+}
+
+/// Where a legend value sits: the square's own value, an entry of its
+/// list, or a resident's `things`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Depth {
+    Top,
+    List,
+    Things,
 }
 
 struct Header {

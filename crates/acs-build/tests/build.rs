@@ -487,3 +487,241 @@ fn endings_name_a_placed_trigger_with_a_spell() {
     let p = problems(with(&ok.replace("\"welcome\"", "\"nope\"")));
     has(&p, "no long message");
 }
+
+/// content.md 3.1: a top-level table other than the file's own list is
+/// an unknown field, not an empty list.
+#[test]
+fn a_misspelt_list_is_reported() {
+    let p = problems(folder().with(
+        "creatures.toml",
+        &CREATURES.replace("[[creature]]", "[[creture]]"),
+    ));
+    has(&p, "creatures.toml: creture: not a field here");
+}
+
+/// Counts are refused past Extended's before anything is numbered (no
+/// u16 overflow).
+#[test]
+fn counts_past_extended_are_refused() {
+    let many = "[[thing]]\nkey = \"x\"\nname = \"X\"\ntype = \"treasure\"\npicture = \"gold\"\n".repeat(1025);
+    has(
+        &problems(folder().with("things.toml", &many)),
+        "1025 things; at most 1024",
+    );
+    let many = "[[creature]]\nkey = \"x\"\nname = \"X\"\npicture = \"gold\"\n".repeat(1025);
+    has(
+        &problems(folder().with("creatures.toml", &many)),
+        "1025 creatures; at most 1024",
+    );
+    let mut long = String::from("[long]\n");
+    for i in 0..4097 {
+        long.push_str(&format!("m{i} = \"M\"\n"));
+    }
+    has(
+        &problems(folder().with("messages.toml", &long)),
+        "4097 long messages; at most 4096",
+    );
+    let random = format!("random = [{}]", vec!["\"harrow\""; 33].join(", "));
+    has(
+        &problems(folder().with(
+            "regions/01-cove.toml",
+            &COVE.replace("random = [\"harrow\"]", &random),
+        )),
+        "random: 33 creatures; at most 32",
+    );
+}
+
+/// Stores 2.1 and 6: carriable things other than magic spells, each once.
+#[test]
+fn stores_refuse_spells_and_lines_twice() {
+    let spell = "\n[[thing]]\nkey = \"chant\"\nname = \"CHANT\"\ntype = \"magic_spell\"\nspell = { action = \"nothing\" }\n";
+    let f = folder().with("things.toml", &format!("{THINGS}{spell}")).with(
+        "regions/01-cove.toml",
+        &COVE.replace("{ thing = \"tonic\", count = 2 }", "{ thing = \"chant\" }"),
+    );
+    has(&problems(f), "a magic spell can't be stocked");
+    let f = folder().with(
+        "regions/01-cove.toml",
+        &COVE.replace(
+            "{ thing = \"tonic\", count = 2 }",
+            "{ thing = \"tonic\" }, { thing = \"tonic\" }",
+        ),
+    );
+    has(&problems(f), "store 2: thing listed twice");
+}
+
+/// One creature to a square (content 3.9).
+#[test]
+fn one_resident_to_a_square() {
+    let two = COVE.replace(
+        "\"H\" = { creature = \"harrow\" }",
+        "\"H\" = [{ creature = \"harrow\" }, { creature = \"harrow\" }]",
+    );
+    has(
+        &problems(folder().with("regions/01-cove.toml", &two)),
+        "two creatures on one square",
+    );
+    let inside = COVE.replace(
+        "\"H\" = { creature = \"harrow\" }",
+        "\"H\" = { creature = \"harrow\", things = [{ creature = \"harrow\" }] }",
+    );
+    has(
+        &problems(folder().with("regions/01-cove.toml", &inside)),
+        "a creature in a resident's things",
+    );
+    // One in a list, over things, is fine.
+    let one = COVE.replace(
+        "\"H\" = { creature = \"harrow\" }",
+        "\"H\" = [{ creature = \"harrow\" }, \"cutlass\"]",
+    );
+    assert!(build(&folder().with("regions/01-cove.toml", &one)).is_ok());
+}
+
+/// Winning 4: a space whose access spell does nothing can't end the game.
+#[test]
+fn an_ending_trigger_needs_a_spell_that_does_something() {
+    let bell = "\n[[thing]]\nkey = \"bell\"\nname = \"BELL\"\ntype = \"space\"\npicture = \"sand\"\naccess = { spell = { action = \"nothing\" } }\n";
+    let hut = COVE
+        .replace("#.s.#", "#bs.#")
+        .replace("\"s\" = \"trader\"", "\"s\" = \"trader\"\n\"b\" = \"bell\"");
+    let f = folder()
+        .with("things.toml", &format!("{THINGS}{bell}"))
+        .with("regions/01-cove.toml", &hut)
+        .with(
+            "adventure.toml",
+            &format!(
+                "{ADVENTURE}\n[[ending]]\ntrigger = \"bell\"\nroom = \"cove.hut\"\nmessage = \"welcome\"\n"
+            ),
+        );
+    has(&problems(f), "holds no spell");
+}
+
+/// The world (content 3.8): a terrain's spell is a magic spell's or magic
+/// item's; legend keys are one character naming a terrain; numbering.
+#[test]
+fn world_terrain_and_legend_are_checked() {
+    let w = WORLD.replace(
+        "key = \"beach\"\nname = \"BEACH\"\npicture = \"sand\"\npass = \"open\"",
+        "key = \"beach\"\nname = \"BEACH\"\npicture = \"sand\"\npass = { spell = \"cutlass\" }",
+    );
+    has(
+        &problems(folder().with("world.toml", &w)),
+        "\"cutlass\" is not a magic spell or magic item",
+    );
+    let w = WORLD.replace("\"~\" = \"sea\"", "\"~\" = \"sea\"\n\"~~\" = \"sea\"");
+    has(
+        &problems(folder().with("world.toml", &w)),
+        "\"~~\" should be one character",
+    );
+    let w = WORLD.replace("\"~\" = \"sea\"", "\"~\" = 3");
+    let p = problems(folder().with("world.toml", &w));
+    has(&p, "\"~\": should be a terrain key");
+    assert!(!p.iter().any(|m| m.contains("isn't in the legend")), "{p:#?}");
+    let mut w = WORLD.to_string();
+    for i in 0..11 {
+        w.push_str(&format!(
+            "\n[[terrain]]\nkey = \"t{i}\"\nname = \"T\"\npicture = \"sea\"\npass = \"open\"\n"
+        ));
+    }
+    has(
+        &problems(folder().with("world.toml", &w)),
+        "more than 12 ordinary terrains",
+    );
+}
+
+/// content.md 3.1, 3.9: region keys are unique; every room has its `at`.
+#[test]
+fn regions_and_rooms_are_placed_once() {
+    let f = folder().with(
+        "regions/02-again.toml",
+        "key = \"cove\"\nname = \"AGAIN\"\n[[room]]\nkey = \"pit\"\nname = \"PIT\"\nat = [0, 0]\nmap = \"\"\"\n###\n#.#\n###\n\"\"\"\n[room.legend]\n\"#\" = \"wall\"\n\".\" = \"floor\"\n",
+    );
+    has(
+        &problems(f),
+        "regions/02-again.toml: key: \"cove\" is another region's too",
+    );
+    let p = problems(folder().with("regions/01-cove.toml", &COVE.replace("at = [4, 0]\n", "")));
+    has(&p, "room cove.hut: at: missing");
+    let p = problems(folder().with("regions/01-cove.toml", &COVE.replace("at = [4, 0]", "at = [4]")));
+    has(&p, "room cove.hut: at: should be [x, y]");
+}
+
+/// content.md 3.2: classes and random lists hold names, each class once;
+/// `[limits]` raises caps, never lowers them.
+#[test]
+fn classes_random_lists_and_limits_are_checked() {
+    let a = ADVENTURE.replace("classes = [\"PIRATE\"]", "classes = [\"PIRATE\", 3, \"PIRATE\"]");
+    let p = problems(folder().with("adventure.toml", &a));
+    has(&p, "classes: should be a list of class names");
+    has(&p, "classes: \"PIRATE\" listed twice");
+    let p = problems(folder().with(
+        "regions/01-cove.toml",
+        &COVE.replace("random = [\"harrow\"]", "random = [\"harrow\", 7]"),
+    ));
+    has(&p, "random: should be a list of creature keys");
+    let a = ADVENTURE.replace("[gold]", "[limits]\npictures = 8\n\n[gold]");
+    has(
+        &problems(folder().with("adventure.toml", &a)),
+        "pictures: 8 is outside 110..1024",
+    );
+}
+
+/// content.md 3.9: a custom space's parameter takes the form its choice
+/// names.
+#[test]
+fn a_custom_spaces_parameter_matches_its_choice() {
+    let mat = "\n[[thing]]\nkey = \"mat\"\nname = \"MAT\"\ntype = \"custom_space\"\npicture = \"sand\"\ntrigger = \"dropped_here\"\nchoice = \"CHOICE\"\nspell = { action = \"give\", thing = \"cutlass\" }\n";
+    let with = |choice: &str, param: &str| {
+        folder()
+            .with(
+                "things.toml",
+                &format!("{THINGS}{}", mat.replace("CHOICE", choice)),
+            )
+            .with(
+                "regions/01-cove.toml",
+                &COVE.replace("#.s.#", "#ms.#").replace(
+                    "\"s\" = \"trader\"",
+                    &format!("\"s\" = \"trader\"\n\"m\" = {{ thing = \"mat\", parameter = {param} }}"),
+                ),
+            )
+    };
+    has(&problems(with("thing", "4")), "mat's choice is thing");
+    has(
+        &problems(with("spell_parameter", "{ thing = \"cutlass\" }")),
+        "mat's choice is spell_parameter",
+    );
+    assert!(build(&with("thing", "{ thing = \"cutlass\" }")).is_ok());
+    assert!(build(&with("spell_parameter", "4")).is_ok());
+}
+
+/// A tiny 512 px atlas, every key on its one place: the bundle's atlas
+/// would pass the reader's DECODED_MAX, so the build refuses it before
+/// laying it out (content.md 3.3).
+#[test]
+fn an_atlas_past_the_readers_cap_is_refused() {
+    let mut png_bytes = Vec::new();
+    {
+        let mut e = png::Encoder::new(&mut png_bytes, 512, 512);
+        e.set_color(png::ColorType::Rgba);
+        e.set_depth(png::BitDepth::Eight);
+        e.write_header()
+            .unwrap()
+            .write_image_data(&vec![0; 512 * 512 * 4])
+            .unwrap();
+    }
+    let mut list = String::from("atlas = \"art/big.png\"\ntile = 512\n\n[pictures]\n");
+    for k in [
+        "sand", "plank", "cutlass", "gold", "door", "harrow", "sea", "clear",
+    ] {
+        list.push_str(&format!("{k} = 0\n"));
+    }
+    for i in 0..249 {
+        list.push_str(&format!("p{i} = 0\n"));
+    }
+    let a = ADVENTURE.replace("[gold]", "[limits]\npictures = 1024\n\n[gold]");
+    let f = folder()
+        .with("adventure.toml", &a)
+        .with("pictures.toml", &list)
+        .with_bytes("art/big.png", png_bytes);
+    has(&problems(f), "257 pictures at tile 512 make a 8192 x 8704 atlas");
+}
