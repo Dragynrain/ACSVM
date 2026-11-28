@@ -752,8 +752,12 @@ impl Game {
 
     /// Begins the next marked region's visit; false if none is left. A
     /// visit to another region than the one before it saves the game, its
-    /// first round on the counter (creatures 2.2.7).
+    /// first round on the counter (creatures 2.2.7). A marked region with
+    /// no living player left (its players died since the cycle was marked)
+    /// is out of the marks and is passed over (2.2.6).
     fn next_visit(&mut self, ev: &mut Vec<Event>) -> bool {
+        let living = self.player_regions();
+        self.sched.marks.retain(|r| living.contains(r));
         if self.sched.marks.is_empty() {
             return false;
         }
@@ -1244,14 +1248,16 @@ impl Game {
 
     /// The drain of one step (movement 2.4): an idle move with its healing
     /// roll (magic 5.3), the turn ending with the last move. A turn with
-    /// no moves left ends at once; in a store nothing happens.
+    /// no moves left (Speed 0) does not end so (movement 2.8), and in a
+    /// store nothing happens.
     fn idle(&mut self, ev: &mut Vec<Event>) {
         if self.store.is_some() {
             return;
         }
         let p = &self.players[self.current];
         if p.moves_left == 0 {
-            self.end_turn(ev);
+            // Movement 2.8: a turn with no moves (Speed 0) does not end on
+            // its own; only Wait ends it.
             return;
         }
         let full = p.turn_moves;

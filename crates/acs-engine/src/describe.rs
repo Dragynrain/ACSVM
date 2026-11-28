@@ -172,7 +172,7 @@ pub fn describe(game: &Game, ev: &Event) -> String {
                 DropRefusal::MagicSpell => "spells can't be dropped".to_string(),
                 DropRefusal::OwnerOnly => "only its owner can use it".to_string(),
                 DropRefusal::Wall => "there is a wall there".to_string(),
-                DropRefusal::Thing { thing: o } => format!("{} is in the way", thing(o)),
+                DropRefusal::Thing { blocker: o } => format!("{} is in the way", thing(o)),
                 DropRefusal::BadAmount => format!("one pile holds 1 to {}", crate::inventory::PILE_LIMIT),
                 DropRefusal::NotBeside => "only the own square or one beside it".to_string(),
             };
@@ -238,6 +238,15 @@ pub fn describe(game: &Game, ev: &Event) -> String {
         Event::EnteredWorldMap { .. } => {
             format!("Out on {}.", map_name(game))
         }
+        Event::DoorLeadsNowhere { dest, .. } => match dest {
+            Some(acs_core::model::Destination::Room { region, room, x, y }) => format!(
+                "(This door's destination does not exist: region {region}, room {room}, square {x},{y}.)"
+            ),
+            Some(acs_core::model::Destination::WorldMap { x, y }) => {
+                format!("(This door's destination is off the world map: {x},{y}.)")
+            }
+            None => "(This door has no destination.)".to_string(),
+        },
         Event::SentToStart { player } => {
             format!("The door leads nowhere: {} is back at the start.", who(player))
         }

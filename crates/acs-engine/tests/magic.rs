@@ -1955,6 +1955,58 @@ fn a_death_does_not_end_the_visit() {
     });
 }
 
+/// Creatures 2.2.6: a player who dies in a marked region while another
+/// region is visited (a reversal at a round's end) is out of the marks:
+/// its region is passed over, with no empty round and no save, and the map
+/// player's visits follow one another.
+#[test]
+fn a_region_whose_players_died_elsewhere_is_passed_over() {
+    both(|p| {
+        let mut a = adventure(p);
+        put_item(&mut a, 0, 3, 2, DISEASE_UP, 0);
+        let mut g = start(a, 2, 2, setup());
+        g.apply(Command::AddPlayer {
+            setup: PlayerSetup {
+                name: "TWO".into(),
+                ..setup()
+            },
+        });
+        let mut ev = Vec::new();
+        while !ev.iter().any(|e| matches!(e, Event::PlayerAdded { .. })) {
+            ev.extend(g.apply(Command::Wait));
+        }
+        while g.current() != 0 {
+            g.apply(Command::Wait);
+        }
+        // Player 0 takes a temporary +10 in the hall (magic 5.2).
+        mv(&mut g, Dir::E);
+        assert!(g.temporary_life(ME) > 0);
+        while g.current() != 1 {
+            g.apply(Command::Wait);
+        }
+        // At most 10 rounds went by: some of the 11 steps are left.
+        assert!(g.temporary_life(ME) > 0);
+        // The map's visit from here, the hall's region marked after it; a
+        // Life Force of 1 dies at the next step of the reversal.
+        let at = g.players()[1].at;
+        g.place(1, at);
+        assert_eq!(g.visiting(), 0);
+        g.set_life_force(0, 1);
+        let mut ev = Vec::new();
+        let mut rounds = Vec::new();
+        for _ in 0..30 {
+            rounds.push(g.round());
+            ev.extend(g.apply(Command::Wait));
+            assert_eq!(g.current(), 1);
+        }
+        assert!(ev.iter().any(|e| matches!(e, Event::Died { who: ME, .. })));
+        // One round a turn, no round lost to the dead region, no save.
+        assert!(rounds.windows(2).all(|w| w[1] == w[0] + 1), "{rounds:?}");
+        assert!(!ev.iter().any(|e| matches!(e, Event::Saved { .. })), "{ev:?}");
+        assert_eq!(g.visiting(), 0);
+    });
+}
+
 /// Creatures 2.2.5: the round finishes after the last player dies (the
 /// creature after it on the list still takes its turn), and only then
 /// does the game wait for a new player (2.2.6, magic 7.4).

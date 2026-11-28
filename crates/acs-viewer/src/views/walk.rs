@@ -996,6 +996,7 @@ impl Walk {
                 | Event::EnteredRegion { .. }
                 | Event::LeftRegion { .. }
                 | Event::EnteredWorldMap { .. }
+                | Event::DoorLeadsNowhere { .. }
                 | Event::SentToStart { .. }
                 | Event::EnteredArea { .. }
                 | Event::LeftArea { .. }

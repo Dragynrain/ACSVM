@@ -4,7 +4,7 @@
 //! command was refused. Front ends draw from these; tests compare them.
 
 use crate::{BlowOutcome, Location, Player, Stat, StoreRefusal};
-use acs_core::model::{Alignment, SpellAction, ThingId};
+use acs_core::model::{Alignment, Destination, SpellAction, ThingId};
 use serde::{Deserialize, Serialize};
 
 /// Why a move was refused.
@@ -47,7 +47,9 @@ pub enum DropRefusal {
     Wall,
     /// The target's top thing does not take drops (an obstacle or a custom
     /// obstacle, inventory 5.4).
-    Thing { thing: ThingId },
+    /// `blocker` is that thing (not `thing`, which the event already
+    /// uses for the dropped thing).
+    Thing { blocker: ThingId },
     /// A diagonal square: a drop goes on the own square or one of the four
     /// beside it (inventory 5.1).
     NotBeside,
@@ -285,6 +287,14 @@ pub enum Event {
     },
     EnteredWorldMap {
         player: usize,
+    },
+    /// A door's destination does not exist (movement 6.5): a missing
+    /// region, a room slot past the region's rooms, a square outside the
+    /// room or the world map, or none. A diagnostic: `SentToStart` follows,
+    /// as for a deleted room.
+    DoorLeadsNowhere {
+        player: usize,
+        dest: Option<Destination>,
     },
     /// A door into a deleted (or impossible) room put the player at the
     /// adventure's start.

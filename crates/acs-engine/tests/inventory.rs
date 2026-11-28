@@ -296,7 +296,7 @@ fn picking_up_a_weapon_readies_it_and_armor_takes_the_turn() {
             }]
         );
         assert_eq!(g.current_player().moves_left, left - 1);
-        g.apply(Command::Ready { thing: SWORD });
+        assert_eq!(g.apply(Command::Ready { thing: SWORD }), []);
         assert_eq!(g.current_player().moves_left, left - 1);
 
         // Refusals cost nothing.
@@ -332,6 +332,11 @@ fn picking_up_a_weapon_readies_it_and_armor_takes_the_turn() {
         assert!(matches!(ev[1], Event::TurnEnded { player: 0 }));
         assert!(matches!(ev[2], Event::TurnStarted { player: 0, .. }));
         assert_eq!(g.current_player().armor, Some(SHIELD));
+        // 4.3: the armor already worn again changes nothing: no event, no
+        // cost, the turn goes on.
+        let left = g.current_player().moves_left;
+        assert_eq!(g.apply(Command::Ready { thing: SHIELD }), []);
+        assert_eq!(g.current_player().moves_left, left);
     });
 }
 
@@ -544,7 +549,7 @@ fn drops_land_on_portals_stores_and_creatures_but_not_obstacles_or_walls() {
         assert_eq!(stack(&g, 5, 3), vec![(ROCK, 1), (DOOR, 0)]);
         assert_eq!(
             refused(&drop(&mut g, ROCK, Some(Dir::N))),
-            Some(DropRefusal::Thing { thing: IDOL })
+            Some(DropRefusal::Thing { blocker: IDOL })
         );
         g.place(0, hall(7, 3));
         drop(&mut g, ROCK, Some(Dir::S));
@@ -572,7 +577,7 @@ fn drops_that_are_refused() {
         assert_eq!(refused(&drop(&mut g, CLAWS, None)), Some(DropRefusal::OwnerOnly));
         assert_eq!(
             refused(&drop(&mut g, ROCK, Some(Dir::N))),
-            Some(DropRefusal::Thing { thing: PILLAR })
+            Some(DropRefusal::Thing { blocker: PILLAR })
         );
         assert_eq!(
             refused(&drop(&mut g, ROCK, Some(Dir::E))),
@@ -982,4 +987,19 @@ fn a_map_drop_with_the_last_move_ends_the_turn() {
             "{ev:?}"
         );
     });
+}
+
+/// The refusal's blocking thing has a key of its own beside the dropped
+/// `thing` (no duplicate key once flattened), and the event round-trips.
+#[test]
+fn drop_refused_by_a_thing_round_trips() {
+    let e = Event::DropRefused {
+        player: 0,
+        thing: 3,
+        reason: DropRefusal::Thing { blocker: 7 },
+    };
+    let json = serde_json::to_string(&e).unwrap();
+    assert_eq!(json.matches("\"thing\":").count(), 1, "{json}");
+    assert!(json.contains("\"blocker\":7"), "{json}");
+    assert_eq!(serde_json::from_str::<Event>(&json).unwrap(), e);
 }

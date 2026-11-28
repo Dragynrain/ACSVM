@@ -830,6 +830,17 @@ impl Game {
             _ => None,
         };
         let Some(to) = to else {
+            // 6.5: a door no editor can build (a missing region, a room
+            // slot past the region's rooms, a square outside the room or
+            // the map, or no destination at all) goes as a deleted room
+            // does (6.4), with a diagnostic first.
+            let deleted = matches!(dest, Some(Destination::Room { region, room, .. })
+                if self.region(region)
+                    .and_then(|r| r.rooms.get(room as usize))
+                    .is_some_and(|r| r.deleted));
+            if !deleted {
+                ev.push(Event::DoorLeadsNowhere { player: p, dest });
+            }
             self.send_to_start(p, from, ev);
             return;
         };

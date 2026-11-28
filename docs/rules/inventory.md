@@ -267,7 +267,9 @@ tagged **[designer]**. Counts cover all 15 corpus adventures.
    armor was chosen, set the worn armor and passed the turn to the next
    mover at once; the weapon's one move was captured before (combat 6.1,
    capture.md 10.32). [capture: rr36 `dk2-armor`, capture.md 10.40 item
-   6; ours, no research pass, 2026-11-16] **Engine:** so. A weapon readied
+   6; ours, no research pass, 2026-11-16] **Engine:** so. Readying the
+   weapon already in hand or the armor already worn changes nothing: no
+   cost and no `Readied` event. A weapon readied
    by picking it up (2.4) costs only the pick-up's step: a missile weapon
    taken and readied left the same 4 of 5 moves just after the button as
    a treasure taken. [capture: rr39 `pr-e`, `pr-w`, capture.md 10.43 item

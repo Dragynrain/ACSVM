@@ -213,18 +213,20 @@ impl Game {
             Slot::Weapon => pl.weapon.replace(thing) != Some(thing),
             Slot::Armor => pl.armor.replace(thing) != Some(thing),
         };
+        // 4.3, combat 6.1: a change of weapon costs a move, of armor the
+        // rest of the turn. Readying what is already in hand or worn
+        // changes nothing, costs nothing and reports nothing.
+        if !changed {
+            return;
+        }
         ev.push(Event::Readied {
             player: p,
             thing,
             slot,
         });
-        // 4.3, combat 6.1: a change of weapon costs a move, of armor the
-        // rest of the turn.
-        if changed {
-            match slot {
-                Slot::Weapon => self.spend(ev),
-                Slot::Armor => self.end_turn(ev),
-            }
+        match slot {
+            Slot::Weapon => self.spend(ev),
+            Slot::Armor => self.end_turn(ev),
         }
     }
 
@@ -255,7 +257,7 @@ impl Game {
                 Some(ThingKind::Obstacle { .. } | ThingKind::CustomObstacle { .. })
             );
             if refuses {
-                return Err(DropRefusal::Thing { thing: it.thing });
+                return Err(DropRefusal::Thing { blocker: it.thing });
             }
         }
         Ok(Target::Room {

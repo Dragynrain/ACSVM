@@ -7,6 +7,7 @@
 mod common;
 
 use acs_core::layout::{adventure as adv, region as rg, world_map as wm};
+use acs_core::model::Destination;
 use acs_core::{decode, Adventure, Platform};
 use acs_engine::{
     encounters, BlockReason, Command, Dir, Event, Game, Location, Newcomer, PlayerSetup, Rules, SaveError,
@@ -955,6 +956,81 @@ fn one_way_door_to_the_map_and_door_to_a_deleted_room() {
         let ev = mv(&mut g, Dir::W);
         assert_eq!(ev[0], Event::SentToStart { player: 0 });
         assert_eq!(g.current_player().at, Location::World { x: 20, y: 20 });
+    });
+}
+
+/// Movement 6.5: a door to a region that doesn't exist, or to a room slot
+/// past the region's rooms, goes as a deleted room does, with a
+/// diagnostic first; a deleted room (an unused slot of the 16 among them)
+/// gives none.
+#[test]
+fn door_to_a_missing_region_or_room_is_reported() {
+    both(|p| {
+        for (region, room) in [(9, 0), (1, 16)] {
+            let mut a = adventure(p);
+            let door = a.regions[0].rooms[0]
+                .items
+                .iter_mut()
+                .find(|it| (it.x, it.y) == (0, 3))
+                .expect("the deleted room's door");
+            let dest = Destination::Room {
+                region,
+                room,
+                x: 1,
+                y: 1,
+            };
+            door.destination = Some(dest);
+            let (mut g, _) = Game::new(
+                a,
+                1,
+                Rules { diagonals: true },
+                PlayerSetup {
+                    speed: 15,
+                    ..Default::default()
+                },
+            );
+            g.place(0, hall(1, 3));
+            let ev = mv(&mut g, Dir::W);
+            assert_eq!(
+                ev[..2],
+                [
+                    Event::DoorLeadsNowhere {
+                        player: 0,
+                        dest: Some(dest)
+                    },
+                    Event::SentToStart { player: 0 }
+                ],
+                "{region}/{room}"
+            );
+            assert_eq!(g.current_player().at, Location::World { x: 20, y: 20 });
+            assert!(!acs_engine::describe(&g, &ev[0]).is_empty());
+        }
+        let mut g = game(p);
+        g.place(0, hall(1, 3));
+        let ev = mv(&mut g, Dir::W);
+        assert!(!ev.iter().any(|e| matches!(e, Event::DoorLeadsNowhere { .. })));
+    });
+}
+
+/// Movement 2.8: a Speed 0 turn has no moves to drain, and `Idle` does not
+/// end it; only `Wait` does.
+#[test]
+fn idle_does_not_end_a_speed_0_turn() {
+    both(|p| {
+        let setup = PlayerSetup {
+            speed: 0,
+            ..Default::default()
+        };
+        let (mut g, _) = Game::new(adventure(p), 1, Rules { diagonals: true }, setup);
+        g.place(0, hall(3, 3));
+        assert_eq!(g.current_player().moves_left, 0);
+        let round = g.round();
+        for _ in 0..5 {
+            assert_eq!(g.apply(Command::Idle), []);
+        }
+        assert_eq!(g.round(), round);
+        let ev = g.apply(Command::Wait);
+        assert!(ev.contains(&Event::TurnEnded { player: 0 }), "{ev:?}");
     });
 }
 

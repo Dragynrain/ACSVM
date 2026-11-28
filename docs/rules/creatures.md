@@ -97,7 +97,10 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
       go on. The dead player keeps its record and place but is out of the
       cycle's marks and gets no more turns; when the visit ends, the next
       marked region is visited, or a new cycle is marked from the living
-      players' places. With nobody alive anywhere, the game does not end:
+      players' places. **Engine:** a marked region where no living player
+      stands any more when its turn comes (its players died since the
+      cycle was marked, say from a reversal at a round's end in another
+      region) is passed over: no visit, no round, no save. With nobody alive anywhere, the game does not end:
       it goes to the add-a-player screen (from another adventure, a new
       character, or none), and an added player takes the first dead
       player's slot. By then every player record is cleared to 0, place

@@ -41,6 +41,8 @@ loads it.
      of commands played when that visit's first round begins, so
      resuming replays up to the start of that round, its counter the
      visit's first round. Visits of one region in a row move nothing.
+     A marked region passed over because nobody alive is left in it
+     (creatures 2.2.6) is no visit and saves nothing.
    - at the end of a round in which SAVE GAME was chosen (a logged
      command that does not end the turn), after the counter has gone up;
      the point is the commands played by then.

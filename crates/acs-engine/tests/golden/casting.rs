@@ -1118,7 +1118,7 @@ fn drops_refused_at_a_custom_obstacle_and_a_wall_portal_and_its_add_to_room() {
 
     // `wp-dco`, `wp-dpo`
     for (name, from, dir, why) in [
-        ("wp-dco", (4, 4), Dir::S, DropRefusal::Thing { thing: WALL }),
+        ("wp-dco", (4, 4), Dir::S, DropRefusal::Thing { blocker: WALL }),
         ("wp-dpo", (1, 4), Dir::W, DropRefusal::Wall),
     ] {
         let mut g = tee(&a, &[BLADE]);

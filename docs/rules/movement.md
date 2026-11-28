@@ -117,7 +117,8 @@ Counts below come from all 15 corpus adventures unless they say otherwise.
    **Engine:** the rules have no clock. A front end keeps it and sends
    `Idle` each time a step's worth of the bar has drained: one idle move,
    with its healing roll ([magic](magic.md) 5.3), the turn ending when it
-   was the last (a turn with no moves left ends at once). So the drain is
+   was the last. A turn with no moves to drain (Speed 0, 2.8) does not
+   end on its own: `Idle` then does nothing, and only `Wait` ends it. So the drain is
    in the command log and replays exactly, and a turn idled out in full
    draws the same rolls as one `Wait`. The bar drains in whole steps, one
    every 354 frames of idle time, the first after 371 (the turn's extra
@@ -408,7 +409,11 @@ Counts below come from all 15 corpus adventures unless they say otherwise.
    door does this. [data]
 5. A door to a room slot outside the region's 16 rooms, or to a missing
    region, cannot be built by the editor. [data: no corpus case]
-   **Engine:** treated like a deleted room, with a diagnostic event.
+   **Engine:** treated like a deleted room, with a diagnostic event:
+   `DoorLeadsNowhere` (the destination as stored) comes before
+   `SentToStart`. A destination square outside its room or off the world
+   map, and a portal with no destination, are handled the same way; a
+   deleted room (6.4) gives `SentToStart` alone.
 6. Entering or leaving a region saves the game automatically; after a death
    play resumes from the last save. [manual] On the C64 the save is not
    made at the door step but when the scheduler next begins a visit in a
