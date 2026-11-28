@@ -5,7 +5,7 @@ model: inherit
 maxTurns: 300
 hooks:
   PreToolUse:
-    - matcher: "Read|Edit|Write|NotebookEdit|Grep|Glob|Bash|PowerShell"
+    - matcher: "Read|Edit|Write|NotebookEdit|Grep|Glob|Bash|PowerShell|Monitor|Artifact|ArtifactData|WebFetch|mcp__terminal__.*|mcp__ccd_host__(open_in_editor|reveal_path)|mcp__Claude_Browser__(navigate|preview_start)|mcp__claude-in-chrome__(navigate|file_upload)|mcp__remote-devices__.*|mcp__computer-use__.*"
       hooks:
         - type: command
           command: "python \"${CLAUDE_PROJECT_DIR}/scripts/hooks/cleanroom.py\" spec-only"
