@@ -714,10 +714,10 @@ fn gold_piles_take_their_size_from_the_record_after_them() {
         assert_eq!(items[0].gold, Some(300), "{p}");
         assert_eq!((items[0].x, items[0].y, items[0].parameter), (2, 2, 7));
         // The pile with no record keeps its parameter only; the stray
-        // record stays an item, with a warning each.
+        // record is dropped (its thing byte is no thing), a warning each.
         assert_eq!(items[1].gold, None);
-        assert_eq!(items.len(), 4, "{items:?}");
-        assert_eq!((items[3].x, items[3].y), (15, 14));
+        assert_eq!(items.len(), 3, "{items:?}");
+        assert_eq!((items[2].x, items[2].y, items[2].thing), (4, 4, 1));
         let warns = d
             .diagnostics
             .iter()
@@ -845,4 +845,63 @@ fn version_3_json_loads_the_editors_area_lists() {
     }
     let back: Adventure = serde_json::from_value(v).unwrap();
     assert_eq!(back.world, a.world);
+}
+
+#[test]
+fn a_map_door_to_an_unused_or_off_map_point_is_warned_about() {
+    for p in PLATFORMS {
+        let mut f = Fixture::new(p);
+        f.header("MAP DOORS", "", "");
+        let w = f.l.world_map;
+        // Doors 0, 1 and 2 lead to the world map (region 0): door 0's
+        // point 32 is in use, door 1's point 33 is unused, door 2's point
+        // 34 is off the 40 x 40 map.
+        f.put(w + wm::POINTS, &[1, 1, 2, 2, 3, 3]);
+        f.put(w + wm::POINTS + 32 * 2, &[5, 6, 0xFF, 0xFF, 40, 7]);
+        f.put(w + wm::DOOR_DESTINATIONS, &[0; 6]);
+        let d = decode(&f.build()).unwrap();
+        let doors = &d.adventure.world.doors;
+        assert_eq!(doors[0].destination, Destination::WorldMap { x: 5, y: 6 }, "{p}");
+        // Kept as stored, off the map, where the engine sends a player
+        // to the start and the viewer draws nothing.
+        assert_eq!(doors[1].destination, Destination::WorldMap { x: 255, y: 127 });
+        assert_eq!(doors[2].destination, Destination::WorldMap { x: 40, y: 7 });
+        let warned: Vec<&str> = d
+            .diagnostics
+            .iter()
+            .filter(|x| x.kind == DiagnosticKind::BadReference)
+            .map(|x| x.location.as_str())
+            .collect();
+        assert_eq!(
+            warned,
+            ["world map door 1", "world map door 2"],
+            "{p}: {:?}",
+            d.diagnostics
+        );
+    }
+}
+
+#[test]
+fn a_creature_picture_out_of_range_is_warned_about_and_dropped() {
+    for p in PLATFORMS {
+        let mut f = Fixture::new(p);
+        f.header("PICTURES", "", "");
+        let last = f.l.picture_count as u8 - 1;
+        f.creature(1, "LAST", 0, creature_record(10, 0x50, last));
+        let mut one = creature_record(10, 0x50, 0);
+        one[0x16] = 1;
+        f.creature(2, "ONE", 0, one);
+        f.creature(3, "PAST", 0, creature_record(10, 0x50, last + 1));
+        let d = decode(&f.build()).unwrap();
+        let c = &d.adventure.creatures;
+        assert_eq!(c[0].picture, Some(u16::from(last)), "{p}");
+        assert!(c[1].in_use && c[2].in_use);
+        assert_eq!((c[1].picture, c[2].picture), (None, None), "{p}");
+        let warns = d
+            .diagnostics
+            .iter()
+            .filter(|x| x.kind == DiagnosticKind::BadReference)
+            .count();
+        assert_eq!(warns, 2, "{p}: {:?}", d.diagnostics);
+    }
 }

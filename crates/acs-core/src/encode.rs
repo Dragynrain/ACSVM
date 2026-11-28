@@ -60,7 +60,11 @@ fn action_code(a: &SpellAction) -> Result<u8, EncodeError> {
         RidRoomOf => 12,
         AddToRoom => 13,
         ActivateAll => 14,
-        Invalid(c) => c & 0x0F,
+        // The decoder reads a four-bit code, so 15 is the only Invalid it
+        // makes (an uncastable spell kept as a skill or key); any other
+        // value would write a code that reads back as something else.
+        Invalid(15) => 15,
+        Invalid(c) => return Err(format!("spell action code {c}: only 0..=15 fit")),
     })
 }
 
@@ -324,5 +328,23 @@ mod tests {
             thing_props(&space, PropFlags::default()).unwrap()[3],
             (300 & 0x7F) as u8
         );
+    }
+
+    #[test]
+    fn only_the_four_bit_invalid_code_is_written() {
+        let spell = |c| ThingKind::MagicSpell {
+            disappears_after_use: false,
+            power: 1,
+            action: SpellAction {
+                kind: SpellActionKind::Invalid(c),
+                parameter: 0,
+            },
+        };
+        assert_eq!(thing_props(&spell(15), PropFlags::default()).unwrap()[2], 15);
+        // 17 once wrote 0x01, which reads back as Kill All But Owner Of;
+        // codes 0..=14 are real actions, never Invalid.
+        for c in [0, 1, 14, 16, 17, 255] {
+            assert!(thing_props(&spell(c), PropFlags::default()).is_err(), "{c}");
+        }
     }
 }

@@ -53,6 +53,8 @@ pub enum Severity {
 #[serde(rename_all = "snake_case")]
 pub enum DiagnosticKind {
     UnknownThingType,
+    /// Not reported now: the decoder reads four-bit codes, and 15 is a
+    /// known trick. Kept so older JSON still reads.
     UnknownSpellAction,
     BadReference,
     BadText,

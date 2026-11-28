@@ -36,18 +36,22 @@ pub fn decode_ascii(bytes: &[u8]) -> String {
 }
 
 /// Encodes text the way the editor stores it: letters and `@[\]^_` as 0..=31,
-/// everything else as ASCII. Returns `None` for characters outside 0..=127.
-/// The result is padded with spaces (or truncated) to `len` bytes.
+/// everything else as ASCII. Returns `None` for characters outside 32..=127
+/// (a control character's byte would read back as `@`..`_`) and for text
+/// longer than `len` bytes; shorter text is padded with spaces to `len`.
 pub fn encode_ascii(text: &str, len: usize) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(len);
     for c in text.chars() {
         let code = u32::from(c);
         let b = match code {
             64..=95 => (code - 64) as u8,
-            0..=127 => code as u8,
+            32..=127 => code as u8,
             _ => return None,
         };
         out.push(b);
+    }
+    if out.len() > len {
+        return None;
     }
     out.resize(len, b' ');
     Some(out)
@@ -111,6 +115,16 @@ mod tests {
         assert_eq!(enc.len(), 32);
         assert_eq!(enc[0], 20); // 'T' stored as a screen code
         assert_eq!(decode_ascii(&enc).trim_end(), text);
+    }
+
+    #[test]
+    fn ascii_refuses_control_characters_and_long_text() {
+        // A tab or newline stored as is would read back as I or J.
+        assert!(encode_ascii("A\tB", 32).is_none());
+        assert!(encode_ascii("A\nB", 32).is_none());
+        assert!(encode_ascii("\u{0}", 32).is_none());
+        assert_eq!(encode_ascii("ABCD", 4).unwrap().len(), 4);
+        assert!(encode_ascii("ABCDE", 4).is_none());
     }
 
     #[test]

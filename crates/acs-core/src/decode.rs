@@ -212,17 +212,13 @@ impl Decoder<'_> {
     // -----------------------------------------------------------------------
     // Things
 
-    fn action(&mut self, code: u8, parameter: u8, location: &str) -> SpellAction {
-        let kind = SpellActionKind::from_code(code);
-        // Code 15 is a designer's known trick, an uncastable spell kept as
-        // a skill or key (format notes: Rivers of Light's SWIMMING SKILL),
-        // so only other codes are worth a warning.
-        if let SpellActionKind::Invalid(c @ 16..) = kind {
-            self.diags
-                .warn(K::UnknownSpellAction, location, format!("spell action code {c}"));
-        }
+    /// Every caller passes a four-bit code, so the only Invalid is 15, a
+    /// designer's known trick: an uncastable spell kept as a skill or key
+    /// (format notes: Rivers of Light's SWIMMING SKILL). Not worth a warning.
+    fn action(code: u8, parameter: u8) -> SpellAction {
+        debug_assert!(code <= 15);
         SpellAction {
-            kind,
+            kind: SpellActionKind::from_code(code),
             parameter: parameter.into(),
         }
     }
@@ -258,7 +254,7 @@ impl Decoder<'_> {
                     );
                 }
                 Access::InvokeSpell {
-                    action: self.action(p[2] & 0x0F, p[3], location),
+                    action: Self::action(p[2] & 0x0F, p[3]),
                 }
             }
             2 => Access::OwnersOf { thing: p[3].into() },
@@ -328,7 +324,7 @@ impl Decoder<'_> {
                     picture: field(e[1], 0, 5).into(),
                     disappears_after_use: disappears,
                     carry: Self::carry(&p),
-                    action: self.action(field(e[0], 0, 3), e[2], &loc),
+                    action: Self::action(field(e[0], 0, 3), e[2]),
                     on_use: bit(e[0], 7),
                     on_drop: bit(e[1], 6),
                     on_pickup: bit(e[1], 7),
@@ -364,7 +360,7 @@ impl Decoder<'_> {
                 ThingKind::MagicSpell {
                     disappears_after_use: disappears,
                     power: p[1],
-                    action: self.action(field(p[2], 0, 3), p[3], &loc),
+                    action: Self::action(field(p[2], 0, 3), p[3]),
                 }
             }
             7 => {
@@ -398,7 +394,7 @@ impl Decoder<'_> {
                         2 => CustomTrigger::OpenToOwnersOf,
                         _ => CustomTrigger::OpenToNonOwnersOf,
                     },
-                    action: self.action(field(p[2], 0, 3), p[3] & 0x7F, &loc),
+                    action: Self::action(field(p[2], 0, 3), p[3] & 0x7F),
                     destroy_needed_thing: bit(p[2], 7),
                 }
             }
@@ -407,14 +403,14 @@ impl Decoder<'_> {
                 ThingKind::Obstacle {
                     picture: (p[1] & 0x3F).into(),
                     bump_invokes_spell: bit(p[1], 6),
-                    action: self.action(field(p[2], 0, 3), p[3], &loc),
+                    action: Self::action(field(p[2], 0, 3), p[3]),
                 }
             }
             11 => {
                 m1 = true;
                 ThingKind::CustomObstacle {
                     picture: (p[1] & 0x3F).into(),
-                    action: self.action(field(p[2], 0, 3), p[3], &loc),
+                    action: Self::action(field(p[2], 0, 3), p[3]),
                 }
             }
             12 => ThingKind::Store {
@@ -487,15 +483,21 @@ impl Decoder<'_> {
             None => None,
         };
         let in_use = r[0x00] != 0 && r[0x16] != 0 && class != Some(8);
+        // Byte 0x16 is the picture plus 2 (0 marks an unused slot). Byte 1,
+        // or one past the picture table, names no picture: warned and kept
+        // as none, so no consumer indexes past the table.
         let picture = if in_use {
-            if r[0x16] < 2 || (r[0x16] - 2) as usize >= self.l.picture_count {
+            let p = r[0x16]
+                .checked_sub(2)
+                .filter(|&p| (p as usize) < self.l.picture_count);
+            if p.is_none() {
                 self.diags.warn(
                     K::BadReference,
                     loc,
                     format!("picture byte {} is out of range", r[0x16]),
                 );
             }
-            Some(r[0x16].wrapping_sub(2))
+            p
         } else {
             None
         };
@@ -643,8 +645,22 @@ impl Decoder<'_> {
                 .block(w + wm::DOOR_DESTINATIONS + k * 2, 2, "door destination")?;
             let region = field(dd[0], 4, 7);
             let destination = if region == 0 {
+                // Point 32 + k is where this door lets out. An unused one
+                // (x 0xFF) or one off the map decodes as stored, off the
+                // map: the engine sends a player through it to the start
+                // as through a door to nowhere (movement 6.4-6.5) and the
+                // viewer draws nothing there.
                 let (dx, dy) = point(wm::DOOR_COUNT + k);
-                Destination::WorldMap { x: dx, y: dy & 0x7F }
+                let (dx, dy) = (dx, dy & 0x7F);
+                if dx == 0xFF || dx as usize >= wm::SIZE || dy as usize >= wm::SIZE {
+                    let what = if dx == 0xFF { "unused" } else { "off-map" };
+                    self.diags.warn(
+                        K::BadReference,
+                        format!("world map door {k}"),
+                        format!("door leads to {what} world map point {}", wm::DOOR_COUNT + k),
+                    );
+                }
+                Destination::WorldMap { x: dx, y: dy }
             } else {
                 Destination::Room {
                     region,
@@ -1004,6 +1020,9 @@ impl Decoder<'_> {
                     loc,
                     format!("item {} on square 15,14 follows no gold pile", n - 1),
                 );
+                // An amount record, not a thing: its "thing" is a size's
+                // low byte, so it is dropped rather than placed.
+                continue;
             }
             // Portal destinations are filled in by `resolve_portals`.
             items.push(item);

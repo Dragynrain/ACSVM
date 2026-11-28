@@ -309,7 +309,10 @@ before anyone knows what the original does. Extended rooms larger than
 - **World map points** (world map + 0x20, 64 x/y pairs, 0xFF = unused): points
   0-31 are door locations on the map; points 32-63 are the extra exit points.
   For map door *k*, `+0xAA + 2k` holds the same 2-byte destination format; if
-  its region is 0, the destination is point 32 + *k*.
+  its region is 0, the destination is point 32 + *k*. No corpus door leads
+  to an unused or off-map point; the decoder warns about one and keeps the
+  point as stored (x 255 when unused), off the map, so the engine sends a
+  player through it to the start as through a door to nowhere.
 - Bit 7 of a door's stored y coordinate is set on 7 of 28 doors; meaning
   unknown (kept as `unknown_y_bit7`). AcsLib masks it off.
 
@@ -396,7 +399,8 @@ data and `tests/corpus.rs` re-checks the counted rules on the corpus.
   no such record follows anything else, and sizes run 1 to 7,500. The
   C64 reads it (capture.md 10.14.8). The decoder folds it into the pile
   (`RoomItem::gold`, model version 3) and warns about a pile without one
-  or a stray 15,14 record. The pile's own placement parameter (0, 1 or 35
+  or a stray 15,14 record; the stray record is dropped, not kept as a
+  thing (its thing byte would be a size's low byte). The pile's own placement parameter (0, 1 or 35
   in the corpus) is still unknown. Until November 2026 this was read as
   "the parameter is most likely the pile's size" and the size records as
   things of their own on square 15,14.
@@ -439,7 +443,9 @@ data and `tests/corpus.rs` re-checks the counted rules on the corpus.
 - **Mimic is bit 7 of byte 0x09** (13 creatures), as in AcsLib. The draft's
   0x0A bit 7 is never set.
 - Picture byte 0x16 = picture + 2 (0 = unused slot). Values run 3-111, so 111
-  maps to picture 109, the last one; no other offset fits that bound.
+  maps to picture 109, the last one; no other offset fits that bound. A
+  live creature with byte 1, or one past the picture table, gets a warning
+  and no picture.
 - Readied weapon (0x14) and armor (0x15) are thing numbers. Every non-zero one
   in the corpus points at a weapon or armor of the right kind. All possessions
   point at carriable things.

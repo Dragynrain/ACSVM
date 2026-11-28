@@ -37,7 +37,7 @@ fn fixture(platform: Platform) -> Fixture {
                     (4, 1, 3, 1), // door in the east wall
                     (1, 1, 4, 0), // spell, then chest: the chest shows
                     (1, 1, 2, 0),
-                    (15, 14, 2, 0), // stash square, off the room
+                    (9, 9, 2, 0), // off the room
                 ],
                 ..Default::default()
             },
@@ -90,7 +90,7 @@ fn room_squares_on_both_platforms() {
         assert_eq!(scene::shown(&adv, region, hall, sq), (Shown::Wall, Some(9)));
         let sq = s.square(3, 2).unwrap();
         assert_eq!(scene::shown(&adv, region, hall, sq), (Shown::Floor, Some(1)));
-        // The stash square is outside every room.
+        // A square past the room's edge is outside it.
         assert_eq!(s.off_room, vec![5]);
         assert!(s.squares.iter().all(|q| q.residents.is_empty()));
 
