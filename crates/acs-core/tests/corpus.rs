@@ -28,13 +28,15 @@ fn find(dir: &Path, out: &mut Vec<PathBuf>) {
             find(&p, out);
         } else if Platform::from_path(&p).is_some() {
             let name = p.file_name().unwrap().to_string_lossy().to_ascii_lowercase();
-            // EA's program disks, the C64's and the Amiga release disks
-            // (CLAUDE.md): never decoded here. Nor anything in rpgcodex's
-            // "00 Main Master Disks" folders: EA's program disk, Rivers of
-            // Light and builder sets under other names, and a blank Amiga
-            // disk (Empty.adf).
-            let master = p.to_string_lossy().to_ascii_lowercase().contains("main master");
-            if !name.starts_with("advcnst") && !name.starts_with("adventureconstructionset") && !master {
+            // EA's program disks, the C64's and the Amiga release disks,
+            // and every file of EA's Amiga release folder (its `adventure`
+            // and `acs.master` among them; CLAUDE.md): never decoded here.
+            // Nor anything in rpgcodex's "00 Main Master Disks" folders:
+            // EA's program disk, Rivers of Light and builder sets under
+            // other names, and a blank Amiga disk (Empty.adf).
+            let path = p.to_string_lossy().to_ascii_lowercase();
+            let ea = path.contains("main master") || path.contains("adventureconstructionset");
+            if !name.starts_with("advcnst") && !ea {
                 out.push(p);
             }
         }
@@ -241,26 +243,6 @@ fn c64_corpus_decodes_cleanly() {
 }
 
 #[test]
-fn c64_program_disks_are_rejected() {
-    let Some(dir) = corpus() else { return };
-    let mut stack = vec![dir.join("c64")];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-            } else if p.file_name().unwrap().to_string_lossy().to_ascii_lowercase() == "advcnst1.d64" {
-                let img = Image::open(&p, None).unwrap();
-                assert!(
-                    decode(&img).is_err(),
-                    "the ACS program disk must not decode as an adventure"
-                );
-            }
-        }
-    }
-}
-
-#[test]
 fn pc_corpus_decodes_cleanly() {
     let Some(files) = adventures("pc") else {
         eprintln!("skipped: ACSVM_CORPUS not set");
@@ -291,25 +273,9 @@ fn pc_corpus_decodes_cleanly() {
     eprintln!("{} PC adventures decoded", files.len());
 }
 
-/// Files named `name` (lower case) anywhere under `dir`.
-fn named(dir: &Path, name: &str, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            named(&p, name, out);
-        } else if p.file_name().unwrap().to_string_lossy().to_ascii_lowercase() == name {
-            out.push(p);
-        }
-    }
-}
-
-/// The Amiga release (format-notes.md, Apple II and Amiga): `adventure`
-/// decodes cleanly, and `acs.master`, which begins with *Rivers of Light*
-/// in the same layout, decodes to the PC file's adventure apart from the
-/// platform, palette and pictures.
+/// Amiga adventure disks of others (`amiga/adventures/`; format-notes.md,
+/// Apple II and Amiga) decode cleanly. EA's own release folder is skipped
+/// (`find`).
 #[test]
 fn amiga_corpus_decodes_cleanly() {
     let Some(files) = adventures("amiga") else {
@@ -344,24 +310,6 @@ fn amiga_corpus_decodes_cleanly() {
             d.adventure.name,
             d.diagnostics.len()
         );
-    }
-    let root = corpus().unwrap();
-    let mut masters = Vec::new();
-    named(&root.join("amiga"), "acs.master", &mut masters);
-    let mut pcs = Vec::new();
-    named(&root.join("pc"), "acs.fpy", &mut pcs);
-    for m in &masters {
-        let d = decode(&Image::open(m, Some(Platform::Amiga)).unwrap()).unwrap();
-        assert_eq!(d.errors().count(), 0, "acs.master: {:#?}", d.diagnostics);
-        check(&d.adventure, "acs.master");
-        let Some(pc) = pcs.first() else { continue };
-        let mut p = decode(&Image::open(pc, None).unwrap()).unwrap().adventure;
-        let mut a = d.adventure.clone();
-        (p.platform, p.palette, p.pictures) = (a.platform, a.palette.clone(), a.pictures.clone());
-        // The PC version has 96 pictures; nothing else may differ.
-        a.limits = p.limits;
-        assert!(a == p, "acs.master's adventure differs from the PC file's");
-        eprintln!("ok: acs.master: {} matches the PC file", a.name);
     }
 }
 

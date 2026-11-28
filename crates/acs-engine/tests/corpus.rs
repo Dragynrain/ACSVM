@@ -22,12 +22,14 @@ fn find(dir: &Path, out: &mut Vec<PathBuf>) {
             find(&p, out);
         } else if Platform::from_path(&p).is_some() {
             let name = p.file_name().unwrap().to_string_lossy().to_ascii_lowercase();
-            // EA's program disks, the C64's and the Amiga release disks
-            // (CLAUDE.md): never decoded here. Nor anything in rpgcodex's
-            // "00 Main Master Disks" folders: EA's disks under other names
-            // and a blank Amiga disk (Empty.adf).
-            let master = p.to_string_lossy().to_ascii_lowercase().contains("main master");
-            if !name.starts_with("advcnst") && !name.starts_with("adventureconstructionset") && !master {
+            // EA's program disks, the C64's and the Amiga release disks,
+            // and every file of EA's Amiga release folder (its `adventure`
+            // among them; CLAUDE.md): never decoded here. Nor anything in
+            // rpgcodex's "00 Main Master Disks" folders: EA's disks under
+            // other names and a blank Amiga disk (Empty.adf).
+            let path = p.to_string_lossy().to_ascii_lowercase();
+            let ea = path.contains("main master") || path.contains("adventureconstructionset");
+            if !name.starts_with("advcnst") && !ea {
                 out.push(p);
             }
         }

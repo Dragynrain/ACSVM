@@ -542,6 +542,43 @@ fn rejects_program_disks() {
     }
 }
 
+/// An image shaped like a program disk rather than an adventure (in place
+/// of a corpus test that decoded EA's C64 program disk): a region count
+/// just past the 15 an adventure can have is refused, and so is a region
+/// count in range over region blocks that hold code, not region headers.
+#[test]
+fn rejects_an_image_shaped_like_a_program_disk() {
+    use acs_core::layout::region as rg;
+    for p in PLATFORMS {
+        let mut f = sample(p);
+        let good = f.build();
+        assert!(decode(&good).is_ok(), "{p}: the sample decodes");
+        let count = f.l.adventure + adv::REGION_COUNT;
+
+        for n in [rg::MAX_REGIONS + 1, 0xFF] {
+            let mut img = good.clone();
+            img.data[count] = n as u8;
+            let e = decode(&img).expect_err("refused");
+            assert!(matches!(e, Error::NotAnAdventure(_)), "{p}, {n} regions: {e}");
+        }
+
+        // Every region block filled with a repeating 6502-like pattern
+        // (JMP $4C4C, LDA #$A9): the heap pointers come out of order.
+        let mut img = good.clone();
+        img.data[count] = 1;
+        let start = f.l.regions;
+        let end = (start + rg::MAX_REGIONS * rg::STRIDE).min(img.data.len());
+        for (i, b) in img.data[start..end].iter_mut().enumerate() {
+            *b = [0x4C, 0x4C, 0xA9][i % 3];
+        }
+        let e = decode(&img).expect_err("refused");
+        assert!(
+            matches!(e, Error::NotAnAdventure(_)),
+            "{p}, code for regions: {e}"
+        );
+    }
+}
+
 #[test]
 fn reports_unknown_thing_type() {
     for p in PLATFORMS {

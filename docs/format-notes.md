@@ -150,8 +150,8 @@ user's own copy of EA's Amiga release (1985, a WHDLoad install; private, see
   Its creature, thing, header, world map, region, short message and long
   message blocks are **byte for byte identical** to the same blocks of the PC
   `ACS.FPY`, long messages 250-255 included, and it decodes to the same
-  adventure apart from the platform, palette and pictures (the corpus test
-  `amiga_corpus_decodes_cleanly` checks this).
+  adventure apart from the platform, palette and pictures (checked once;
+  the corpus tests no longer read EA's release folder, CLAUDE.md).
 
 One region of *Galactic Agent* (the third) has a header whose item-list end
 is 3 bytes past where its 16 lists end: room for one item record the editor
