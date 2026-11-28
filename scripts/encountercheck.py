@@ -25,7 +25,11 @@ Bytes under the ROMs sometimes read other values for one 20k sample; a
 change undone in the next sample is dropped.
 
     python scripts/encountercheck.py RUNS.jsonl --records 5:60[,5:60..]
-        [--patch 13,10,16,12] [--empty 7] [-v]
+        [--patch 13,10,16,12] [--terrain T] [--empty 7] [-v]
+
+`--terrain` is the patch's terrain (default: the records' terrain, when
+the records name only one besides 0). A run with no step on the open map
+checked is incomplete, not a pass.
 """
 import argparse
 import json
@@ -91,7 +95,7 @@ def first_values(v):
     return start
 
 
-def check(v, records, patch, empty, verbose):
+def check(v, records, patch, empty, verbose, patch_terrain):
     raws, bad = rolls(v)
     tl = timeline(v)
     st = first_values(v)
@@ -101,9 +105,8 @@ def check(v, records, patch, empty, verbose):
     x0, y0, x1, y1 = patch
 
     def terrain(x, y):
-        return records_terrain if (x0 <= x <= x1 and y0 <= y <= y1) else 0
+        return patch_terrain if (x0 <= x <= x1 and y0 <= y <= y1) else 0
 
-    records_terrain = records[0][0] if records else 0
     # Records: ours, then `empty` unused ones on terrain 0 at 0%.
     recs = list(records) + [(0, 0)] * empty
     steps = sorted({t for a in (0xF5AC, 0xF5AD) for t, _ in tl.get(a, [])})
@@ -197,16 +200,27 @@ def main():
     ap.add_argument("runs")
     ap.add_argument("--records", required=True, help="T:C,.. terrain and chance percent, record order")
     ap.add_argument("--patch", default="13,10,16,12", help="the records' terrain on these map cells, else 0")
+    ap.add_argument("--terrain", type=int, default=None, help="the patch's terrain (default: the records')")
     ap.add_argument("--empty", type=int, default=7, help="unused records after ours (terrain 0, 0%%)")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     records = [tuple(int(p) for p in r.split(":")) for r in a.records.split(",")]
     patch = tuple(int(p) for p in a.patch.split(","))
-    n = ok = steps = hits = 0
+    if a.terrain is None:
+        named = {t for t, _ in records if t != 0}
+        if len(named) > 1:
+            ap.error(f"the records name terrains {sorted(named)}: say the patch's with --terrain")
+        a.terrain = named.pop() if named else 0
+    n = ok = steps = hits = incomplete = 0
     kinds = {}
-    for line in open(a.runs):
+    for line in open(a.runs, encoding="utf-8"):
         v = json.loads(line)
-        errors, out, entered = check(v, records, patch, a.empty, a.v)
+        errors, out, entered = check(v, records, patch, a.empty, a.v, a.terrain)
+        if not out and not errors:
+            # No map step was checked: nothing agrees or disagrees.
+            incomplete += 1
+            print(v["run"], "incomplete: no step on the open map")
+            continue
         n += 1
         ok += not errors
         steps += len(out)
@@ -214,7 +228,8 @@ def main():
             hits += 1
             k = tuple(entered[2])
             kinds[k] = kinds.get(k, 0) + 1
-    print(f"{ok} of {n} runs as the spec says; {steps} map steps, {hits} encounters; hits by records {kinds}")
+    print(f"{ok} of {n} runs as the spec says, {incomplete} incomplete; {steps} map steps, {hits} encounters; "
+          f"hits by records {kinds}")
 
 
 if __name__ == "__main__":

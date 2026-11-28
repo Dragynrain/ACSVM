@@ -92,7 +92,7 @@ def main():
     ap.add_argument("--preview"); ap.add_argument("images", nargs="*")
     a = ap.parse_args()
     out, names, cols = tables(a.palette)
-    Path(a.moods).write_text(json.dumps(out, indent=1) + "\n")
+    Path(a.moods).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print("wrote", a.moods, list(MOODS))
     if a.preview and a.images:
         ims = [Image.open(f).convert("RGBA") for f in a.images]

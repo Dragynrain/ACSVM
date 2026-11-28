@@ -15,7 +15,8 @@ the attack's first draw (the blows-left byte `$B799`'s first write).
 After each damaging blow the roll of 0..9 is drawn or not by `--roll`:
 - `smart`: combat 7 as 10.35 found it for arrows: drawn when the target
   (by its class before any change) is aggressive and not a friend, at
-  Wisdom 6..14; for a player (`--target u`) always (`--player-roll`).
+  Wisdom 6..14; for a player (`--target u`) at Wisdom 6..14 too
+  (`--player-roll`; combat 7's engine choice outside those bounds).
 - `aggressive`: as `smart` but at any Wisdom.
 - `neutral`: only for an aggressive neutral of Wisdom 6..14 still alive
   (the engine's earlier choice for blows).
@@ -28,7 +29,12 @@ T's next turn's bar fills (`$719A` rising), as `combatcheck.py --case
 kill-e5` checks for arrows.
 
     python scripts/blowcheck.py RUNS.jsonl --cls C --wis W [--roll smart|neutral] [--kill-roll yes|no]
-        [--target slot0|u] [--player-roll yes|no] [--dex 31] [--speed 6] [-v]
+        [--target slot0|u] [--player-roll yes|no] [--dex 31] [--speed 6]
+        [--build-round zero|down] [-v]
+
+A run with no attack, no draws, or one that runs out of draws before the
+attack and the round's end are seen through counts as incomplete, not
+right.
 """
 import argparse
 import json
@@ -71,7 +77,9 @@ def check(v, a):
     if first_write is None:
         return None, "no attack", {}
     d = Draws([x["raw"] for x in v["draws"]])
-    d.i = next(j for j, t in enumerate(times) if t >= first_write - SAMPLE)
+    d.i = next((j for j, t in enumerate(times) if t >= first_write - SAMPLE), None)
+    if d.i is None:
+        return None, "no draw at or after the attack", {}
     t_at = T_START if a.target == "slot0" else (5, 4)
     t = fighter("T", t_at, blade(), None, 0, start["F5A2"], 40)
     t["dex"] = a.dex
@@ -100,6 +108,7 @@ def check(v, a):
     blows = max(1, 4 * moves // a.speed + a.dex // 8 - 1)
     trace = [f"{moves} moves, {blows} blows"]
     end = used = None
+    short = False
     k0 = d.i
     try:
         while blows > 0 and tg["life"] > 0:
@@ -108,7 +117,7 @@ def check(v, a):
                 blows -= 2
                 killed = tg["life"] <= 0
                 if a.target == "u":
-                    take = a.player_roll == "yes"
+                    take = a.player_roll == "yes" and 6 <= a.wis <= 14
                 elif a.roll == "smart":
                     take = (cls & 3) != 3 and bool(cls & 4) and 6 <= a.wis <= 14
                 elif a.roll == "aggressive":
@@ -135,6 +144,7 @@ def check(v, a):
             end = d.i
     except (IndexError, Out):
         trace.append("out of draws")
+        short = True
     push()
     bad = [f"{k} predicted {p} seen {seen[k]}" for k, p in vals.items() if seen[k][: len(p)] != p]
     if end is None and used is not None and a.count == "yes":
@@ -161,6 +171,8 @@ def check(v, a):
                 end < len(times) and times[end] < fill - SAMPLE):
             bad.append(f"after the kill: the round's end ends at draw {end}, the bar fills at {fill}, "
                        f"draws at {times[max(0, end - 3):end + 2]}")
+    if short and not bad:
+        return None, " ".join(trace), sim.counts
     return bad, " ".join(trace) + f", class {a.cls} to {cls}", sim.counts
 
 
@@ -182,17 +194,20 @@ def main():
     ap.add_argument("--skip", default="E1A3", help="a byte that never changes, to drop banked reads")
     ap.add_argument("--share", default="life", choices=["life", "con"],
                     help="the share from the Life Force as it stands, or capped at the Constitution")
+    ap.add_argument("--build-round", default="zero", choices=["down", "zero"],
+                    help="combat 4.1.2: a negative Build x P / 30 rounded down or toward zero (the spec's)")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     combatcheck.SHARE = a.share
-    right = wrong = 0
+    combatcheck.BUILD_ROUND["trunc"] = a.build_round == "zero"
+    right = wrong = incomplete = 0
     totals = {}
     for text in open(a.runs, encoding="utf-8"):
         v = json.loads(text)
         bad, note, counts = check(v, a)
         if bad is None:
-            print(f"run {v['run']}: {note}")
-            wrong += 1
+            print(f"run {v['run']}: incomplete: {note}")
+            incomplete += 1
             continue
         ok = not bad
         right += ok
@@ -203,7 +218,7 @@ def main():
             print(f"run {v['run']}: {'ok ' if ok else 'BAD'} {note}")
             for b in bad:
                 print("   ", b)
-    print(f"{right} right, {wrong} wrong; " + ", ".join(f"{k} {c}" for k, c in totals.items() if c))
+    print(f"{right} right, {wrong} wrong, {incomplete} incomplete; " + ", ".join(f"{k} {c}" for k, c in totals.items() if c))
 
 
 if __name__ == "__main__":

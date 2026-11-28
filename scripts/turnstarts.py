@@ -160,6 +160,10 @@ def main():
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     ranges = [int(x) for x in a.range.split(",") if x]
+    if ranges and a.con <= 0:
+        # Without it every idle move counts, those at full Life Force too,
+        # where no heal can show and a roll of 0 reads as a miss.
+        ap.error("--range needs --con (the Constitution): only moves below it are tested")
     # Tallies per turn: T's k-th turn of the run (0 the one it starts in)
     # and its starting moves.
     totals = {}
@@ -180,7 +184,7 @@ def main():
                           f"lf {m['lf']} +{m['healed']}")
             if ranges and tr["who"] == 1:
                 for m in idle:
-                    if not m["draws"] or (a.con and m["lf"] - len(m["heals"]) >= a.con):
+                    if not m["draws"] or m["lf"] - len(m["heals"]) >= a.con:
                         continue
                     for n in ranges:
                         t = totals.setdefault((k, tr["moves"]), {}).setdefault(n, [0, 0])

@@ -31,6 +31,11 @@ from collections import Counter
 from PIL import Image
 
 X0, Y0, PITCH, ROWS, COLS = 10, 334, 16, 4, 39
+# A character's 8 pixel rows (each 2 screen pixels tall). Tables learned
+# before row 7 was sampled hold 7-row shapes (56 bits); load() reads such
+# a table with 7 rows, so it still matches, and new shapes are learned at
+# the width the table already has.
+GLYPH_ROWS = 8
 
 
 def ink(im):
@@ -45,7 +50,7 @@ def cells(im, row, colour):
         x, y = X0 + c * PITCH, Y0 + row * PITCH
         bits = "".join(
             "1" if im.getpixel((x + dx, y + dy)) == colour else "0"
-            for dy in range(0, 14, 2)
+            for dy in range(0, 2 * GLYPH_ROWS, 2)
             for dx in range(0, 16, 2)
         )
         if "1" in bits:
@@ -54,7 +59,14 @@ def cells(im, row, colour):
 
 
 def load(path):
-    return json.load(open(path)) if os.path.exists(path) else {}
+    global GLYPH_ROWS
+    table = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    widths = {len(k) for k in table}
+    if len(widths) > 1:
+        raise SystemExit(f"{path}: shapes of {sorted(widths)} bits mixed")
+    if widths:
+        GLYPH_ROWS = widths.pop() // 8
+    return table
 
 
 def learn(table, shot, lines):
@@ -119,11 +131,11 @@ def main():
     table = {} if action == "check" else load(path)
     if action == "learn":
         learn(table, sys.argv[3], sys.argv[4].split("|"))
-        json.dump(table, open(path, "w"), indent=0, sort_keys=True)
+        json.dump(table, open(path, "w", encoding="utf-8"), indent=0, sort_keys=True)
         print(f"{len(table)} shapes: {''.join(sorted(set(''.join(table.values()))))}")
     elif action == "check":
         values = [int(v) for v in sys.argv[3].split(",")]
-        rows = [json.loads(line) for line in open(path)]
+        rows = [json.loads(line) for line in open(path, encoding="utf-8")]
         bad = [r for r in rows if r["offer"] != offer(values[r["k"] - 1], r["wisdom"])]
         for r in bad:
             print("wrong:", r, "predicted", offer(values[r["k"] - 1], r["wisdom"]))

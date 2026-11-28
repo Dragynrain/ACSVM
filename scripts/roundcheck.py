@@ -25,7 +25,13 @@ individual or the counter does again.
 
 Runs watched without `--ram` read a byte under the KERNAL ROM as the ROM's
 byte whenever the program has the ROM banked in: `--rom F65B=3` drops
-those readings (the round counter's ROM byte is 3).
+those readings (the round counter's ROM byte is 3). A reading of the
+ROM's value is kept only when it is the counter going up by one (from 2
+to 3) and the byte doesn't then go back to what it was: the counter
+really reaching 3. The ROM's readings can last several samples and come
+back again and again while the ROM is banked in, so a reading is not
+judged by its length. The counter is a byte: round 255 is followed by
+round 0.
 
 Usage: python scripts/roundcheck.py RUNS.jsonl [--rom ADDR=V,..] [-v]
 """
@@ -38,15 +44,26 @@ REGION, ROUND, WHO = "397C", "F65B", "71FA"
 ROM = {}
 
 
+def next_round(r):
+    return (r + 1) & 0xFF
+
+
 def timeline(run):
     """Values of each watched byte as (t, value) steps, from the changes."""
     start = dict(zip(run["watch"], run["start"]))
     steps = {a: [(0, v)] for a, v in start.items()}
-    for c in run["changes"]:
-        if ROM.get(c["addr"]) == c["to"]:
-            continue
-        if steps[c["addr"]][-1][1] != c["to"]:
-            steps[c["addr"]].append((c["t"], c["to"]))
+    by = {}
+    for c in sorted(run["changes"], key=lambda c: c["t"]):
+        by.setdefault(c["addr"], []).append(c)
+    for addr, cs in by.items():
+        for k, c in enumerate(cs):
+            if ROM.get(addr) == c["to"]:
+                prev = steps[addr][-1][1]
+                nxt = next((x["to"] for x in cs[k + 1:] if x["to"] != c["to"]), None)
+                if c["to"] != next_round(prev) or nxt == prev:
+                    continue  # the ROM's byte, not the counter's
+            if steps[addr][-1][1] != c["to"]:
+                steps[addr].append((c["t"], c["to"]))
     return steps
 
 
@@ -114,7 +131,7 @@ def main():
     args = [a for a in argv if not a.startswith("-")]
     verbose = "-v" in argv
     bad = 0
-    for line in open(args[0]):
+    for line in open(args[0], encoding="utf-8"):
         run = json.loads(line)
         ts, s = turns(run)
         rs = rounds(ts)
@@ -130,7 +147,7 @@ def main():
         # of one it lacks (and alive there: its own Life Force not 0).
         room = [r for r in rs if r["region"] not in (0, "0", 255)]
         for a, b, c in zip(room, room[1:], room[2:]):
-            if not (a["round"] + 1 == b["round"] == c["round"] - 1):
+            if not (next_round(a["round"]) == b["round"] and next_round(b["round"]) == c["round"]):
                 continue
             for p in range(1, 5):
                 if p in a["list"] and p in c["list"] and p not in b["list"]:
@@ -144,9 +161,9 @@ def main():
             r_then, r_now = at(s[ROUND], last), at(s[ROUND], t)
             how = "F1" if ans.get("f1") else "button"
             if ans.get("f1"):
-                order = "counter up first" if r_now == r_then + 1 else f"counter {r_then} -> {r_now}"
+                order = "counter up first" if r_now == next_round(r_then) else f"counter {r_then} -> {r_now}"
                 print(f'  death message at {t} (round {r_now}, region {at(s[REGION], t)}), answered {how}: {order}')
-                if r_now != r_then + 1:
+                if r_now != next_round(r_then):
                     bad += 1
             elif verbose:
                 print(f'  message at {t} answered {how}')

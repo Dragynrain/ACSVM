@@ -6,10 +6,11 @@ moves byte `$719A` once the turn byte `$71FA` has held still for
 `--settle` instructions), its Life Force (record +3, low 6 bits) and
 square at the start and at the turn's end, and the moves used.
 
-Individuals are WHO as in adjcheck.py: 1 the first player, 16 + s
-creature slot s. Watch `71FA,719A` and the individual's Life Force and
-square bytes (`$F5A2`, `$F5AC`, `$F5AD` for the player; `$E1A3` + 37 s
-+ 3, + 13, + 14 for slot s).
+Individuals are WHO as in adjcheck.py: 1 to 4 player slot k (record
+`$F59F` + 37 (k - 1)), 16 + s creature slot s (record `$E1A3` + 37 s).
+Watch `71FA,719A` and the individual's Life Force and square bytes
+(record + 3, + 13, + 14: `$F5A2`, `$F5AC`, `$F5AD` for the first
+player). Life Force is read as its low 6 bits throughout.
 
 `--bump WHO@X,Y` counts the bumps at a goal on an obstacle (creatures
 5.1): a turn of WHO in which its Life Force falls by `--hurt` (default 5)
@@ -25,11 +26,17 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from adjcheck import Timeline, addr_of  # noqa: E402
+from adjcheck import Timeline, addr_of, record  # noqa: E402
+
+LF_MASK = 0x3F  # Life Force: record + 3, low 6 bits
 
 
 def lf_of(who):
-    return "F5A2" if who == 1 else f"{0xE1A3 + 37 * (who - 16) + 3:04X}"
+    return f"{record(who) + 3:04X}"
+
+
+def lfv(v):
+    return None if v is None else v & LF_MASK
 
 
 def main():
@@ -65,7 +72,7 @@ def main():
             mv = tl.at("719A", t0 + a.settle)
             sq0 = (tl.at(xa, t0 + a.settle), tl.at(ya, t0 + a.settle))
             sq1 = (tl.at(xa, t1 - 1), tl.at(ya, t1 - 1))
-            l0, l1 = tl.at(lf, t0 + a.settle), tl.at(lf, t1 - 1)
+            l0, l1 = lfv(tl.at(lf, t0 + a.settle)), lfv(tl.at(lf, t1 - 1))
             note = ""
             if a.v or who in a.ind:
                 starts.setdefault(who, {}).setdefault(mv, 0)
@@ -73,8 +80,9 @@ def main():
             if who in bumps:
                 bx, by = bumps[who]
                 n = 0
-                prev = tl.at(lf, t0)
+                prev = lfv(tl.at(lf, t0))
                 for t, v in tl.series(lf, t0, t1):
+                    v = lfv(v)
                     here = (tl.at(xa, t), tl.at(ya, t))
                     before = (tl.at(xa, t - 20_000), tl.at(ya, t - 20_000))
                     if prev is not None and prev - v == a.hurt and here == before \
@@ -96,9 +104,10 @@ def main():
                     bump_total += n
                     note += f" BUMP x{n}"
             if who in a.attacks:
-                prev = tl.at("F5A2", t0)
+                prev = lfv(tl.at("F5A2", t0))
                 n = 0
                 for t, v in tl.series("F5A2", t0, t1):
+                    v = lfv(v)
                     if prev is not None and v < prev:
                         n += 1
                     prev = v

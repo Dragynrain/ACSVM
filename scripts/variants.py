@@ -28,8 +28,8 @@ def main():
     ap = argparse.ArgumentParser()
     for n in ("palette", "moods", "spec", "tiles", "out"): ap.add_argument(n)
     ap.add_argument("--sheet")
-    a = ap.parse_args(); ramps = load_ramps(a.palette); moods = json.load(open(a.moods))
-    spec = json.load(open(a.spec)); out = Path(a.out); out.mkdir(parents=True, exist_ok=True); rows = []
+    a = ap.parse_args(); ramps = load_ramps(a.palette); moods = json.load(open(a.moods, encoding="utf-8"))
+    spec = json.load(open(a.spec, encoding="utf-8")); out = Path(a.out); out.mkdir(parents=True, exist_ok=True); rows = []
     for name, sp in spec.items():
         if name.startswith("_"):
             continue

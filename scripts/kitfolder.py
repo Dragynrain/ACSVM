@@ -40,16 +40,23 @@ def main():
     ap.add_argument("pack_json")
     ap.add_argument("pack_png")
     ap.add_argument("out")
-    ap.add_argument("--skip", action="append", default=[])
+    ap.add_argument("--skip", action="append", default=[],
+                    help="leave out a group and its subgroups (--skip rooms drops rooms/doors too)")
     ap.add_argument("--name", default="pirates")
-    ap.add_argument("--licence", default="CC BY-SA 4.0")
+    ap.add_argument("--licence", help="the kit's licence (default: the pack's, else CC BY-SA 4.0)")
     ap.add_argument("--credit", action="append", default=[])
     a = ap.parse_args()
 
     pack = json.load(open(a.pack_json, encoding="utf-8"))
     tile = pack["tile"]
     src = Image.open(a.pack_png).convert("RGBA")
-    kept = [(n, t) for n, t in pack["tiles"].items() if t["group"] not in a.skip]
+    # One licence for kit.toml and every provenance record.
+    licence = a.licence or pack.get("licence") or "CC BY-SA 4.0"
+
+    def skipped(group):
+        return any(group == s or group.startswith(s.rstrip("/") + "/") for s in a.skip)
+
+    kept = [(n, t) for n, t in pack["tiles"].items() if not skipped(t["group"])]
     keys = {}
     for n, _ in kept:
         k = key_of(n)
@@ -70,7 +77,7 @@ def main():
         lines.append(f"{k} = {at}")
         rec = {x: t[x] for x in ("group", "source", "generation", "hand_edits") if x in t}
         rec["tile"] = n
-        rec["licence"] = pack.get("licence", a.licence)
+        rec["licence"] = licence
         provenance[k] = rec
 
     out = Path(a.out)
@@ -81,7 +88,7 @@ def main():
     toml = [
         "# Written by scripts/kitfolder.py from the packed kit; edit the pack, not this file.",
         f"name = {json.dumps(a.name)}",
-        f"license = {json.dumps(a.licence)}",
+        f"license = {json.dumps(licence)}",
         f"credits = [{credits}]",
         'atlas = "atlas.png"',
         f"tile = {tile}",

@@ -44,7 +44,10 @@ def main():
     ap.add_argument("--keep", type=int, default=6); ap.add_argument("--fig", type=int, default=60)
     ap.add_argument("--name"); ap.add_argument("--tile", type=int, default=64)
     ap.add_argument("--drop-last", action="store_true", help="the clip ends on its start image (a first-last-frame loop)")
-    a = ap.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    a = ap.parse_args()
+    if a.fig >= a.tile:
+        ap.error("--fig must be smaller than --tile")
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     name = a.name or Path(a.src).stem
     fr = load_frames(a.src)
     if len(fr) > 2 and (a.drop_last or np.abs(np.asarray(fr[0], float) - np.asarray(fr[-1], float)).mean() < 2):

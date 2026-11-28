@@ -13,7 +13,8 @@ bit each from `$E075`, thing 33 the top bit), which must be watched too.
 
 The watched bytes sometimes read other values for one sample and then
 return (capture.md 10.17); a value counts only once it has stayed for two
-samples. For each run: when the holder byte left the thing (to anything
+samples (a change followed at once by another to a third value is
+kept: only one undone by the next sample is dropped). For each run: when the holder byte left the thing (to anything
 else) and when the stock bit went on, each the first such lasting change.
 A run agrees when both happen in the same sample or the bit one sample
 later (the two are written moments apart), or neither happens.
@@ -39,9 +40,9 @@ def lasting(changes, addr, start, ran):
     out = []
     v = start
     for k, (t, to) in enumerate(ch):
-        nxt = ch[k + 1][0] if k + 1 < len(ch) else None
-        if nxt is not None and nxt - t <= SAMPLE:
-            continue  # gone again by the next sample
+        nxt = ch[k + 1] if k + 1 < len(ch) else None
+        if nxt is not None and nxt[0] - t <= SAMPLE and nxt[1] == v:
+            continue  # undone by the next sample: a glitch read
         if to != v:
             out.append((t, to))
             v = to
@@ -68,7 +69,7 @@ def main():
     skey, hkey = f"{saddr:04X}", a.holder.upper()
     agree = gone = 0
     total = 0
-    for line in open(a.runs):
+    for line in open(a.runs, encoding="utf-8"):
         j = json.loads(line)
         if "changes" not in j:
             continue

@@ -59,7 +59,7 @@ SAMPLE = 20000  # instructions between watch reads
 # The Life Force the damage share is taken from (combat 4.2): "life" as it
 # stands, or "con" capped at the Constitution (blowcheck.py --share, 10.39).
 SHARE = "life"
-BUILD_ROUND = {"trunc": False}  # combat 4.1.2: Build x P / 30 toward 0, not down
+BUILD_ROUND = {"trunc": True}  # combat 4.1.2: Build x P / 30 toward 0, not down
 
 
 def clamp(v):
@@ -734,8 +734,12 @@ def player_check(v, case):
     times = draw_times(v["draws"])
     banked = banked_times(v)
     start = dict(zip(v["watch"], v["start"]))
-    first_write = next(c["t"] for c in v["changes"] if c["addr"] == "B799" and c["t"] not in banked)
-    k = next(j for j, t in enumerate(times) if t >= first_write - SAMPLE)
+    first_write = next((c["t"] for c in v["changes"] if c["addr"] == "B799" and c["t"] not in banked), None)
+    if first_write is None:
+        return None, "no attack (the blows-left byte never written)", {}
+    k = next((j for j, t in enumerate(times) if t >= first_write - SAMPLE), None)
+    if k is None:
+        return None, "no draw at or after the attack", {}
     d = Draws([x["raw"] for x in v["draws"]])
     d.i = k
     t = fighter("T", T_START, blade(), None, 0, 40, 40)
@@ -776,8 +780,10 @@ def player_check(v, case):
             else:
                 blows -= 1
             trace.append(f"{out[0]}{dmg or ''}")
-    except IndexError:
-        trace.append("out of draws")
+    except (IndexError, Out):
+        # The run ended inside the attack: what was compared may pass, but
+        # the attack was not seen through (incomplete, not right).
+        return None, f"out of draws: T attacks: {trace}, class {cls}", sim.counts
     return vals, f"T attacks: {trace}, class {cls}", sim.counts
 
 
@@ -818,7 +824,7 @@ def arrow_class(cls, wis, r):
 
 
 def fire_check(v, case, reach, kill_roll=True, player_roll=False, cls=None, wis=13, arrow_rule="sect7",
-               arrow_roll="always"):
+               arrow_roll="smart"):
     """T's shots from the run's first draw; returns the predicted values of
     the target's Life Force and Power, its Dodge skill, T's Missile skill
     and the moves left, the draw index each shot starts at, and a note.
@@ -858,7 +864,10 @@ def fire_check(v, case, reach, kill_roll=True, player_roll=False, cls=None, wis=
             # only while the target is aggressive (before any change), or
             # only when combat 7's first two rules (friend to neutral,
             # peaceful to aggressive) don't apply.
-            if c is None or arrow_roll == "always":
+            if name != "EE":
+                # A player (combat 7): the roll only at Wisdom 6..14.
+                take = 6 <= wis <= 14 or arrow_roll == "always"
+            elif c is None or arrow_roll == "always":
                 take = True
             elif arrow_roll == "aggressive":
                 take = bool(c & 4)
@@ -880,12 +889,14 @@ def fire_check(v, case, reach, kill_roll=True, player_roll=False, cls=None, wis=
         # Every change, in order, as the watch sees them.
         now = [(lf, ee["life"]), (pw, ee["power"]), (dg, ee["dodge"]), ("F5A9", t["missile"])]
         if cls is not None:
-            now.append(("E1A7", (start["E1A7"] & 0x80) | state["cls"] << 4))
+            # Bit 7 brave and bits 0..3 the Speed kept (capture.md 7's table).
+            now.append(("E1A7", (start["E1A7"] & 0x8F) | state["cls"] << 4))
         for k, val in now:
             if vals[k][-1] != val:
                 vals[k].append(val)
     sim.record = push
     sim.round_end = None
+    sim.incomplete = False
     try:
         try:
             sim.fire(t, moves, aim)
@@ -898,15 +909,24 @@ def fire_check(v, case, reach, kill_roll=True, player_roll=False, cls=None, wis=
                 d.take(100)
                 sim.round_end = d.i
             except IndexError:
-                sim.notes.append("out of draws")
+                # The firing ended with the death; only kill-e5 checks
+                # the round's end after it.
+                sim.notes.append("out of draws for the round's end")
+                sim.incomplete = case == "kill-e5"
         else:
             sim.notes.append("out of draws")
+            sim.incomplete = True
     push()
-    vals["719A"].append(0)
+    # The firing spends the moves: the byte ends at 0 (when it was not 0
+    # already, and only when the firing was seen to its end).
+    if (sim.dead or not sim.incomplete) and vals["719A"][-1] != 0:
+        vals["719A"].append(0)
     if cls is not None:
         sim.notes.append(f"rolls {state['rolls']} class {cls} to {state['cls']}")
         sim.counts[f"class {cls} to {state['cls']}"] = 1
-    return vals, sim.shot_starts, "; ".join(sim.notes), sim.counts, sim.round_end
+    if not d.raws or not sim.shot_starts:
+        sim.incomplete = True
+    return vals, sim.shot_starts, "; ".join(sim.notes), sim.counts, sim.round_end, sim.incomplete
 
 
 def main():
@@ -918,7 +938,7 @@ def main():
                     help="a Speed 0 creature's turn: the researcher's (pass 4) or 10.14.10's fit")
     ap.add_argument("--kill-roll", default="yes", choices=["yes", "no"],
                     help="kill-e5: the roll of 0..9 after the player's arrow that kills")
-    ap.add_argument("--player-roll", default="no", choices=["yes", "no"],
+    ap.add_argument("--player-roll", default="yes", choices=["yes", "no"],
                     help="fire-u: the roll of 0..9 after the player's arrow that damages a player")
     ap.add_argument("--still-first", type=int, default=1,
                     help="a Speed 0 fighter's blows: combat 3.1's first term when the full moves are 0")
@@ -926,21 +946,29 @@ def main():
                     help="fire cases: EE's class set before the run (alignment + 4 if aggressive); "
                          "its class byte E1A7 is then predicted by combat 7 after each damaging arrow")
     ap.add_argument("--wis", type=int, default=13, help="fire cases with --cls: EE's Wisdom")
-    ap.add_argument("--arrow-roll", default="always", choices=["always", "aggressive", "no-change", "smart"],
-                    help="--cls: when the roll of 0..9 follows a damaging arrow")
+    ap.add_argument("--arrow-roll", default="smart", choices=["always", "aggressive", "no-change", "smart"],
+                    help="--cls: when the roll of 0..9 follows a damaging arrow (combat 7: smart)")
     ap.add_argument("--arrow-rule", default="sect7", choices=["sect7", "none"],
                     help="--cls: the class change after a damaging arrow: combat 7's, or none")
-    ap.add_argument("--build-round", default="down", choices=["down", "zero"],
-                    help="combat 4.1.2: a negative Build x P / 30 rounded down or toward zero")
+    ap.add_argument("--build-round", default="zero", choices=["down", "zero"],
+                    help="combat 4.1.2: a negative Build x P / 30 rounded down or toward zero (the spec's)")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     BUILD_ROUND["trunc"] = a.build_round == "zero"
-    right = wrong = 0
+    right = wrong = incomplete = 0
     totals = {}
+
+    def unfinished(v, note):
+        # Not a pass: the run ended before the case could be checked
+        # through (no draws, or out of draws mid-attack or mid-firing).
+        nonlocal incomplete
+        incomplete += 1
+        print(f"run {v['run']}: incomplete {note}")
+
     for text in open(a.runs, encoding="utf-8"):
         v = json.loads(text)
         if a.case in FIRE_CASES:
-            pred, starts, note, counts, end = fire_check(v, a.case, REACH[a.reach], a.kill_roll == "yes",
+            pred, starts, note, counts, end, short = fire_check(v, a.case, REACH[a.reach], a.kill_roll == "yes",
                                                          a.player_roll == "yes", a.cls, a.wis, a.arrow_rule,
                                                          a.arrow_roll)
             seen = observed(v)
@@ -965,6 +993,9 @@ def main():
                         end < len(times) and times[end] < fill - SAMPLE):
                     bad.append(f"after the kill: the round's end ends at draw {end}, the bar fills at {fill}, "
                                f"draws at {times[max(0, end - 2):end + 2]}")
+            if short and not bad:
+                unfinished(v, note)
+                continue
             ok = not bad
             right += ok
             wrong += not ok
@@ -977,6 +1008,9 @@ def main():
             continue
         if a.case in PLAYER_CASES:
             pred, note, counts = player_check(v, a.case)
+            if pred is None:
+                unfinished(v, note)
+                continue
             seen = observed(v)
             # Slot 0's own turn may follow (healing, Power drift).
             bad = [f"{k} predicted {p} seen {seen[k]}" for k, p in pred.items() if seen[k][: len(p)] != p]
@@ -993,6 +1027,9 @@ def main():
         d = Draws([x["raw"] for x in v["draws"]])
         sim = Sim(d, a.case, v["start"], v["watch"], REACH[a.reach], a.still_rule, a.still_first)
         sim.run()
+        if sim.d.i == 0:
+            unfinished(v, f"no draws played ({len(d.raws)} stored)")
+            continue
         seen = observed(v)
         bad = []
         # The blows-left byte ($B799) at each attack's start: written with
@@ -1043,7 +1080,7 @@ def main():
             print(f"run {v['run']}: {'ok ' if ok else 'BAD'} draws {d.i} of {len(d.raws)}; {'; '.join(sim.notes)}")
             for b in bad:
                 print("   ", b)
-    print(f"{a.case}: {right} runs right, {wrong} wrong; " + ", ".join(f"{k} {c}" for k, c in totals.items() if c))
+    print(f"{a.case}: {right} runs right, {wrong} wrong, {incomplete} incomplete; " + ", ".join(f"{k} {c}" for k, c in totals.items() if c))
 
 
 if __name__ == "__main__":

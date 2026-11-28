@@ -12,18 +12,26 @@ creature in slot order: the top-of-turn die, the smartness roll (friends and
 enemies with Wisdom 6 to 14), then per step one roll of 0..2 for each open
 square beside it, south, north, east, west. A step goes to the open
 neighbour with the lowest 3 x steps to the goal + 5 x the square's cost +
-4 x its roll (ties in that order).
+4 x its roll (ties in that order). The costs are creatures 6.5's: 1 for
+the goal's own square; an exit 4 on the turn's first step, else 1 for a
+slinker and 3 for a fighter; a thing it would take its rank / 32; 4 for a
+square stood on this turn; 2 for any other.
 
     python scripts/creaturecheck.py one RUNS.jsonl
     python scripts/creaturecheck.py follow RUNS.jsonl
-    python scripts/creaturecheck.py thief RUNS.jsonl [--smart fighters]
+    python scripts/creaturecheck.py thief RUNS.jsonl [--smart friend-enemy] [--no-take-beside]
     python scripts/creaturecheck.py fight RUNS.jsonl
 
 `thief` (capture.md 10.14.4) adds things: treasures and gold piles the
-creatures may seek (thing ranks), cost rank / 32 to step on and take; the
-turn goes on after a take and the goal stays. `--smart` says who takes the
-smartness roll: `friend-enemy` (the default, as the first scenarios) or
-`fighters` (friends, enemies and every aggressive creature).
+creatures may seek (thing ranks), cost rank / 32 to step on and take.
+`--smart` says who takes the smartness roll: `fighters` (the default,
+creatures 6.6: friends, enemies and every fighter) or `friend-enemy` (the
+first scenarios' fit). By default a creature whose picked square holds a
+thing it takes takes it from beside and its turn ends (creatures 7.5);
+`--no-take-beside` steps onto it instead and goes on.
+
+A run whose draws run out before every creature's turn is played counts
+as incomplete, not wrong.
 """
 import argparse
 import json
@@ -75,11 +83,15 @@ RANK_THING = {
     "fighter thief": {"gold": 32, "treasure": 32},
     "slinker enemy": {"gold": 96},
 }
-EXIT_COST = 1  # a slinker's
+# Creatures 6.5: an exit costs 4 on the turn's first step, else 1 for a
+# slinker and 3 for a fighter.
+EXIT_FIRST = 4
+EXIT_COST = {"slinker": 1, "fighter": 3}
 FLOOR, STOOD = 2, 4
 # A step onto a thing it takes takes it from the square beside instead,
-# and ends the turn (capture.md 10.14.4); set by --take-beside.
-TAKE_BESIDE = False
+# and ends the turn (creatures 7.5, capture.md 10.14.4); --no-take-beside
+# turns it off.
+TAKE_BESIDE = True
 
 
 def roll(raw, n):
@@ -159,7 +171,7 @@ def simulate(sc, draws, smart="friend-enemy"):
         goal = cands[0][2] if has_goal else me
         stood = {me}
         path = []
-        for _ in range(speed):
+        for step in range(speed):
             others = {player} | {a for j, a in enumerate(at) if j != k}
             best = None
             for d in [(0, 1), (0, -1), (1, 0), (-1, 0)]:  # S, N, E, W
@@ -171,12 +183,11 @@ def simulate(sc, draws, smart="friend-enemy"):
                     continue  # a thing it won't take: closed (creatures 5.2)
                 r = draws.take(3)
                 if sq in sc["exits"]:
-                    cost = EXIT_COST
+                    cost = EXIT_FIRST if step == 0 else EXIT_COST[kind.split()[0]]
                 elif has_goal and sq == goal:
                     cost = 1
                 elif held:
                     cost = ranks[held[0]] // 32
-                    cost = 1
                 elif sq in stood:
                     cost = STOOD
                 else:
@@ -241,21 +252,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario", choices=SCENARIOS)
     ap.add_argument("runs")
-    ap.add_argument("--smart", choices=["friend-enemy", "fighters"], default="friend-enemy")
-    ap.add_argument("--take-beside", action="store_true")
+    ap.add_argument("--smart", choices=["friend-enemy", "fighters"], default="fighters")
+    ap.add_argument("--take-beside", action=argparse.BooleanOptionalAction, default=True)
     a = ap.parse_args()
     global TAKE_BESIDE
     TAKE_BESIDE = a.take_beside
     sc = SCENARIOS[a.scenario]
-    right = wrong = steps = 0
+    right = wrong = incomplete = steps = 0
     for text in open(a.runs, encoding="utf-8"):
         v = json.loads(text)
         stores = [d["raw"] for d in v["draws"]]
         try:
             want = simulate(sc, Draws(stores), a.smart)
         except IndexError as e:
-            print(f"run {v['run']}: {e}")
-            wrong += 1
+            print(f"run {v['run']}: incomplete: {e}")
+            incomplete += 1
             continue
         # This round's turn of each creature: as many squares as predicted
         # (a run may reach the next round).
@@ -267,7 +278,7 @@ def main():
         else:
             wrong += 1
             print(f"run {v['run']}: predicted {want}\n        seen {got}")
-    print(f"{right} runs right, {wrong} wrong; {steps} creature steps seen")
+    print(f"{right} runs right, {wrong} wrong, {incomplete} incomplete; {steps} creature steps seen")
 
 
 if __name__ == "__main__":

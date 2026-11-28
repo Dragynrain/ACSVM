@@ -78,7 +78,10 @@ def main():
         sheet(tiles, cvd(k)).save(out / f"sheet-{k}an.png" if not k.endswith("an") else out / f"sheet-{k}.png")
     def tall(im):
         ys, xs = np.nonzero(np.array(im)[..., 3]); return (ys.max() - ys.min() + 1) >= a.tall * (xs.max() - xs.min() + 1)
-    figs = [(k, silhouette(im)) for k, im in tiles if (np.array(im)[..., 3] == 0).any() and (a.tall == 0 or tall(im))]
+    # Cut-outs only: terrain has no clear pixel, and an all-clear tile has no figure.
+    def cutout(im):
+        al = np.array(im)[..., 3]; return (al == 0).any() and (al > 0).any()
+    figs = [(k, silhouette(im)) for k, im in tiles if cutout(im) and (a.tall == 0 or tall(im))]
     pairs = []
     for i in range(len(figs)):
         for j in range(i + 1, len(figs)):
@@ -87,12 +90,14 @@ def main():
             pairs.append((iou, figs[i][0], figs[j][0]))
     pairs.sort(reverse=True)
     flagged = [p for p in pairs if p[0] >= a.threshold]
-    with open(out / "silhouettes.txt", "w") as f:
+    with open(out / "silhouettes.txt", "w", encoding="utf-8") as f:
         f.write(f"{len(figs)} figures, {len(flagged)} pairs at IoU >= {a.threshold}\n")
         for p in pairs[:60]:
             f.write(f"{p[0]:.3f}  {p[1]}  {p[2]}{'  FLAG' if p[0] >= a.threshold else ''}\n")
     show = pairs[:24]; z = 2; c = 64 * z + 6
-    S = Image.new("RGB", (6 * c, len(show) * (c + 14)), (96, 96, 104)); d = ImageDraw.Draw(S)
+    if not show:  # fewer than two figures: nothing to compare
+        (out / "silhouettes.png").unlink(missing_ok=True)
+    S = Image.new("RGB", (6 * c, max(1, len(show)) * (c + 14)), (96, 96, 104)); d = ImageDraw.Draw(S)
     lookup = dict(tiles); sil = dict(figs)
     for r, (iou, p, q) in enumerate(show):
         y = r * (c + 14)
@@ -103,7 +108,8 @@ def main():
             S.paste(m, ((2 + j) * c, y + 14))
         both = np.dstack([sil[p] * 255, sil[q] * 255, np.zeros((64, 64))]).astype(np.uint8)
         S.paste(Image.fromarray(both).resize((64 * z, 64 * z), Image.NEAREST), (4 * c, y + 14))
-    S.save(out / "silhouettes.png")
+    if show:
+        S.save(out / "silhouettes.png")
     print(len(tiles), "tiles;", len(figs), "figures;", len(flagged), f"silhouette pairs >= {a.threshold}")
     for p in pairs[:12]:
         print(f"  {p[0]:.3f} {p[1]} {p[2]}")

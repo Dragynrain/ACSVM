@@ -56,7 +56,7 @@ def main():
     for n in ("palette", "spec", "tiles", "out"): ap.add_argument(n)
     ap.add_argument("--moods"); ap.add_argument("--mood", default="night"); ap.add_argument("--preview")
     a = ap.parse_args()
-    col = codes(a.palette); spec = json.load(open(a.spec)); out = Path(a.out)
+    col = codes(a.palette); spec = json.load(open(a.spec, encoding="utf-8")); out = Path(a.out)
     rows = []
     for key, sp in spec.items():
         if key.startswith("_"):
@@ -67,7 +67,7 @@ def main():
         rows.append((key, tile, e)); print(key, int((np.array(e)[..., 3] > 0).sum()), "px")
     if a.preview and a.moods:
         from mood import recolour, hexc
-        md = json.load(open(a.moods))[a.mood]
+        md = json.load(open(a.moods, encoding="utf-8"))[a.mood]
         names = list(col); cols = np.array([col[n] for n in names], np.uint8)
         mc = np.array([hexc(md[f"{[k for k, v in AB.items() if v == n[0]][0]}{n[1:]}"]) for n in names])
         z = 4; S = Image.new("RGBA", (3 * (64 * z + 8), len(rows) * (64 * z + 8)), (96, 96, 104, 255))

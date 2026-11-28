@@ -63,7 +63,7 @@ def main():
     ap = argparse.ArgumentParser()
     for n in ("palette", "spec", "tiles", "out"): ap.add_argument(n)
     ap.add_argument("--gif"); ap.add_argument("--scale", type=int, default=4)
-    a = ap.parse_args(); col = codes(a.palette); spec = json.load(open(a.spec)); out = Path(a.out)
+    a = ap.parse_args(); col = codes(a.palette); spec = json.load(open(a.spec, encoding="utf-8")); out = Path(a.out)
     anims = []
     for key, sp in spec.items():
         if key.startswith("_"):
@@ -73,7 +73,7 @@ def main():
         name = Path(key).name
         for t, f in enumerate(fs):
             f.save(d / f"{name}-{t}.png")
-        json.dump({"ms": sp["ms"], "frames": len(fs)}, open(d / f"{name}.json", "w"))
+        json.dump({"ms": sp["ms"], "frames": len(fs)}, open(d / f"{name}.json", "w", encoding="utf-8"))
         anims.append((sp["ms"], fs)); print(key, len(fs), "frames")
     if a.gif:
         # one shared clock at 20 ms ticks; each animation shows the frame due at that time

@@ -11,7 +11,9 @@ draw. A roll of 0..n-1 is raw // (256 // n), drawn again when it is n or more.
 Each run of the sweep set the state to its index just before the draws. The
 raster line of each draw is unknown but the same in every run (the same
 snapshot, the same timing), so every combination of candidate lines is tried
-and the ones that predict every run without a redraw are reported.
+and the ones that predict every run without a redraw are reported. A pair
+under which every run would draw again checks nothing: it is never exact,
+and a pair that skips runs says how many.
 
     python scripts/linefit.py heal RUNS.jsonl --moves 15
     python scripts/linefit.py tick RUNS.jsonl --due 71
@@ -102,14 +104,18 @@ def main():
                     right += 1
                 else:
                     wrong += 1
-            results.append((wrong, -right, l1, l2))
+            # A pair that checks no run sorts last, whatever its wrong count.
+            results.append((right == 0, wrong, -right, l1, l2))
     results.sort()
     print(f"{len(obs)} runs; observed: {sorted(set(map(str, obs.values())))}")
-    for wrong, right, l1, l2 in results[:5]:
-        print(f"lines {l1:3d}, {l2:3d}: {-right} right, {wrong} wrong")
+    for _, wrong, right, l1, l2 in results[:5]:
+        skipped = len(obs) + right - wrong
+        print(f"lines {l1:3d}, {l2:3d}: {-right} right, {wrong} wrong"
+              + (f", {skipped} skipped (a redraw)" if skipped else ""))
     best = results[0]
-    exact = [r for r in results if r[0] == 0]
-    print(f"exact line pairs: {len(exact)}; best has {best[0]} wrong of {best[0] - best[1]}")
+    exact = [r for r in results if r[1] == 0 and r[2] < 0]
+    print(f"exact line pairs: {len(exact)} (each checking at least one run); "
+          f"best has {best[1]} wrong of {best[1] - best[2]} checked")
 
 
 if __name__ == "__main__":

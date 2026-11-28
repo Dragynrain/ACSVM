@@ -20,11 +20,12 @@ room 0, so the random creature's room was on that round's list.
 
 `--mode` picks the reading: `unlisted` (the percentile roll only for a
 random creature whose room was not on the list), `listed` (one for every
-random creature, a listed one never removed by it) or `one` (the default:
-one percentile roll whenever the slot is in use, random creatures or not;
-under 20 every random creature off the list goes) or `empty` (as `one`, but
-what counts is that no player stands in the creature's room at the round's
-end: the first round end removes too).
+random creature, a listed one never removed by it) or `one` (one
+percentile roll whenever the slot is in use, random creatures or not;
+under 20 every random creature off the list goes) or `empty` (the default,
+creatures 2.4's settled rule: as `one`, but what counts is that no player
+stands in the creature's room at the round's end: the first round end
+removes too).
 
     python scripts/fallcheck.py RUNS.jsonl [--mode unlisted|listed|one|empty]
 """
@@ -137,9 +138,9 @@ def check(run, mode):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs")
-    ap.add_argument("--mode", choices=["unlisted", "listed", "one", "empty"], default="one")
+    ap.add_argument("--mode", choices=["unlisted", "listed", "one", "empty"], default="empty")
     a = ap.parse_args()
-    runs = [json.loads(line) for line in open(a.runs)]
+    runs = [json.loads(line) for line in open(a.runs, encoding="utf-8")]
     bad = removed = rounds = 0
     for r in runs:
         res = check(r, a.mode)

@@ -33,7 +33,7 @@ from sprite64 import BOARD, shown  # noqa: E402
 
 
 def load_ramps(path):
-    data = json.loads(Path(path).read_text())
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
     return {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v]
             for k, v in data.items() if not k.startswith("_")}
 

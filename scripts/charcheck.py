@@ -67,7 +67,7 @@ def predict(raws):
             t[k] = max(t[k], three())
     t.update(
         speed=5 + t["dex"] // 7,
-        dodge=3 * t["dex"] - t["size"],
+        dodge=(3 * t["dex"] - t["size"]) & 0xFF,  # kept in a byte (characters.md 1.4)
         parry=t["dex"] + t["wis"],
         melee=t["size"] + t["str"] + t["dex"],
         missile=t["dex"] + t["str"],

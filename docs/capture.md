@@ -4551,3 +4551,44 @@ In this order (planned November 2026):
    compare the engine's per-turn goals (6.2's score at its own turn
    starts, 2,048 turns a case) and `e1`, `e2`'s end squares with these
    counts: every rate within z 1.9. **Confirmed.** No new addresses.
+51. **The check scripts reviewed, 2026-11-28** (no new runs; the scripts
+   read again against the spec and re-run on the runs above). Each
+   check's defaults are now the spec's: `combatcheck.py --build-round
+   zero` (combat 4.1.2), `--player-roll yes` and `--arrow-roll smart`
+   (combat 7, the player's roll at Wisdom 6 to 14 only), `blowcheck.py
+   --build-round zero` (new), `creaturecheck.py --smart fighters` and
+   taking from beside (creatures 6.6, 7.5; `--no-take-beside` for the
+   old reading), its exit costing 4 on the turn's first step and gold or
+   a treasure rank / 32 (6.5; it read 1 for every thing), `fallcheck.py
+   --mode empty` (creatures 2.4). A run the check could not see through
+   (no draws, no attack, the draws ending mid-attack or mid-firing, no
+   map step, the moves byte not watched) is now counted **incomplete**,
+   apart from right and wrong, in `combatcheck.py`, `blowcheck.py`,
+   `creaturecheck.py`, `adjcheck.py`, `encountercheck.py` and
+   `encpair.py`; `linefit.py` no longer counts a line pair that checks
+   no run as exact. Other fixes: `charcheck.py` keeps Dodge in a byte
+   (characters 1.4), `stockcheck.py` drops only changes undone by the
+   next sample, `roundcheck.py --rom` keeps the counter's real 3 and
+   follows round 255 with 0, `capcheck.py` takes changes in one sample in
+   the program's order (turn byte, refill, then the record) whatever the
+   watch list, `turnlog.py` and `adjcheck.py` read players 2 to 4 at
+   `$F59F` + 37 (k - 1) and Life Force as its low 6 bits,
+   `combatcheck.py`'s FIRE cases keep the class byte's Speed bits
+   (`$E1A7` & `$8F`), `storeread.py` samples a character's eighth row
+   (a table learned before reads as it was), `encountercheck.py
+   --terrain` names the patch's terrain when the records name two.
+   Verdicts on the runs: the same everywhere but these. `charcheck.py`
+   on rr13 `create`: **256/256** (255 before: the Dodge 254 run).
+   `creaturecheck.py thief` with no options: 64/64 (0/64 with the old
+   defaults; with `--smart fighters --take-beside` 64/64 both). `fallcheck.py`
+   on rr4 `fall`: 0 runs wrong (27 with the old default `one`).
+   `combatcheck.py --case fire-u` (rr28, rr31 `u-rec`): **64/64** (2/64
+   with the old default `--player-roll no`). rr31's `arrow-c0` ..
+   `arrow-c7`, `arrow-c5w3`, `arrow-c5w20` with no `--arrow-roll`: no run
+   wrong (13 to 16 of 128 wrong in all but `arrow-c4` to `arrow-c6` with
+   the old default `always`). Counted
+   incomplete now, all before counted right: rr20 `fire-e5` and `fire-e3`
+   17 of 64 each and rr28 `kill-e5` 2 of 64 (the draw log ends, about
+   3.05M into these 4M runs, inside the last shot or before the round's
+   end after the kill), rr31's `arrow-*`
+   28 to 59 of 128 or 256 (the same); none of these is wrong.

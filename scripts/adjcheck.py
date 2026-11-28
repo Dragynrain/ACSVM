@@ -4,8 +4,9 @@
 turn by turn from `acs-capture run mem` runs that watch the turn byte
 `$71FA`, the moves left `$719A` and the squares of the individuals named.
 
-Each individual is `WHO:SPEED`: WHO 1 the first player (its square at
-`$F5AC`, `$F5AD`), 16 + s creature slot s (`$E1A3` + 37 s + 13, + 14).
+Each individual is `WHO:SPEED`: WHO 1 to 4 player slot k (its record at
+`$F59F` + 37 (k - 1), capture.md 9: the first player's square at `$F5AC`,
+`$F5AD`), 16 + s creature slot s (`$E1A3` + 37 s + 13, + 14).
 `--foe WHO:W+W..` names the individuals whose standing on one of the 4
 squares beside WHO halves its moves. At each turn start (the turn byte
 naming WHO) the moves are read once the byte has held still for
@@ -21,11 +22,18 @@ import argparse
 import json
 
 
+def record(who):
+    """An individual's record: player slot 1..4 or creature slot who - 16."""
+    if 1 <= who <= 4:
+        return 0xF59F + 37 * (who - 1)
+    if 16 <= who <= 31:
+        return 0xE1A3 + 37 * (who - 16)
+    raise SystemExit(f"individual {who}: 1 to 4 (players) or 16 + slot")
+
+
 def addr_of(who):
-    if who == 1:
-        return "F5AC", "F5AD"
-    s = who - 16
-    return f"{0xE1A3 + 37 * s + 13:04X}", f"{0xE1A3 + 37 * s + 14:04X}"
+    base = record(who)
+    return f"{base + 13:04X}", f"{base + 14:04X}"
 
 
 class Timeline:
@@ -71,10 +79,17 @@ def main():
     foes = {int(w): [int(x) for x in f.split("+")] for w, f in (i.split(":") for i in a.foe)}
     tally = {}
     jumps = []
-    wrong = 0
+    wrong = checked = 0
+    incomplete = []
     for line in open(a.runs, encoding="utf-8"):
         run = json.loads(line)
         tl = Timeline(run)
+        missing = [x for x in ("71FA", "719A") if x not in tl.start]
+        if missing:
+            # Nothing can be checked: not a pass.
+            incomplete.append(f"run {run['run']}: ${', $'.join(missing)} not watched")
+            continue
+        n0 = checked
         turns = [(0, tl.start["71FA"])] + tl.ch.get("71FA", [])
         for k, (t0, who) in enumerate(turns):
             if who not in speed or k + 1 >= len(turns):
@@ -90,6 +105,7 @@ def main():
             if seen is None:
                 continue
             key = (who, bool(near))
+            checked += 1
             good = seen == pred
             tally.setdefault(key, [0, 0, {}])
             tally[key][0 if good else 1] += 1
@@ -105,13 +121,17 @@ def main():
                     jumps.append(f"run {run['run']} t {t}: {who} moves {prev} to {v}, on {sq(who, t)}, "
                                  f"foes {[(f, sq(f, t)) for f in foes.get(who, [])]}")
                 prev = v
+        if checked == n0:
+            incomplete.append(f"run {run['run']}: no turn start of the individuals named")
     for (who, near), (r, w, seen) in sorted(tally.items()):
         print(f"{who} (Speed {speed[who]}) {'beside a foe' if near else 'no foe beside'}: "
               f"{r} right, {w} wrong; moves seen {dict(sorted(seen.items()))}")
     print(f"jumps inside turns: {len(jumps)}")
     for j in jumps[:20] if not a.v else jumps:
         print("  " + j)
-    print(f"{wrong} turn starts wrong")
+    for line in incomplete[:20] if not a.v else incomplete:
+        print("  incomplete " + line)
+    print(f"{wrong} turn starts wrong of {checked} checked; {len(incomplete)} runs incomplete")
 
 
 if __name__ == "__main__":

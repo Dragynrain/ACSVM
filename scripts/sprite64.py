@@ -97,7 +97,7 @@ def to_tile(rgba, tile, fig):
         for ox in range(ow):
             blk = crop[int(oy * bs):int((oy + 1) * bs), int(ox * bs):int((ox + 1) * bs)].reshape(-1, 4)
             opaque = blk[blk[:, 3] > 0]
-            if len(opaque) * 2 >= len(blk):
+            if len(opaque) * 2 >= len(blk) and len(opaque):
                 out[oy, ox, :3] = k_centroid(opaque[:, :3])
                 out[oy, ox, 3] = 255
     res = np.zeros((tile, tile, 4), np.uint8)

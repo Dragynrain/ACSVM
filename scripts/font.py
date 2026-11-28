@@ -93,7 +93,9 @@ def write_ttf(glyphs, h, path, family, style):
                 pen.lineTo((x * PX, top - PX))
                 pen.closePath()
         shapes[f"uni{ord(c):04X}"] = pen.glyph()
-        metrics[f"uni{ord(c):04X}"] = ((len(rows[0]) + GAP) * PX, 0)
+        # The left side bearing is the glyph's xMin: its leftmost lit column.
+        lit = [row.index("#") for row in rows if "#" in row]
+        metrics[f"uni{ord(c):04X}"] = ((len(rows[0]) + GAP) * PX, min(lit) * PX if lit else 0)
     fb.setupGlyf(shapes)
     fb.setupHorizontalMetrics(metrics)
     ascent, descent = BASELINE * PX, (h - BASELINE) * PX

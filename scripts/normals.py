@@ -84,7 +84,7 @@ def main():
     if a.preview and a.moods:
         from mood import recolour, hexc
         from palsnap import load_ramps
-        md = json.load(open(a.moods))[a.mood]; R = load_ramps(Path(a.moods).with_name("pirates-palette.json"))
+        md = json.load(open(a.moods, encoding="utf-8"))[a.mood]; R = load_ramps(Path(a.moods).with_name("pirates-palette.json"))
         names = [f"{k}{i}" for k, v in R.items() for i in range(len(v))]
         cols = np.array([c for v in R.values() for c in v], np.uint8); mc = np.array([hexc(md[x]) for x in names])
         z = 3; c = 64 * z + 6

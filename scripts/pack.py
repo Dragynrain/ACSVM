@@ -41,7 +41,7 @@ def index_manifests(root):
                 picks.setdefault(k, []).append((f.parent.name, v))
     edits = {}
     for f in list(root.rglob("_faces.json")) + list(root.rglob("_things.json")):
-        for k in json.load(open(f)):
+        for k in json.load(open(f, encoding="utf-8")):
             edits.setdefault(k, []).append(str(f.relative_to(root)))
     return gen, picks, edits
 
@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--layer", action="append", default=[], help="NAME=DIR with DIR/<group>/<tile>.<NAME>.png")
     ap.add_argument("--cols", type=int, default=16)
     a = ap.parse_args(); kit, root, out = Path(a.kit), Path(a.root), Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    src = json.load(open(kit / "sources.json"))
+    src = json.load(open(kit / "sources.json", encoding="utf-8"))
     keys = [k for k in src if k.endswith(".png") and Image.open(kit / k).size == (64, 64)]
     gen, picks, edits = index_manifests(root)
     n = len(keys); rows = (n + a.cols - 1) // a.cols

@@ -8,7 +8,12 @@ slowdown (inventory 3.2, 3.3) under several readings of the capacity, from
 
 Each refill of `$719A` (a rise) while the turn byte is 1 is a turn start;
 the Life Force read is the last value seen at or before it (`--at refill`)
-or at the turn byte's change to 1 (`--at turn`). The capacity is
+or at the turn byte's change to 1 (`--at turn`). Changes read in the same
+sample are taken in the program's order, whatever the watch list's: the
+turn byte and the refill first (the refill, written just before the turn
+byte changes, is the new mover's), then the record's bytes (the
+top-of-turn die's heal comes after the refill: with the heal first, 6 of
+rr35's 169 turn starts read a wound one too small). The capacity is
 (Strength - the wound term) x 100 with the wound Constitution - Life Force
 taken by `--wound`: `zero` (halved toward 0), `floor`, `ceil`, `exact` (no
 rounding: 50 a point), and each of these `-clamped` (a wound below 0 counts
@@ -56,7 +61,8 @@ def readings(v, at, who_at=1, base=0xF59F):
     who = st.get("71FA")
     lf_turn = cur[lf_a]
     out = []
-    for c in v["changes"]:
+    order = {"71FA": 0, "719A": 1}
+    for c in sorted(v["changes"], key=lambda c: (c["t"], order.get(c["addr"], 2))):
         a = c["addr"]
         if a == "71FA":
             who = c["to"]

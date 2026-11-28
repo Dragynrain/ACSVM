@@ -15,7 +15,7 @@ hashes  prints each picture's hash from `acs dump FILE -o DUMP.json`, computed
 A real adventure's dump and hash list come from its pictures: keep them
 outside the repo. Needs Pillow.
 """
-import argparse, json, sys
+import argparse, json, re, sys
 from PIL import Image, PngImagePlugin
 
 KEYWORD = "acsvm-hd-pack"
@@ -29,24 +29,40 @@ def fnv1a64(data):
     return h
 
 
+def is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
 def check_manifest(m, size):
+    """The viewer's checks (crates/acs-viewer/src/hdpack.rs), and client.md 5's
+    lowercase hashes: anything the viewer would refuse is refused here."""
     w, h = size
+    if not isinstance(m, dict):
+        sys.exit("the manifest is not a JSON object")
     if m.get("format") != KEYWORD or m.get("version") != VERSION:
         sys.exit(f"format {m.get('format')} version {m.get('version')}, not {KEYWORD} {VERSION}")
+    if not isinstance(m.get("name"), str):
+        sys.exit("the manifest has no name")
+    if not isinstance(m.get("license", ""), str):
+        sys.exit(f"license {m.get('license')!r} is not text")
     t = m.get("tile")
-    if not isinstance(t, int) or not 16 <= t <= 512 or w % t or h % t:
+    if not is_int(t) or not 16 <= t <= 512 or w % t or h % t:
         sys.exit(f"tile {t} doesn't divide the {w} x {h} atlas")
     room = (w // t) * (h // t)
-    for e in m.get("tiles", []):
-        hx = e.get("hash", "")
-        try:
-            int(hx, 16)
-        except ValueError:
-            hx = ""
-        if len(hx) != 16:
-            sys.exit(f"hash {e.get('hash')!r} is not 16 hex digits")
-        if not 0 <= e.get("at", -1) < room:
-            sys.exit(f"place {e.get('at')} is past the atlas's {room}")
+    tiles = m.get("tiles")
+    if not isinstance(tiles, list):
+        sys.exit("the manifest has no tiles list")
+    for e in tiles:
+        if not isinstance(e, dict):
+            sys.exit(f"entry {e!r} is not an object")
+        hx = e.get("hash")
+        if not isinstance(hx, str) or not re.fullmatch(r"[0-9a-f]{16}", hx):
+            sys.exit(f"hash {hx!r} is not 16 lowercase hex digits")
+        at = e.get("at")
+        if not is_int(at) or not 0 <= at < room:
+            sys.exit(f"place {at!r} is past the atlas's {room}")
+        if not isinstance(e.get("note", ""), (str, type(None))):
+            sys.exit(f"note {e.get('note')!r} is not text")
     return room
 
 
@@ -79,13 +95,16 @@ def hashes(args):
     a = d.get("adventure", d)
     rgb = [c["rgb"] for c in a["palette"]["colors"]]
     for n, p in enumerate(a["pictures"]):
-        rows = [[int(c, 16) for c in r] for r in p["rows"]]
+        # Base-32 digits, as acs-core's de_rows reads them (0-9, a-v).
+        rows = [[int(c, 32) for c in r] for r in p["rows"]]
         if not args.blank and len({v for r in rows for v in r}) <= 1:
             continue
         data = bytearray()
         for r in rows:
             for v in r:
-                data += bytes((*rgb[v & 3], 255)) * p["pixel_aspect"]
+                # Picture::to_rgba: a colour past the palette is black.
+                c = rgb[v] if v < len(rgb) else (0, 0, 0)
+                data += bytes((*c, 255)) * p["pixel_aspect"]
         print(f"{n}\t{fnv1a64(data):016x}")
 
 
