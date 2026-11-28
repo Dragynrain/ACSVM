@@ -46,7 +46,7 @@ impl RenderMode {
         }
     }
 
-    /// `original`, `smoothed` or `hd` (the command line).
+    /// `original`, `smoothed`, `hd` or `native` (the command line).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn parse(s: &str) -> Option<RenderMode> {
         match s.to_ascii_lowercase().as_str() {

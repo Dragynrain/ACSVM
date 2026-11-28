@@ -79,7 +79,7 @@ impl fmt::Display for SaveError {
             SaveError::NotASave(e) => write!(f, "not a save file: {e}"),
             SaveError::Version(v) => write!(
                 f,
-                "save format version {v} is newer than this engine reads ({SAVE_VERSION})"
+                "save format version {v} is not one this engine reads (1 to {SAVE_VERSION})"
             ),
             SaveError::WrongAdventure { save, loaded } => {
                 write!(f, "this save is for \"{save}\", not \"{loaded}\"")
@@ -168,7 +168,7 @@ impl SaveFile {
         if head.format != SAVE_FORMAT {
             return Err(SaveError::NotASave(format!("format is \"{}\"", head.format)));
         }
-        if head.version > SAVE_VERSION {
+        if head.version == 0 || head.version > SAVE_VERSION {
             return Err(SaveError::Version(head.version));
         }
         let mut value: serde_json::Value =

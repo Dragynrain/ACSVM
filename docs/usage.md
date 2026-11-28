@@ -29,17 +29,19 @@ acs-viewer GAME.D64        # open a file straight away
 ```
 
 Drop a C64 `.d64` disk image, a PC `ADVEN.FPY` / `ADVEN.HRD`, an Amiga `.adf`
-disk image or an `.advx` bundle. The left panel
+disk image (or the `adventure` file copied off it) or an `.advx` bundle. The left panel
 lists the world map, each region and its rooms, and the thing, creature,
 message and diagnostics lists. Click a region to see all its rooms in place,
 a room to open it, and a door (in a room or on the world map) to follow it;
-Back (or Backspace) returns. Pictures are drawn at whole-number scales that fit
-the window, with C64 pixels twice as wide as tall.
+Back (or Backspace, or the mouse's back button) returns. In the Original
+render mode pictures are drawn at whole-number scales that fit the window
+(the other modes scale freely), with C64 pixels twice as wide as tall.
 
 **Play mode** (Play in the top bar) puts a player at the adventure's start.
 Move with the arrow keys or WASD, diagonally with Q E Z C (or Home, PgUp,
 End, PgDn, or the numpad) when Diagonal moves is ticked under Game options
-(off by default, as in the original), and press Space to end a turn. The log below the board
+(off by default, as in the original; changing it starts a new game), and
+press Space, Enter or keypad 5 to end a turn. The log below the board
 lists what the rules engine reports: steps, blocked moves with the designer's
 messages, doors, pick-ups, spells and what they did, random encounters, and
 each creature's turn. The panel shows Life Force, Power and the other
@@ -69,12 +71,12 @@ save, so a save can go with a bug report.
 one view and saves it as PNG (views: `world`, `region:R`, `room:R:N`, `things`,
 `creatures`, `messages`, `diagnostics`, `pack`, and `play`, play mode's
 title page; R counts from 1, N from 0). `--size WxH` and `--ppp F`
-set the window and its pixels per point; `--render original|smoothed|hd|native`,
+(0.5 to 4) set the window and its pixels per point; `--render original|smoothed|hd|native`,
 `--pack PACK.png`, `--text-size PCT` (75 to 200), `--colour-blind`, `--pad`
 (the touch pad) and `--details` (Show more details) set what the Options
 and Look menus and Game options would.
 `--seed N --walk n,ne,e,...,wait` opens play mode and plays those steps first;
-steps can also be `idle` (one step of the bar drained), `ready:T`, `drop:T[:dir]`, `gold:N[:dir]`, `cast:T[:target]`,
+steps can also be `rest` (as `wait`), `idle` (one step of the bar drained), `ready:T`, `drop:T[:dir]`, `gold:N[:dir]`, `cast:T[:target]`,
 `use:T[:target]`, `buy:T`, `sell:T`, `leave` (a store), `save` (SAVE GAME),
 `fire[:X:Y[:T]]` (at a square, with weapon T), `retire[:save|destroy]` and `add[:NAME]` (a new
 player joins) (T is a thing number; a target is `me`, `pN` for player

@@ -2178,6 +2178,10 @@ fn saves_check_the_adventure_and_the_state() {
         Err(SaveError::Version(99))
     ));
     assert!(matches!(
+        SaveFile::from_json(r#"{"format":"acsvm-save","version":0}"#),
+        Err(SaveError::Version(0))
+    ));
+    assert!(matches!(
         SaveFile::from_json(r#"{"format":"other","version":1}"#),
         Err(SaveError::NotASave(_))
     ));

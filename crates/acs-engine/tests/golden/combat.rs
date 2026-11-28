@@ -968,7 +968,7 @@ fn a_creature_readies_its_melee_weapon_before_the_step_into_its_foe() {
     }
 }
 
-/// capture.md 10.35 item 7 (`p-nowpn`, one run, nothing random): T owning
+/// capture.md 10.35 item 8 (`p-nowpn`, one run, nothing random): T owning
 /// the blade, holding nothing, with 2 moves left, EE of Speed 0 on 5,4:
 /// the push east used no move and brought the melee menu; the blade
 /// chosen, it was readied at one move (2 to 1) and the attack came at

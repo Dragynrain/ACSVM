@@ -133,12 +133,16 @@ lists at the end of each `docs/rules/` spec.
 | `screen.rs` | The rendered frame (8-bit indexed) to PNG; frame hashes. |
 | `observe.rs` | Connected regions of one colour, as boxes: the pixel-level observer. |
 | `scenario.rs` | Scenario adventures, built with the test fixture builder over the template. |
-| `script.rs` | A line script for driving a session by hand (`run`, `joy`, `key`, `type`, `shot`, `watch`, `track`, `dump`, `undump`, `attach`, `detach`, `reset`, `peek` (one byte, or `peek ADDR N` for N in decimal), `poke`, `until ADDR =V|!V` (run until a byte is or leaves a value), `typemem ADDR TEXT` (feed each key until the byte at ADDR changes, 10.23), `dpeek` and `drivecheck` for drive 8 (10.21)). |
+| `script.rs` | A line script for driving a session by hand (`run`, `settle` (run until the screen settles), `joy`, `key`, `type`, `shot`, `watch`, `track`, `dump`, `undump`, `attach`, `detach`, `reset`, `peek` (one byte, or `peek ADDR N` for N in decimal), `poke`, `until ADDR =V|!V` (run until a byte is or leaves a value), `typemem ADDR TEXT` (feed each key until the byte at ADDR changes, 10.23), `dpeek` and `drivecheck` for drive 8 (10.21), `regs` (the CPU registers), `print` (a line to the log)). |
 | `experiment.rs` | Experiments, their JSON lines, the summary and our engine's prediction for the same scenario. |
 | `acts.rs` | The `acts` experiment: named tables of cases played act by act, each against a control (10.2, 10.8). |
 | `power.rs` | Experiments that read the profile: its cost, a use, drift (10.6). |
 | `snap.rs` | `acs-capture snap`: a snapshot just before a roll (10.11). |
 | `turns.rs` | The `turns` experiment: the name strip's mover and each individual's square, as a timeline (10.10). |
+| `jobs.rs` | `run --jobs N`: the runs split over N processes, each with its own VICE, and their output joined (4). |
+| `memwatch.rs` | The `mem` experiment: every change of the watched bytes from a snapshot, the rolls with `--draws` (10.12). |
+| `glyphs.rs` | Text read off the screen: 8 x 8 cells matched against a glyph table kept in the research folder (5.3). |
+| `paths.rs` | Where the harness may write: never inside the repository, never over its own input (4). |
 | `scripts/*.txt` | Boot to the "insert adventure disk" prompt; start a scenario; walk into the room. |
 
 ## 4. One scenario, end to end
@@ -180,7 +184,9 @@ lists at the end of each `docs/rules/` spec.
 5. **Compare**: deterministic rules must match exactly; statistical ones are
    compared with chi-square or Kolmogorov-Smirnov tests (from Phase 4 on).
 
-With `C` = the research folder's `capture/`, `ACSVM_VICE` set, and
+With `C` = the research folder's `capture/`, `ACSVM_VICE` set,
+`ACSVM_CAPTURE_TEMPLATE` naming the blank adventure disk (or `--template`
+given, as below), and
 `C/boot/program1.d64` a copy of program disk 1 (the chain to `start.vsf`
 takes about two minutes; a run takes 5 to 90 s alone, see 2.7; every
 step is deterministic, and two runs of the chain give the same screens):
@@ -199,8 +205,10 @@ acs-capture run move-room --snapshot C/runs/move-room/room.vsf --disk C/runs/mov
     --out C/runs/move-room --runs 20
 # a player of ours (section 8): Speed 15, everything else as move-basic's
 acs-capture scenario move-basic C/runs/speed-15/disk.d64 --player spd=15
-acs-capture script crates/acs-capture/scripts/start-retired.txt --disk C/runs/speed-15/disk.d64     --snapshot C/boot/play-nodisk.vsf --out C/runs/speed-15 --var OUT=C/runs/speed-15
-acs-capture run move-basic --snapshot C/runs/speed-15/start.vsf --disk C/runs/speed-15/disk.d64     --out C/runs/speed-15 --runs 20 --speed 15
+acs-capture script crates/acs-capture/scripts/start-retired.txt --disk C/runs/speed-15/disk.d64 \
+    --snapshot C/boot/play-nodisk.vsf --out C/runs/speed-15 --var OUT=C/runs/speed-15
+acs-capture run move-basic --snapshot C/runs/speed-15/start.vsf --disk C/runs/speed-15/disk.d64 \
+    --out C/runs/speed-15 --runs 20 --speed 15
 # refused moves and door cost: the same with --obstacle, then
 acs-capture run refuse --snapshot C/runs/refuse/start.vsf --disk C/runs/refuse/disk.d64 \
     --out C/runs/refuse --runs 20 --jobs 4 --speed 15
@@ -210,15 +218,19 @@ acs-capture run cast --snapshot C/runs/cc-20-60/start.vsf --disk C/runs/cc-20-60
 # outcome only, sampled from a menu snapshot (10.7): about 22 s for the 60
 acs-capture run cast ... --runs 60 --jobs 8 --from-menu --jitter-step 3708203 --jitter-range 6000000
 # turn order (10.10): creatures of ours, a second player, who moves when
-acs-capture scenario move-basic C/runs/turns/two/disk.d64 --player spd=6 --player2 name=U,spd=4     --creature name=AA,x=12,y=2,spd=3 --creature name=BB,x=2,y=7,spd=5
-acs-capture script crates/acs-capture/scripts/add-second.txt --disk C/runs/turns/two/disk.d64     --snapshot C/runs/turns/two/start.vsf --out C/runs/turns/two --var OUT=C/runs/turns/two
-acs-capture run turns --snapshot C/runs/turns/two/two.vsf --disk C/runs/turns/two/disk.d64     --out C/runs/turns/two/turns --runs 3 --jobs 3 --turns 4 --players T,U [--enter T]
+acs-capture scenario move-basic C/runs/turns/two/disk.d64 --player spd=6 --player2 name=U,spd=4 \
+    --creature name=AA,x=12,y=2,spd=3 --creature name=BB,x=2,y=7,spd=5
+acs-capture script crates/acs-capture/scripts/add-second.txt --disk C/runs/turns/two/disk.d64 \
+    --snapshot C/runs/turns/two/start.vsf --out C/runs/turns/two --var OUT=C/runs/turns/two
+acs-capture run turns --snapshot C/runs/turns/two/two.vsf --disk C/runs/turns/two/disk.d64 \
+    --out C/runs/turns/two/turns --runs 3 --jobs 3 --turns 4 --players T,U [--enter T]
 # loose ends (10.8): a table of cases on the loose scenario's disk
 acs-capture scenario loose C/runs/lz-key/disk.d64 --key
 acs-capture run acts --table lock --snapshot C/runs/lz-key/start.vsf --disk C/runs/lz-key/disk.d64 \
     --out C/runs/lz-key/lock --runs 5 --jitter-step 3708203 --jitter-range 6000000
 # a snapshot just before a roll (10.11): the turn's end after the plan's casts
-acs-capture snap turn-end --plan spell1 --snapshot C/runs/d-heal/start.vsf --disk C/runs/d-heal/disk.d64     --out C/runs/rr2/heal-turn-end.vsf
+acs-capture snap turn-end --plan spell1 --snapshot C/runs/d-heal/start.vsf --disk C/runs/d-heal/disk.d64 \
+    --out C/runs/rr2/heal-turn-end.vsf
 acs-capture summarize C/runs/refuse/runs.jsonl --speed 15       # re-distil a runs.jsonl
 ```
 
@@ -1301,7 +1313,7 @@ In this order (planned November 2026):
    alike (`--player`, `--player2`, `--creature`, `--random-creature`):
    `own=blade+bow+mail` (possession bits), `hold=blade|bow` (record byte
    0x14), `wear=mail` (0x15), `md=0..3` (magic defense, byte 0's top
-   bits) and `armor=N` (Armor skill, byte 8; 0 before). `sword=P` stays:
+   bits) and `armor=N` (Armor skill, byte 8; 0 before). `sword=P` stays, for creatures only (`--creature`, `--random-creature`):
    own and hold the blade, of power P. The things' stats are the
    scenario's: `--blade`, `--bow`, `--mail` with `power`, `adj` (a
    multiple of 5: weapons -35..40, armor -65..10), `break` (0..15),
@@ -1320,11 +1332,14 @@ In this order (planned November 2026):
 16. **The third combat pass's inputs** (2026-11-13). The same kit and
    scripts in `ACSVM-research/capture/runs/rr9/` (`case.sh`, `all.sh`,
    `rounds.sh`; `cases.txt` the exact keys): 13 turn-end cases (armor on
-   its wearer's side, with Armor skill 20, of Power 12, disappearing;
-   EE's Dexterity 31 against a breakable blade; magic defense 3 with a
-   plain blade and 1 with mail; the bow diagonal, behind an obstacle on
-   5,4 (`--obstacle`), beside T, breakable, owned but not held,
-   disappearing) and `player-bow` (a room snapshot, T holding the bow).
+   its wearer's side, `mail-parry`, with Armor skill 20, `mail-skill`, of
+   Power 12, `mail-heavy`, disappearing, `mail-once`; EE's Dexterity 31
+   against a breakable blade, `break-many`; magic defense 3 with a plain
+   blade, `md3-plain`, and 1 with mail, `mail-md1`; the bow diagonal,
+   `bow-diag`, behind an obstacle on 5,4 (`--obstacle`), `bow-wall`,
+   beside T, `bow-beside`, breakable, `bow-break`, owned but not held,
+   `bow-ready`, disappearing, `bow-once`) and `player-bow` (a room
+   snapshot, T holding the bow).
    16 runs of each, 16 million instructions, every draw logged. Seen in
    the watched bytes: the mail gone in 4 `mail-parry` runs and T's Armor
    skill up to 2; with Armor skill 20, 21 at most; mail of Power 12 let
@@ -2784,7 +2799,7 @@ In this order (planned November 2026):
    `--wis`, `--arrow-rule`, `--arrow-roll` (the class byte `$E1A7`
    predicted after each damaging arrow), and checks every melee attack's
    blows against the first value `$B799` is written with.
-   - **A Speed 0 fighter's blows** (EE Speed 0, an aggressive brave enemy
+   - **Item 1, a Speed 0 fighter's blows** (EE Speed 0, an aggressive brave enemy
      of Strength 10 holding our blade, Constitution and Life Force 20, on
      5,4 beside T, who holds nothing; 32 runs each from the room snapshot,
      30 million instructions, 4 of EE's turns a run). Each turn: the die,
@@ -2804,7 +2819,7 @@ In this order (planned November 2026):
      our blade (-40 / 30 taken as -1), T losing 7 Life Force and 4 Power
      a hit; rounding down (8) fits 13 of 32 `sm-d8` runs, toward zero
      32/32 (31 hits).
-   - **What the roll of 0 to 9 after a damaging arrow decides** (from
+   - **Item 2, what the roll of 0 to 9 after a damaging arrow decides** (from
      rr20's `fire1/fire-e5.vsf`, the cursor on EE at 9,4, the button at the
      run's start; EE's class byte `$E1A7` set to 128 + 16 x class, its
      Wisdom `$E1B4` set; `arrow-c0` .. `arrow-c7` at Wisdom 10, 128 runs
@@ -2829,7 +2844,7 @@ In this order (planned November 2026):
      bytes +0, +8 and +11; **nothing else in the record moves**: for a
      player the roll (Wisdom 13) decides nothing. `combatcheck.py --case
      fire-u --player-roll yes` 64/64 again.
-   - **fire-u's setup** (10.32, from rr28's `bes2/disk.d64`): T Speed 12,
+   - **Item 3, fire-u's setup** (10.32, from rr28's `bes2/disk.d64`): T Speed 12,
      Constitution and Life Force 40, Strength 9, Dexterity 13, Wisdom and
      Power 13, Size 9, Dodge 30, Parry 26, Armor 0, Melee 31, Missile 22,
      holding and owning our bow (Power 10, range 7, adjustment 0, break
@@ -2838,31 +2853,31 @@ In this order (planned November 2026):
      due **393 were fired: U died in 48 of 64 runs and the firing ended**;
      **379 reached U** (each drew its dodge roll: 96 % of the shots
      fired), 91 dodged, **288 did damage**.
-   - **A weapon breaking with blows still due** (`brk-parry`: rr9's
+   - **Item 4, a weapon breaking with blows still due** (`brk-parry`: rr9's
      `break-many` with T's Parry 127, so EE's blows are parried at 90;
      both blades break chance 15; EE Dexterity 31; 32 runs from the
      turn-end snapshot). **32/32**: 70 parries, EE's blade broke 6 times,
      **4 with blows still due** (2, 3, 5 and 2 left), and each time **the
      attack ended there**; T's blade broke 3 times on parried
      counter-blows and EE's attack went on, as 6.3 says.
-   - **A magic weapon against armor** (EE's blade magic; T wearing our
+   - **Item 5, a magic weapon against armor** (EE's blade magic; T wearing our
      mail, Power 2, break chance 15; 32 runs each). `mb-mail` (plain mail):
      **32/32 with the armor ignored**, no break roll, the full 10 or 15
      (39 damaging blows); the plain-blade reading (Power off, break roll)
      fits 6/32. `mb-mmail` (magic mail): **32/32 with the Power taken off
      and the break roll** (41 damaging blows, the mail broken 8 times);
      ignoring it 6/32. Both rows of 5.1's table.
-   - **A foe truly beside an archer** (`bow-adj`: EE Speed 3 holding our
+   - **Item 6, a foe truly beside an archer** (`bow-adj`: EE Speed 3 holding our
      bow on 5,4, T on 4,4; 32 runs from the room snapshot): **32/32**:
      EE's turn halved to 2 moves, no shot, a step away (to 5,5 17 times,
      5,3 9, 6,4 6), then **one shot** with the move left (Dexterity 13 / 8
      + 1 / 2); 29 arrows reached T, 17 hitting.
-   - **Readying a melee weapon before stepping** (`ready-melee`: EE Speed
+   - **Item 7, readying a melee weapon before stepping** (`ready-melee`: EE Speed
      3 owning our blade, holding nothing, on 5,4 beside T; 32 runs):
      **32/32**: the turn halved to 2, the blade readied (`$E1B7` 0 to 59)
      at one move, then the attack with 2 blows (4 x 1 / 2 + 1 - 1); its
      next turn 4 blows.
-   - **The player's menu with no weapon held** (`p-nowpn`: T owning our
+   - **Item 8, the player's menu with no weapon held** (`p-nowpn`: T owning our
      blade, holding nothing, 2 moves, EE Speed 0 on 5,4; `nw1.txt` the
      push east, `nw2.txt` the menu, one run each, deterministic): the push
      used **no move** and showed "select a melee weapon to use", then a
@@ -3055,7 +3070,7 @@ In this order (planned November 2026):
      became `17 0 | 84 59 1 | 84 51 1 | 84 50 1 | 84 81 2 254 50 0`: **the
      blade, the treasure 51, the treasure 50, then the gold**, and T's push
      onto 5,4 again "cannot carry more blades". With the area's door kept
-     after the new entries, the list is top first (movement 3.3): the dead
+     after the new entries, the list is top first (movement 5.3): the dead
      creature's things go down **gold first, then its possessions from the
      lowest number up**, the highest-numbered on top. The engine's choice
      (the gold on top) disagrees.

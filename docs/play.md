@@ -8,7 +8,7 @@ and finds its way by trying moves on clones of the game. Licensed CC BY
 format).
 
 ```
-acs play ADVENTURE --script FILE --seed N [--players 2] --save OUT.json [--trace OUT.jsonl]
+acs play ADVENTURE --script FILE --seed N [--players 2] --save OUT.json [--trace OUT.jsonl] [--platform pc|c64|amiga]
 ```
 
 The game starts with player 1 at the adventure's start; players 2.. join
@@ -91,7 +91,7 @@ world map's cell. THING is a master thing number or name (any case).
 | `expect alive`, `expect dead` | |
 | `expect won` | The adventure won (winning 4) by this player. |
 | `expect area [N]` | The player stands in an encounter area (area N). |
-| `expect life >= N` | Also `<=`, `>`, `<`, `==`. |
+| `expect life >= N` | Also `<=`, `>`, `<`, `==` (or `=`). |
 
 `walk`, `door`, `goto`, `take` and `bump` take `avoid-takes` after their
 numbers (`walk 5 3 avoid-takes`): the walk then never steps onto a square

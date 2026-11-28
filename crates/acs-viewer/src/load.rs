@@ -77,7 +77,17 @@ pub struct Loaded {
 /// the error is a message for the user.
 pub fn load(name: &str, bytes: Vec<u8>) -> Result<Loaded, String> {
     if acs_bundle::is_bundle(name, &bytes) {
-        let b = acs_bundle::read(&bytes).map_err(|e| e.to_string())?;
+        let zip = Path::new(name)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+        let b = acs_bundle::read(&bytes).map_err(|e| {
+            if zip {
+                // A downloaded archive, most likely: say so (README).
+                format!("{e} (a .zip is opened as a bundle; if it holds a disk image, unzip it first)")
+            } else {
+                e.to_string()
+            }
+        })?;
         return Ok(Loaded {
             decoded: Decoded {
                 adventure: b.adventure,
@@ -148,6 +158,10 @@ mod tests {
             .err()
             .unwrap()
             .contains("not a bundle"));
+        assert!(load("disks.zip", b"PK\x03\x04 not really".to_vec())
+            .err()
+            .unwrap()
+            .contains("unzip it first"));
     }
 
     /// A bundle opens with its art, which Native HD mode draws (content 2).

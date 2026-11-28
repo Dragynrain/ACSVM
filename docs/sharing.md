@@ -82,7 +82,9 @@ content.md 2), with EA's stock taken out and ours put in:
    a builder set's name and ratings takes our kit's, or new ones chosen
    with the author. Ones the author named and rated keep theirs.
 4. **Build the bundle** with the author's credits and licence, and our
-   kit's credits for the art (`acs bundle`).
+   kit's credits for the art. `acs bundle` takes a licence but no
+   credits, and only an Extended model, while `acs dump` writes a
+   Classic one, which the bundle reader refuses.
 5. **Check it.** A remake ships only when no picture in it matches a
    stock picture, and someone has played it to the end.
 
@@ -94,7 +96,7 @@ author's work and ours, is published.
 **What it needs.** A kit for each builder set's genre. The pirate kit
 exists; the fantasy kit is started, with its 46 creatures briefed in
 [art/fantasy-creatures.md](art/fantasy-creatures.md) for the first
-remakes, RoePipi's two *Coco's Adventures* disks. Steps 2, 3 and 5
+remakes, RoePipi's two *Coco's Adventures* disks. Steps 2 to 5
 need a tool that isn't written yet.
 
 **A remake looks different.** The map, rooms,

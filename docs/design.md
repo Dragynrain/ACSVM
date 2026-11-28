@@ -198,7 +198,7 @@ The reasons:
 | Mode | Works on | How |
 | --- | --- | --- |
 | Original | Every adventure | Original pixels, nearest-neighbor integer scaling, original palette, optional CRT filter |
-| Smoothed | Every adventure | A pixel-art upscaler (Scale2x twice, client.md 5) runs on the original tiles once at load. No new art needed |
+| Smoothed | Every adventure | A pixel-art upscaler (Scale2x twice, client.md 5) runs on the original tiles once, when the mode is first chosen. No new art needed |
 | HD pack | Tiles the pack covers | Replacement art matched by a hash of the original tile's pixels, like emulator texture packs. Unmatched tiles fall back to Smoothed |
 | Native HD | Our own adventures | The extended adventure format stores 128 px art directly |
 
@@ -211,7 +211,7 @@ The client's spec and Phase 5's plan are in [client.md](client.md). It stays on 
 - Tiles are egui textures: nearest-neighbor filtering for Original mode, linear for HD (client.md 5).
 - Tile size is recomputed from the window size every frame: whole-number multiples in Original mode, any size in the HD modes. Resizing, fullscreen, zoom and high-DPI screens all come from that one calculation. egui scales its panels to the display's pixel ratio.
 - The layout puts the map or room in the center, with side panels for status, inventory and the message log. On narrow screens the panels collapse into drawers, and touch works on tablets.
-- Smoothed mode upscales the tiles at load (Scale2x twice); nothing is cached between sessions, so the IndexedDB cache first planned here isn't needed (client.md 5).
+- Smoothed mode upscales the tiles when it is first chosen (Scale2x twice); nothing is cached between sessions, so the IndexedDB cache first planned here isn't needed (client.md 5).
 
 ### AI art pipeline
 

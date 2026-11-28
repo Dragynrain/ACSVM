@@ -125,7 +125,8 @@ def offer(value, wisdom):
 
 
 def main():
-    if len(sys.argv) < 4 and sys.argv[1:2] != ["check"]:
+    # Every action takes a third argument; learn a fourth too.
+    if len(sys.argv) < 4 or (sys.argv[1] == "learn" and len(sys.argv) < 5):
         raise SystemExit(__doc__)
     action, path = sys.argv[1], sys.argv[2]
     table = {} if action == "check" else load(path)

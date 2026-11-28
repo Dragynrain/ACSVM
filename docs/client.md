@@ -32,6 +32,7 @@ arithmetic in the client. The queries so far:
 | `Game::is_hindered` | An aggressive foe beside a player, which halves the bar at a turn's start (creatures 2.6) |
 | `Game::ready_refusal`, `Game::drop_refusal` | Why Ready or Drop of a thing would be refused, by the engine's own checks (inventory 4, 5.2): the inventory's buttons show only where they'd be taken |
 | `Game::fire_menu` | What FIRE does now: at once on the map, the cursor holding a missile weapon, else the menu of the missile weapons owned (combat 8.8) |
+| `Game::is_square` | Whether a square is one a player can stand on: on the world map, or inside a room that exists and isn't deleted (for tool placements such as `--place`) |
 
 ## 2. Layout
 
@@ -41,7 +42,7 @@ narrower than 900 points is **narrow** (`NARROW`, `app.rs`).
 
 | Area | Wide | Narrow |
 | --- | --- | --- |
-| Top bar | Menu and Info toggles, Open, Options, Help, Play, Back, Look, the adventure, Fullscreen | The same; it wraps |
+| Top bar | Menu and Info toggles, Open, Options, Help, Play, Back, Look, the adventure (with a button to the diagnostics when there are any), Fullscreen (desktop only: a browser has its own) | The same; it wraps |
 | Menu (left) | Shown; in play mode only from 1500 points wide, so the board keeps its room | Hidden until toggled; opening it closes Info |
 | Board (centre) | The map or room, the tile scale fitted to what is left | The same |
 | Info column (right) | Shown, 200 to 480 points and at most about a third of the window; long lines and rows of buttons wrap; scrolls when taller than the window | Hidden until toggled; opening it closes the Menu |
@@ -168,8 +169,12 @@ shows. [choice: a presentation, not a rule; the maintainer, November
 
 ## 4. Input
 
-- **Keyboard**: the original's eight directions and its commands
-  (`key_commands`, walk.rs: every press in a frame, in order). A held
+- **Keyboard**: the eight directions (arrows, WASD with Q, E, Z, C,
+  Home, PageUp, End, PageDown, the keypad) and Rest (Space, Enter,
+  keypad 5) (`key_commands`, walk.rs: every press in a frame, in order);
+  Escape cancels or leaves, Backspace (or the mouse's back button) is
+  Back, and Tab moves through the buttons. The other commands are the
+  info column's buttons. A held
   direction repeats at the gamepad's pace (after 0.35 s, every 0.18 s)
   whatever the system's key repeat; a held Space, Enter or keypad 5
   rests once. While a menu is open (Fire, Retire, Cast) Space and Enter
@@ -274,6 +279,12 @@ Sell and LeaveStore (stores 3.8). While the screen is up the info
 column's actions and inventory are greyed and FIRE (the pad's, a
 gamepad's) is hidden: the screen takes only its own keys. [choice]
 
+**Options > Simplify shops** (off by default, kept with the options,
+7.2) shows a store as a plain list instead: what it sells at its prices,
+what it would buy for what, and the way out; a step then leaves the
+store, as the engine has it, and so does Escape. Its lists scroll in a
+window no taller than the screen, the way out kept in view.
+
 ### 4.2 A new character
 
 A new game opens on a **New character** window over the board
@@ -297,12 +308,6 @@ player's colour and number at the square's corner, and the current
 player's square outlined in white when more than one plays. Players
 sharing a square show the topmost's picture and every badge.
 
-**Options > Simplify shops** (off by default, kept with the options,
-7.2) shows a store as a plain list instead: what it sells at its prices,
-what it would buy for what, and the way out; a step then leaves the
-store, as the engine has it, and so does Escape. Its lists scroll in a
-window no taller than the screen, the way out kept in view.
-
 **Add Someone**, **Rejoin** and **Join** ask the engine (characters
 6.2, 6.4): a round takes one newcomer, the first asked, so all three
 wait while one is waiting ("X joins at the end of the round"). The
@@ -315,7 +320,7 @@ someone leaves first.
 | Mode | What it draws |
 | --- | --- |
 | Original | The adventure's pixels, whole-number scaling |
-| Smoothed | The original tiles upscaled 4x once at load (Scale2x twice), drawn with linear filtering and mipmaps at any scale |
+| Smoothed | The original tiles upscaled 4x once, when a mode that needs them is first chosen (Scale2x twice), drawn with linear filtering and mipmaps at any scale |
 | HD pack | Replacement art for tiles whose hash a pack lists; the rest Smoothed |
 | Native HD | An Extended bundle's own art (content.md 2), keyed by picture number; the rest Smoothed. The default for a bundle with art. A room square is drawn in layers (`scene::layers`): wall or floor, the nearest space under the top thing (the ground it stands on), the top thing, then a resident, so art with transparent parts stands on its ground; anything else in the stack stays hidden, as in the original |
 
@@ -364,14 +369,16 @@ the tile shows, never traced.
   }
   ```
 
-  `name`, `license` and each `note` are free text (`note` optional).
+  `name`, `license` and each `note` are free text (`license` and `note`
+  optional).
   Several hashes may share one place. A later entry for a hash already
   listed is ignored. A file without the chunk is not a pack.
 
 *Hash.* FNV-1a, 64-bit (offset basis `cbf29ce484222325`, prime
-`100000001b3`), over the picture's RGBA bytes at its display size, row
-by row (16 x 16 x 4 = 1,024 bytes; a C64 picture's pixels doubled in
-width as shown). Written as 16 lowercase hexadecimal digits. The bytes
+`100000001b3`), over the picture's RGBA bytes at its own display size,
+row by row (16 x 16 x 4 = 1,024 bytes for an original's picture; a C64
+picture's pixels doubled in width as shown; a bundle's picture of
+another size at that size). Written as 16 lowercase hexadecimal digits. The bytes
 are after the adventure's palette, so a tile an adventure recolours is
 another tile: the replacement's colours are fixed. [choice]
 
@@ -386,7 +393,8 @@ image) is refused with a message and changes nothing.
 *Coverage.* The Lists menu's **HD pack** view shows the pack (name,
 license, tile size, entries) and, for the open adventure, its
 **coverage**: the pictures the pack replaces out of those that aren't
-blank (a picture of one colour is blank and not counted), as a count
+blank (a picture whose every pixel is one palette index is blank and
+not counted), as a count
 and a percentage; then every picture it misses, with the picture, its
 number and its hash. "Copy missing" copies the missing pictures as
 manifest entries (hash, `at` left 0, the picture number in `note`), the
@@ -501,9 +509,10 @@ with Rejoin instead, from the game's own list. That list starts with the
 characters the adventure's disk holds on its own roster (characters
 3.1), which join by Rejoin too and are not kept: the disk is not
 written, so every new game offers them again. Panel sizes are not kept. A
-screenshot run or a scripted walk (`--screenshot`, `--walk`, `--load`)
-neither reads nor writes any of it, and `--text-size` and
-`--colour-blind` win over the kept options. A kept value that can't be
+screenshot run or a scripted walk (`--screenshot`, `--seed`, `--walk`,
+`--place`, `--save`, `--load`) neither reads nor writes any of it.
+Otherwise `--text-size` and `--colour-blind` win over the kept options,
+and are kept with them from then on. A kept value that can't be
 read (damaged, or written by a newer build) is not overwritten: the
 first save sets it aside under `kept-unreadable` (`kept-unreadable-2`
 and on if that is taken), the session starts afresh, and a line says

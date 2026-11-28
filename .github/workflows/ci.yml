@@ -146,6 +146,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Every tracked script under scripts/, hooks and the research kit too.
       - run: git ls-files -z 'scripts/*.py' | xargs -0 python3 -m py_compile
-      # Placeholder: the clean-room hook's tests (scripts/hooks/test_cleanroom.py)
-      # read the research folder, which CI does not have. Its disk-free cases
-      # will run here once they are split out; until then it is not run in CI.
+      # The clean-room hook's disk-free cases: the disk is stubbed, since CI
+      # has no research folder (the disk cases run locally).
+      - run: python3 scripts/hooks/test_cleanroom.py --disk-free

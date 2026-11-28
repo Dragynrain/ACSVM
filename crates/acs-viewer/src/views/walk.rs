@@ -78,7 +78,7 @@ impl Kind {
     }
 }
 
-/// What a log line shows with Show more details off (client 3): play
+/// What a log line shows with Show more details off (client 3.4): play
 /// shows what a player at the original would know, the full line being
 /// for designers and testers.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,7 +102,7 @@ impl Plain {
     }
 }
 
-/// The plain form of `line`, the log line of `e` (client 3).
+/// The plain form of `line`, the log line of `e` (client 3.4).
 fn plain(e: &Event, line: &str) -> Plain {
     match e {
         // A creature's Life Force and Power, the cue numbers and the
@@ -377,7 +377,7 @@ impl Roster {
 pub struct Walk {
     pub game: Game,
     /// The log: each line's kind, its full text and what it shows with
-    /// Show more details off (client 3).
+    /// Show more details off (client 3.4).
     log: Vec<(Kind, String, Plain)>,
     /// Where the log scrolls next frame (client 3): a new long message's
     /// first line to the top, so its title is read first, then back to
@@ -463,7 +463,7 @@ impl Walk {
         let (game, ev) = Game::new(adv.clone(), seed, rules, first);
         let mut w = Walk::with(game.clone(), game);
         w.roster.note(&Command::Wait, &w.game, &ev);
-        // The seed is under Game options, not here (client 3).
+        // The seed is under Game options, not here (client 7.3).
         w.note("Arrows or WASD move, Space rests; Help > How to play has the full controls.".into());
         w.record(&ev);
         w
@@ -875,7 +875,7 @@ impl Walk {
 
     /// The log lines since the last call, for the screen reader region
     /// (client 7).
-    /// `details`: Show more details (client 3), as the log shows them.
+    /// `details`: Show more details (client 3.4), as the log shows them.
     pub fn take_unannounced(&mut self, details: bool) -> Vec<String> {
         let start = self.announced.saturating_sub(self.trimmed).min(self.log.len());
         self.announced = self.trimmed + self.log.len();
@@ -1135,7 +1135,7 @@ pub fn parse_commands(s: &str) -> Result<Vec<Command>, String> {
         .map(|t| {
             let t = t.to_ascii_lowercase();
             let bad =
-                || format!("unknown walk step {t:?} (n, ne, ..., wait, drop:T[:dir], gold:N[:dir], ready:T, cast:T[:me|pN|cS|X:Y], use:T[:me|pN|cS|X:Y], fire[:X:Y[:T]], retire[:save|destroy], save, buy:T, sell:T, leave, add[:NAME])");
+                || format!("unknown walk step {t:?} (n, ne, ..., wait or rest, idle, drop:T[:dir], gold:N[:dir], ready:T, cast:T[:me|pN|cS|X:Y], use:T[:me|pN|cS|X:Y], fire[:X:Y[:T]], retire[:save|destroy], save, buy:T, sell:T, leave, add[:NAME])");
             let mut parts = t.split(':');
             let head = parts.next().unwrap_or_default();
             let num = |p: Option<&str>| p.and_then(|n| n.parse::<u16>().ok()).ok_or_else(bad);
@@ -1655,7 +1655,7 @@ pub fn show(doc: &mut Doc, ui: &mut egui::Ui) {
                 let audio = &mut doc.audio;
                 let mut changed = ui
                     .checkbox(&mut audio.on, "Sound")
-                    .on_hover_text("Play Music's cues: placeholders until the finished set.")
+                    .on_hover_text("Play Music's cues (client 6).")
                     .changed();
                 let mut pct = (audio.volume * 100.0).round();
                 // A slider and its value are one widget a wrapping row can't
@@ -2755,7 +2755,7 @@ fn inventory_panel(
             }
             match kind {
                 Some(ThingKind::MagicSpell { power, .. }) => {
-                    // The chance only with more details (client 3).
+                    // The chance only with more details (client 3.4).
                     let cost = if details {
                         let chance = g.cast_chance(g.current(), t).unwrap_or(0);
                         format!("cost {power}, {chance}%")
@@ -2818,7 +2818,7 @@ fn personality(c: &Creature) -> String {
     )
 }
 
-/// The creatures in the player's room; with `details` (client 3), what
+/// The creatures in the player's room; with `details` (client 3.4), what
 /// the AI uses, and their alignment marks.
 fn creatures_panel(ui: &mut egui::Ui, g: &Game, details: bool) {
     let Location::Room { region, room, .. } = g.current_player().at else {
@@ -3176,7 +3176,7 @@ fn draw_room(
         }
     }
     // A mark in the corner of each creature's square shows its alignment,
-    // with more details on (client 3).
+    // with more details on (client 3.4).
     for c in reg
         .residents
         .iter()
@@ -3712,7 +3712,7 @@ end"
         assert_eq!(wraps.square(0, 0), Some((33, 25)));
     }
 
-    /// Show more details off (client 3): chances and a creature's moves
+    /// Show more details off (client 3.4): chances and a creature's moves
     /// left out, a creature's ratings and spells' insides hidden, a
     /// spell's message kept; on, every line in full.
     #[test]

@@ -71,7 +71,7 @@ A JSON object (UTF-8, written on one line). Fields:
 | Field | Meaning |
 | --- | --- |
 | `format` | Always `"acsvm-save"`. |
-| `version` | The save format version, now 5. A newer version is refused; versions 1 to 4 are read as 2.1 says. |
+| `version` | The save format version, now 5. A newer version, or 0, is refused; versions 1 to 4 are read as 2.1 says. |
 | `engine` | The engine version that wrote it (informational). |
 | `adventure` | `name`: the adventure's name; `fingerprint`: 16 hex digits identifying the decoded adventure (section 3). |
 | `seed`, `rules`, `first` | As given to `Game::new`. |

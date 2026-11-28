@@ -200,3 +200,18 @@ for the web, and running the tests.
 - Art, audio, our adventures and the screenshots above:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
 - Documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+
+Asset by asset, as each one states it now:
+
+- The pirate kit (`kits/pirates`) and First Voyage (`adventures/`):
+  CC BY-SA 4.0, in their `kit.toml` and `adventure.toml`.
+- The Play Music scores (`crates/acs-viewer/src/audio/music.rs`):
+  GPL-3.0-or-later as code, and also CC BY-SA 4.0, as its header says.
+- The title art (`crates/acs-viewer/assets/title.png`): art, so CC BY-SA
+  4.0 by the list above, though the file says nothing and sits in a
+  GPL-3.0 crate.
+- The UI font's glyphs (`docs/art/pirates-font.txt`): CC BY 4.0, in its
+  first line. The TTFs made from them (`crates/acs-viewer/assets/font.ttf`,
+  `font-bold.ttf`) state no licence. Open question: the font is art,
+  which the list above and CONTRIBUTING put under CC BY-SA 4.0; which
+  licence the glyphs and the TTFs take is not settled yet.

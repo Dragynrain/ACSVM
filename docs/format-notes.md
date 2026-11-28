@@ -285,14 +285,16 @@ when they are not 0xF0 is open; the model keeps them as `unknown_header_03`.
 ### Room items
 
 `x << 4 | y`, thing number (bits 0-6), parameter. 0xFF in the first byte marks
-a deleted item. All 110 items that fall outside their room sit at exactly
-square (15,14), off the edge of any room, so this looks like a stash square for
-things kept out of reach. The 9 items with bit 7 of the thing byte set are all
-at (15,14) as well. Meaning of the bit still unknown; it is kept as `flag`.
-The stash stays in the room's item list for now: Rid Room currently
-removes stash copies too, and moving them out would change Classic play
-before anyone knows what the original does. Extended rooms larger than
-15 x 14 will need the stash moved to its own list first.
+a deleted item. The 110 C64 items that fall outside their room, all at
+square (15,14), were first read as a stash square for things kept out of
+reach. They are not things: each is the gold-amount record that follows a
+placed Gold (see "Gold pile size: the next record" below), its thing and
+parameter bytes the pile's size. The 9 items with bit 7 of the thing byte
+set are such records too, the bit being part of the size. The decoder
+folds each record into its pile (`RoomItem::gold`) and drops a stray one,
+so no item at (15,14) reaches the model, and Rid Room and room sizes past
+15 x 14 have nothing there to meet. Bit 7 on a real item's thing byte
+(none in the corpus) is kept as `flag`.
 
 ### Doors (the portal table)
 
@@ -570,8 +572,8 @@ Seen by diffing scenario disks (C64):
 
 ## Open questions
 
-- Door y bit 7 (7 of 28 doors) and room item thing-byte bit 7 (9 items, all
-  at the stash square).
+- Door y bit 7 (7 of 28 doors). (Room item thing-byte bit 7 was the 9
+  gold-amount records; see Room items.)
 - Region bytes 0x59-0x6C: zero in all 210 C64 regions and 11 of 12 PC
   regions. **PC** region 1 holds "EARTH VALLEY" in screen codes there, an
   older name of that region, so possibly an editor buffer.

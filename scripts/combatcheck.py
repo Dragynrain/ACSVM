@@ -29,6 +29,11 @@ beside it), until the draws run out.
 
     python scripts/combatcheck.py RUNS.jsonl [--case NAME] [--reach trunc] [-v]
 
+The player's attack (capture.md 10.14.10, rr8): `player-friend` and
+`player-neutral-set`, T pushing into slot 0 on 5,4. A Speed 0 creature
+(capture.md 10.24, rr16 and rr20): `still-hurt`, `still-whole`,
+`still-enemy` and `still-bow`, slot 0 on 9,4.
+
 The player's FIRE (capture.md 10.24, 10.32): `fire-e5`, `fire-e3`,
 `fire-e0`, `ready-e5` (rr20), `kill-e5` (`--kill-roll`) and `fire-u`, the
 target another player (`--player-roll`) (rr28). rr31 (capture.md 10.35):
@@ -719,7 +724,7 @@ REACH = {
 }
 
 
-# The player's attack (combat 2.7, 7; capture.md 10.15): T (holding the
+# The player's attack (combat 2.7, 7; capture.md 10.14.10, rr8): T (holding the
 # blade, 5 of 6 moves left) pushes east into slot 0 on 5,4, a creature of
 # Constitution and Life Force 40 holding nothing, of this class (alignment
 # 0 thief .. 3 friend, plus 4 if aggressive) and Wisdom.

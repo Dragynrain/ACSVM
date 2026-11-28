@@ -70,7 +70,7 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --all
 cargo build -p acs-core -p acs-engine -p acs-bundle --target wasm32-unknown-unknown
 cargo clippy -p acs-viewer --target wasm32-unknown-unknown -- -D warnings
-cargo run -p acs-viewer --release -- FILE.D64 [--view room:1:0|play] [--seed N --walk n,e,wait] [--save s.json|--load s.json] [--size WxH --ppp 1] [--pad] [--details] [--render original|smoothed|hd|native] [--pack PACK.png] [--text-size PCT] [--colour-blind] [--screenshot out.png]   # docs/client.md 2
+cargo run -p acs-viewer --release -- FILE.D64 [--view room:1:0|play] [--seed N --walk n,e,wait] [--place R:N:X:Y] [--save s.json] [--load s.json] [--size WxH --ppp 1] [--pad] [--details] [--render original|smoothed|hd|native] [--pack PACK.png] [--text-size PCT] [--colour-blind] [--screenshot out.png]   # every flag: docs/usage.md, cli::USAGE
 scripts/web.sh serve                                    # trunk dev server, :8080
 scripts/web.sh build                                    # static site in target/web
 cargo run -p acs-cli -- dump FILE.D64 -v -o out.json
@@ -80,8 +80,8 @@ cargo run -p acs-cli -- build SRC_DIR -o OUT.advx          # an adventure source
 cargo run -p acs-cli -- bundle MODEL.json -o OUT.advx [--art ATLAS.png --tile 64]   # Extended bundle from model JSON (content.md 2)
 cargo run -p acs-cli --release -- play FILE --script S.txt --seed N [--players 2] --save s.json [--trace t.jsonl]   # scripted playthrough (docs/play.md)
 cargo run -p acs-capture --release -- run move-basic --snapshot RUN/start.vsf --disk RUN/disk.d64 --out RUN [--jobs 4]  # docs/capture.md 4
-python scripts/combatcheck.py RUNS.jsonl [--case NAME] [-v]   # combat rules vs a case's runs, roll by roll (capture.md 10.14.9-10, 10.16)
-python scripts/storeread.py table|check ...           # store screens to text, sell offers vs stores 5.1 (capture.md 10.17)
+python scripts/combatcheck.py RUNS.jsonl [--case NAME] [-v]   # combat rules vs a case's runs, roll by roll (capture.md 10.14.9-10, 10.15, 10.16, 10.24, 10.32, 10.35)
+python scripts/storeread.py learn|read|table|check ...   # store screens to text, sell offers vs stores 5.1 (capture.md 10.17)
 python scripts/charcheck.py RUNS.jsonl [-v]          # new-character sweep vs characters 1-2, draw by draw (capture.md 10.18)
 python scripts/encountercheck.py RUNS.jsonl --records 5:60 [--patch ..] [--empty 7]   # map-encounter sweep vs encounters 2-5, step by step (capture.md 10.20)
 python scripts/hdpack.py build ATLAS.png MANIFEST.json OUT.png | check PACK.png | hashes DUMP.json   # HD packs (client.md 5)
@@ -110,6 +110,10 @@ Write CLI output and viewer screenshots for real adventures outside the repo
   `MODEL_VERSION` when meaning changes).
 - `graphics.rs`, `text.rs`, `disk.rs`, `adf.rs` (Amiga disk images), `bits.rs`:
   codecs and helpers.
+- `encode.rs`: model to bytes (things' property bytes) for adventures we build.
+- `limits.rs`: the Classic and Extended profiles and the size limits of each.
+- `reflow.rs`: a Classic long message's stored lines as paragraphs.
+- `error.rs`: error and diagnostic types.
 - `scene.rs`: what each room square shows (walls, floor = thing 127, item
   stacks top first, residents) and the region grid. Layout only, no drawing.
 - `crates/acs-engine`: rules, no GUI (Rust 1.85). `Game::new(adv, seed, rules,
@@ -129,7 +133,8 @@ Write CLI output and viewer screenshots for real adventures outside the repo
   (the roll after a map step; the four areas are rooms 1..4 of a map
   region 0 the game keeps, `Game::region(0)`), `characters.rs` rolling a new character
   (`CreatePlayer`, `Newcomer::Create`), names and the profile's marks;
-  `save.rs` save files, a replay of the command log
+  `stores.rs` opening a store, buying, selling back and leaving; `rng.rs`
+  the one `Rng`; `save.rs` save files, a replay of the command log
   (`docs/saves.md`); `describe` turns
   events into log lines. Live creatures are the region's 16 resident slots, edited in place. Tests reuse acs-core's fixture builder via `#[path]`.
 - `crates/acs-bundle`: Extended bundles (`.advx`, content.md 2): read,
@@ -145,7 +150,8 @@ Write CLI output and viewer screenshots for real adventures outside the repo
   creatures, provenance; CC BY-SA 4.0. An adventure takes only what it
   names.
 - `crates/acs-cli`: the `acs` binary (`dump`, `pictures`, `extract`, `build`,
-  `bundle`, `play`).
+  `bundle`, `play`); `play.rs` is `acs play`'s driver, `script.rs` its
+  walkthrough format (docs/play.md).
 - `crates/acs-capture`: the capture harness (tool crate, not wasm): drives
   VICE 3.10 (`ACSVM_VICE`: its folder or `x64sc`) over its binary
   monitor; scenario disks are our blocks over the user's blank adventure

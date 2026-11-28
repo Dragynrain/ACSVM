@@ -103,7 +103,7 @@ pub struct Doc {
     pub pick: bool,
     /// Play mode's bar never drains (design.md, Play options).
     pub turn_based: bool,
-    /// Play mode shows what a designer would see (client 3): creatures'
+    /// Play mode shows what a designer would see (client 3.4): creatures'
     /// ratings and alignment, chances, how spells work; off, only what a
     /// player of the original would know. Explore always shows it all.
     pub details: bool,
@@ -483,7 +483,20 @@ impl Viewer {
             doc.details = true;
         }
         if let (Some(m), Some(doc)) = (start.render, &mut v.doc) {
-            doc.tiles.set_mode(&cc.egui_ctx, m);
+            if doc.tiles.offers(m) {
+                doc.tiles.set_mode(&cc.egui_ctx, m);
+            } else {
+                // HD pack needs --pack, Native HD a bundle with its own art.
+                eprintln!(
+                    "--render {}: not offered here ({}), staying in {}",
+                    m.label(),
+                    match m {
+                        crate::tiles::RenderMode::HdPack => "no HD pack loaded; add --pack",
+                        _ => "the adventure has no art of its own",
+                    },
+                    doc.tiles.mode().label()
+                );
+            }
         }
         if let Some(p) = start.load {
             let bytes = load::read_file(&p);

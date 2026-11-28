@@ -88,20 +88,24 @@ the same drawing as an HD pack's replacements (linear filtering,
 mipmaps, the largest scale that fits), keyed by picture number instead
 of hash. A picture without HD art is drawn Smoothed.
 
-**Loading** checks, in order: the zip, the two required entries, the
-manifest's format, version and features, the model's version, the
-profile (`extended`; a Classic model in a bundle is refused, since
-Classic means decoded from an original file), the limits
-(`limits::check` against the model's own `limits`, and those limits
-within `Limits::EXTENDED`), the model's shape (below), and the art
-(atlas decodes, tile divides it, every place and picture number in
+**Loading** checks, in order: the zip (entry paths, names held once,
+the compression), the two required entries (each, as any entry read, at
+most 64 MiB unpacked, `ENTRY_MAX`), the manifest's format, version and
+features, the model's version, the profile (`extended`; a Classic model
+in a bundle is refused, since Classic means decoded from an original
+file), the limits (the model's own `limits` within `Limits::EXTENDED`,
+then `limits::check` against them), the model's shape (below), that
+`endings` is listed exactly when there are endings, and the art (the
+atlas at most 256 MiB decoded, `DECODED_MAX`, checked from its header
+before decoding; the tile divides it; every place and picture number in
 range). Each failure is one message naming the entry; nothing loads in
 part.
 
 The shape is what the engine and the viewer index without checking:
 
-- each picture 1 to 16 square with its pixels filling it, though
-  pictures need not share a size;
+- each picture any rectangle from 1 x 1 to 16 x 16, its pixel 1 or 2
+  wide (`pixel_aspect`), with its pixels filling it, though pictures
+  need not share a size;
 - each thing's fields fit its property bytes
   (`acs_core::encode::thing_props`: weight, value, power, range, break
   chance, attack adjustment within 3.4's ranges);
@@ -155,7 +159,7 @@ CC BY-SA 4.0); the bundle is build output. Code: `crates/acs-build`.
 | `pictures.toml` | The art atlas and the picture list (optional with a kit, 4.2) |
 | `things.toml` | The master thing list |
 | `creatures.toml` | The master creature list |
-| `messages.toml` | Long and short messages |
+| `messages.toml` | Long and short messages (optional: without it there are none) |
 | `world.toml` | Terrain, the map, its doors and its encounters |
 | `regions/*.toml` | One region each, in file-name order (`01-port.toml`, ...) |
 
@@ -202,6 +206,13 @@ room = "cliffs.hollow"            # a room it is placed in ("region.room")
 message = "win"                   # a long message key: the end screen's text
 ```
 
+Only `name` is required. `byline` and `intro` default to empty,
+`license` to CC BY-SA 4.0, `theme` to fantasy and `palette` to black,
+cyan, magenta and white. `[gold]` and `[area_door]` are required, each
+with its picture; `[floor]` is optional, its pictures the blank picture
+when left out. `player_pictures` names pictures only: a thing or
+creature that shares a picture's key is not taken from a kit for it.
+
 Endings make the bundle list the `endings` feature. Each trigger must be
 placed in its room and hold a spell (a space's or portal's `access =
 { spell = .. }`, the others' `spell`), or the build fails.
@@ -237,6 +248,10 @@ pixels count as colour 0, the background), and each pixel takes the
 nearest palette colour (squared RGB distance, the lower index on a
 tie). [choice]
 
+An atlas (the adventure's or a kit's) lists at most
+`Limits::EXTENDED.pictures` (1,024) pictures, or the build stops before
+cutting its tiles.
+
 The bundle's atlas is 16 tiles wide and as many rows as the pictures
 need, and its decoded RGBA must stay within the reader's 256 MiB
 (`DECODED_MAX`, 2): `16 x ceil(pictures / 16) x tile² x 4` bytes at
@@ -267,7 +282,10 @@ may_add = 0             # how many ACS may add (15 = many)
 `custom_space`, `obstacle`, `custom_obstacle` and `store` (room floors
 are the built-in floor and border only). Each takes the model's fields
 for its kind (`ThingKind`), by these names; a field its kind doesn't
-take is an error:
+take is an error. A magic item, a magic spell and a custom space must
+have a `spell` (an obstacle's and a custom obstacle's is optional,
+default `nothing`); a missile weapon must have its `range`; a custom
+space must have its `trigger`.
 
 | Field | Kinds | Values |
 | --- | --- | --- |
@@ -282,8 +300,8 @@ take is an error:
 | `access` | space | as for a portal |
 | `destroy_needed` | portal, custom space | |
 | `trigger`, `choice` | custom space | `dropped_here`, `moved_onto`, `owners_of`, `non_owners_of`; `thing` or `spell_parameter` |
-| `bump` | obstacle, custom obstacle | the bump runs the spell (5.5) |
-| `placed_parameter` | custom obstacle | the placement's parameter replaces the spell's (5.8) |
+| `bump` | obstacle, custom obstacle | the bump runs the spell (movement 5.5) |
+| `placed_parameter` | custom obstacle | the placement's parameter replaces the spell's (movement 5.8) |
 | `blocked`, `spell_message` | as the kind has the model's two message slots | a short message key, or `{ key = K, shown = false }` to keep it but not show it |
 
 **Numbers** follow the original's lists: carriable things (treasure to
@@ -422,7 +440,7 @@ terrains take numbers 12..15 (at most four), the others 0..11 and then
 `limits.terrain_types` of 16 there are at most 12 ordinary terrains,
 and each raise of it adds one. Every cell of door terrain
 needs a `[[door]]`, and a door must stand on door terrain. Doors are
-numbered in file order. `{ spell = KEY }` names a magic spell or magic
+numbered in file order, and a cell holds one door at most. `{ spell = KEY }` names a magic spell or magic
 item, whose spell runs (the engine runs no other kind's, movement 4.3).
 The four encounter areas keep the model's stock lists and door
 table.
@@ -483,7 +501,11 @@ square. A table is one of:
   resident's `things` none.
 
 Only portals, obstacles and custom obstacles may replace a wall square
-(movement 5.2), and a resident must stand inside. Rooms are numbered
+(movement 5.2), and a resident must stand inside. `"wall"` goes only on
+the edge (inside, use an obstacle) and `"floor"` only inside. A room
+holds at most `limits.creatures_per_room` residents, and a region at
+most 255 portals that lead somewhere (a portal's parameter, its door
+table index, is one byte). Rooms are numbered
 from 0 in file order. Portals' door table entries are numbered from 1
 (the C64 editor's way), written where they fit the 2-byte format, and
 each portal item carries its destination, which is what the engine
@@ -538,6 +560,8 @@ Then:
   it uses: the pirate kit's 202 pictures would pass the limit alone.
   [choice: any string value counts, so a name or text that happens to
   equal a kit key takes that entry too; that costs a slot, nothing else.]
+  The one exception is `player_pictures`, whose values take only the
+  kit's pictures of those keys, never a thing or creature (3.2).
 - Taken kit entries come first, in the kit's order, then the
   adventure's own; numbering then runs as in 3.4 and 3.6. An adventure
   entry with a kit entry's key replaces it, in the kit entry's place.
@@ -555,13 +579,16 @@ outside the repository (`ACSVM-research/art/pirates`,
 Things and creatures are named and rated for this kit alone, never
 from the original's builder sets (design.md, "Our own spy"):
 
-- **Weapons and armour** span the ranges in 3.4 from a gutting knife to
-  a blunderbuss, so a designer can pace a game by what's for sale.
+- **Weapons and armour** run from a gutting knife to a blunderbuss
+  (Power 1 to 13, attack adjustment -15 to +15, inside 3.4's ranges), so
+  a designer can pace a game by what's for sale.
 - **People** come in three bands, deckhand to captain, by Constitution,
-  skills and gear; **beasts** have no gear and rely on Size and
-  Strength; **the dead** (skeletons, the drowned, ghosts) take
-  `only_magic` or `non_magic_half` magic defence, so the kit's few
-  magic weapons matter.
+  skills and gear; **beasts** carry only natural weapons (teeth, claws,
+  pincers, a beak, a sting, a tentacle) and rely on Size and Strength;
+  **the dead** (skeletons, the drowned, ghosts) take `only_magic` or
+  `non_magic_half` magic defence. The kit's one magic weapon is the
+  grave touch of the drowned captain and the ghost, so an adventure that
+  wants the dead beaten adds its own.
 - **Doors** are one portal per door picture and wall (`wooden_door_hull`
   and so on), all open and two-way; locks are the adventure's to add
   (an adventure entry with the same key, 4.2).

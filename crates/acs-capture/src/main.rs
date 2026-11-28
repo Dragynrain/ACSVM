@@ -82,7 +82,7 @@ struct Cli {
 enum Cmd {
     /// Write a scenario adventure disk (docs/capture.md section 7).
     Scenario {
-        /// Scenario name: move-basic.
+        /// Scenario name: move-basic, or loose (docs/capture.md 10.8).
         name: String,
         /// Output .d64 (outside the repository).
         out: PathBuf,
@@ -92,7 +92,9 @@ enum Cmd {
         template: Option<PathBuf>,
         /// Also write a retired player of ours with these stats (`key=value`
         /// pairs over move-basic's rolled player: con, lf, str, dex, spd,
-        /// wis, pow, size, dodge, parry, melee, missile, name).
+        /// wis, pow, size, dodge, parry, armor, melee, missile, name; own,
+        /// hold and wear take our kit (blade, bow, mail; own joins them
+        /// with +), md 0..3, gold 0..25000, goods the values to sell).
         #[arg(long)]
         player: Option<String>,
         /// Also put an obstacle on room square 5,4 (east of the entry).
@@ -236,7 +238,9 @@ enum Cmd {
         /// Experiment: move-basic (world map) or move-room (the same pushes
         /// in the room behind the map door; the snapshot is taken there);
         /// refuse (docs/capture.md 10.2: from the first turn of a disk made
-        /// with --obstacle and a fast player).
+        /// with --obstacle and a fast player); acts (a table of cases,
+        /// 10.8), weight, cast, profile-check, item, drift, turns (10.10)
+        /// or mem (watched bytes and rolls, 10.12).
         name: String,
         /// Snapshot taken at the scenario's first player turn.
         #[arg(long)]

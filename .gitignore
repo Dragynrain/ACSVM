@@ -1,33 +1,77 @@
 # --- Forbidden material: disk images, adventures, archives (see CONTRIBUTING.md) ---
 # Never commit EA material or any adventure data. These patterns are enforced
-# again by scripts/check-forbidden-files.sh (pre-commit hook and CI).
+# again by scripts/check-forbidden-files.sh (pre-commit hook and CI), whose
+# list this follows; the check is the one that counts.
+# Disk and tape images
 *.d64
 *.D64
+*.d71
+*.d80
+*.d81
+*.d82
+*.g64
+*.x64
+*.nib
 *.dsk
 *.DSK
 *.adf
 *.ADF
+*.adz
+*.dms
+*.ipf
+*.hdf
+*.st
+*.img
+*.ima
+*.imd
+*.td0
+*.iso
+*.t64
+*.T64
+*.tap
+# Adventures and C64 program files
 *.fpy
 *.FPY
 *.hrd
 *.HRD
 *.prg
 *.PRG
-*.t64
-*.T64
+*.[pPsSuUrR][0-9][0-9]
+*.lnx
 *.crt
 *.CRT
-*.zip
+# Emulator snapshots and ROMs
+*.vsf
+*.rom
+# Bundles (build output) and archives
 *.advx
+*.zip
 *.ZIP
+*.7z
+*.rar
+*.lha
+*.lzh
+*.cab
+*.gz
+*.tgz
+*.xz
+*.bz2
+*.zst
+*.tar
 
 # --- Build output ---
 /target/
 **/*.rs.bk
 
-# --- Inspector output (decoded adventure data is derived from user files) ---
+# --- Python bytecode ---
+__pycache__/
+*.pyc
+
+# --- Inspector and player output (derived from user files) ---
 /out/
 *.acs.json
+*.acsave.json
+*.jsonl
 
 # --- Editors / OS ---
 .vscode/
@@ -36,9 +80,5 @@
 .DS_Store
 Thumbs.db
 
-# Local Claude Code settings
+# --- Local Claude Code settings ---
 .claude/settings.local.json
-
-# Python bytecode
-__pycache__/
-*.pyc
