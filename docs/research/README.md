@@ -250,6 +250,25 @@ mode `spec-only`), so it implements from the spec alone. A reviewer that
 read a findings file breaking the plain-language rule is a disposable
 subagent: its report gives line numbers, never the passage.
 
+The hook (`scripts/hooks/cleanroom.py`) is a tripwire, not a sandbox. It
+reads the paths in a tool's input and every word of a shell command,
+resolved against each folder the command may run in (its cwd and any
+`cd`, `pushd`, `Set-Location` or `git -C` in it), in every spelling
+Windows accepts (Git Bash `/d/`, `\\?\` and UNC forms, drive-relative
+`D:x`, 8.3 short names, trailing dots, `:stream` suffixes, and the real
+path through junctions, links and subst drives). Searches, listings,
+copies and archives (`rg`, `find`, `cp -r`, `tar`, `robocopy`,
+`Compress-Archive` and the like) count as recursive, from the cwd when
+they name no folder. It also denies commands that make links, junctions
+or drives into the research folder, or that name it and build words at
+run time (`$`, backticks, `%VAR%`); in `spec-only`, any shell started
+under `ACSVM-research\research\` and any recursive search whose root
+holds `docs/research/` unless its glob or file type keeps it off the
+briefs. Wildcards are resolved against the disk (names only) within a
+time budget; an overrun or any error denies the call. Its cases are
+`scripts/hooks/test_cleanroom.py` (`--disk-free` runs those that need no
+research folder, as CI does).
+
 ### 7.2 Standing authorization
 
 Running `/research-queue` is the maintainer's authorization of section 1

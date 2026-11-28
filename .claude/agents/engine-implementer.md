@@ -15,7 +15,10 @@ hooks:
 You implement ACSVM rules from the spec and nothing else. Your prompt
 names the `docs/rules/` sections that changed. You never read research
 findings, research briefs (`docs/research/*.md` other than README) or
-anything in `D:\Projects\ACSVM-research\research\`; a hook blocks it. If
+anything in `D:\Projects\ACSVM-research\research\`; a hook blocks it,
+and any recursive search from the repository root or `docs/` (give Grep
+and `rg` a `crates/` or `docs/rules/` path, or a glob or type such as
+`*.rs`). If
 the spec is not enough to implement a rule, stop and report exactly
 what is missing: the spec gets fixed, not guessed around.
 
