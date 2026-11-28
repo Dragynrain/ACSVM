@@ -3283,7 +3283,72 @@ fn a_thing_in_hand_but_not_owned_goes_down_at_a_death() {
             "{ev:?}"
         );
         assert_eq!(stack(&g, 0, 5, 3), vec![OPEN0]);
-        assert_eq!(g.adventure().regions[0].residents[1].weapon, 0);
+        // The dead slot keeps its weapon, unread (saves' fingerprints).
+        assert_eq!(g.region(1).unwrap().residents[1].weapon, OPEN0);
+        assert!(g.creature(1, 1).is_none());
+    });
+}
+
+#[test]
+fn a_dead_residents_stale_weapon_is_never_dropped_again_or_reused() {
+    // 7.2 (the engine's choice): the slot's weapon is left as it was; a
+    // second Kill All finds nobody there, and a summons into the slot
+    // brings its own record, not the stale weapon.
+    const OPEN0: u16 = 6;
+    both(|p| {
+        let mut a = adventure(p);
+        a.things[OPEN0 as usize - 1].kind = ThingKind::MeleeWeapon {
+            picture: 6,
+            disappears_after_use: false,
+            carry: Carry { weight: 0, value: 0 },
+            stats: WeaponStats {
+                power: 3,
+                range: None,
+                break_chance: 0,
+                attack_adjustment: 0,
+                usable_by_anyone: true,
+                magic: false,
+            },
+        };
+        put_creature(&mut a, 0, 5, 3, |c| {
+            c.strategy.alignment = Alignment::Friend;
+            c.weapon = OPEN0;
+        });
+        let imp_weapon = a.creatures[IMP as usize - 1].weapon;
+        assert_ne!(imp_weapon, OPEN0);
+        let mut g = start(
+            a,
+            2,
+            2,
+            PlayerSetup {
+                possessions: vec![DOOM, AMULET, CALL],
+                ..setup()
+            },
+        );
+        let doom = Command::Cast {
+            thing: DOOM,
+            at: None,
+            target: Some(cr(0)),
+        };
+        let ev = g.apply(doom.clone());
+        assert!(
+            ev.iter()
+                .any(|e| matches!(e, Event::Died { who, .. } if *who == cr(0))),
+            "{ev:?}"
+        );
+        assert_eq!(g.region(1).unwrap().residents[0].weapon, OPEN0);
+        let ev = g.apply(doom);
+        assert!(!ev.iter().any(|e| matches!(e, Event::Died { .. })), "{ev:?}");
+        assert_eq!(stack(&g, 0, 5, 3), vec![OPEN0]);
+        let ev = g.apply(Command::Cast {
+            thing: CALL,
+            at: None,
+            target: None,
+        });
+        assert_eq!(summoned(&ev).map(|s| s.0), Some(0), "{ev:?}");
+        let c = g.creature(1, 0).expect("summoned");
+        assert_eq!(c.weapon, imp_weapon);
+        assert_eq!(stack(&g, 0, 5, 3), vec![OPEN0]);
     });
 }
 

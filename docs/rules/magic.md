@@ -799,8 +799,12 @@ Combat will reuse this; spells are the first thing that can kill.
    owner may use are lost, whatever they weigh; a drop spell does not go
    off. A weapon in hand or armor worn that is not among the possessions
    (bundles and Classic data allow it) counts among them: it goes down
-   by its number, or is lost by the same marks, and the slot clears
-   [unknown: the engine's choice]. (Superseded: the engine's earlier choices of the gold on top, and
+   by its number, or is lost by the same marks, and a player's slot
+   clears [unknown: the engine's choice]. A dead resident's weapon and
+   armor slots are left as they were, unread: nothing reads a slot not in
+   use, a creature made in it replaces the whole record, and leaving them
+   keeps save state fingerprints stable ([saves](../saves.md)) [the
+   engine's choice]. (Superseded: the engine's earlier choices of the gold on top, and
    of losing a weapon only when it both weighed 0 and was owner-only.)
    Owner-only armor was not run; the engine treats it as the weapon. On
    the world map everything is lost. One `Died` event lists what was

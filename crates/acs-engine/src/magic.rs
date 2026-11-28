@@ -1304,8 +1304,10 @@ impl Game {
                     c.in_use = false;
                     c.possessions.clear();
                     c.wealth = 0;
-                    c.weapon = 0;
-                    c.armor = 0;
+                    // 7.2 (the engine's choice): the weapon and armor
+                    // slots are left as they were. Nothing reads a slot
+                    // not in use, a reuse replaces the whole record, and
+                    // clearing them would change saves' state fingerprints.
                 }
                 // Creatures 2.4 (engine choice): a death keeps the slot's
                 // random mark; its carried moves (5.4) go.
