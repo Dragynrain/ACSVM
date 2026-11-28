@@ -104,6 +104,12 @@ impl Limits {
     }
 }
 
+/// Most world map encounter records (encounters 1.1), in every profile:
+/// record `r` places its copy on a fixed square of the 15 x 10 area
+/// (encounters 2.6) and the copies share slots 8..15 of the map region, so
+/// the count is a rule of the areas, not a size `Limits` can raise.
+pub const WORLD_ENCOUNTERS: usize = crate::layout::world_map::CREATURE_COUNT;
+
 /// One place where an adventure exceeds its limits.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Violation {
@@ -139,6 +145,11 @@ pub fn check(adv: &Adventure) -> Vec<Violation> {
     cap("world width".into(), width, l.world_size);
     cap("terrain types".into(), w.terrain.len(), l.terrain_types);
     cap("map doors".into(), w.doors.len(), l.map_doors);
+    cap(
+        "world encounters".into(),
+        w.random_creatures.len(),
+        WORLD_ENCOUNTERS as u16,
+    );
     cap("regions".into(), adv.regions.len(), l.regions);
     cap("things".into(), adv.things.len(), l.things);
     cap("creatures".into(), adv.creatures.len(), l.creatures);

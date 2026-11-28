@@ -4,10 +4,9 @@
 //! (`docs/rules/characters.md`).
 
 use crate::game::{Game, PlayerSetup, NAME_MAX};
-use crate::inventory::GOLD;
 use crate::rng::Rng;
 use crate::{Event, Location, Who};
-use acs_core::model::{Adventure, MagicDefense, PictureId, ThingId, ThingKind};
+use acs_core::model::{Adventure, MagicDefense, PictureId, ThingId};
 use serde::{Deserialize, Serialize};
 
 /// Wisdom from which a new character has magic defense level 1
@@ -124,10 +123,14 @@ pub fn from_another_adventure(p: &crate::Player, picture: Option<PictureId>) -> 
 /// 3.1: an entry of the adventure's own roster (`Adventure::retired_players`)
 /// as the record `Rejoin` brings back: every rating, Life Force and Power
 /// as saved, each possession once per count, its gold, the weapon held and
-/// armor worn, its place (a region of 0 is the world map) and picture.
+/// armor worn, its place (region 0, room 0 is the world map; region 0 with another
+/// room an encounter area, which `Rejoin` sends to the start) and picture.
 pub fn from_roster(c: &acs_core::model::Creature) -> crate::Player {
     let at = match c.region {
-        0 => Location::World { x: c.x, y: c.y },
+        // Encounters 7.6: a record retired in an encounter area (region 0,
+        // room 1..=4) keeps that place, which `Rejoin` never takes back
+        // (`Game::free_place`): it starts at the adventure's start.
+        0 if c.room == 0 => Location::World { x: c.x, y: c.y },
         region => Location::Room {
             region,
             room: c.room,
@@ -298,9 +301,10 @@ impl Game {
     /// dead by now is offered nothing. Saved (7.3): the whole record, Life
     /// Force raised to Constitution, goes to the front end (the engine has
     /// no roster yet). Destroyed: on the map nothing is put down (7.4); in a
-    /// room the gold as one pile, then the possessions that go down (held
-    /// weapon and worn armor among them, `goes_down_on_destroy`) in thing
-    /// number order, each on top of the last (7.5). Either way only the slot is freed (7.6), and the
+    /// room what a death leaves (`leave_remains`, magic 7.2): the gold as
+    /// one pile, then the possessions that go down (held weapon and worn
+    /// armor among them) in thing number order, each on top of the last
+    /// (7.5). Either way only the slot is freed (7.6), and the
     /// reversals due for it are dropped (7.3). A Destroy, on the map or in
     /// a room, is no save point (7.4, 7.5).
     /// True when a Save was taken: the round's end then saves the game
@@ -325,20 +329,12 @@ impl Game {
             saved = Some(Box::new(record));
         } else if let Location::Room { region, room, x, y } = at {
             let p = &mut self.players[player];
-            let mut things = std::mem::take(&mut p.possessions);
+            let things = std::mem::take(&mut p.possessions);
             let gold = std::mem::take(&mut p.gold);
+            left = self.leave_remains(who, region, room, x, y, gold, things);
+            let p = &mut self.players[player];
             p.weapon = None;
             p.armor = None;
-            if gold > 0 {
-                self.put_gold(region, room, x, y, gold);
-                left.push((GOLD, gold));
-            }
-            things.retain(|&t| self.goes_down_on_destroy(t));
-            things.sort_unstable();
-            for t in things {
-                self.put_on_top(region, room, x, y, t, 1);
-                left.push((t, 1));
-            }
         }
         self.players[player].alive = false;
         self.reversals.retain(|r| r.who != who);
@@ -350,17 +346,6 @@ impl Game {
             self.close_if_empty(room, ev);
         }
         save
-    }
-
-    /// Whether a possession goes down on a Destroy in a room (7.5): never
-    /// a spell, nor a weapon or armor only its owner may use, whatever it
-    /// weighs (1, a death's test, magic 7.2); every other thing does,
-    /// whoever else is in play and whatever its "ACS may add" count (2).
-    fn goes_down_on_destroy(&self, thing: ThingId) -> bool {
-        let Some(t) = self.thing(thing) else {
-            return true;
-        };
-        !matches!(t.kind, ThingKind::MagicSpell { .. }) && !crate::magic::owner_only(&t.kind)
     }
 }
 
@@ -449,8 +434,30 @@ mod tests {
             }
         );
         assert_eq!((p.picture, p.alive), (Some(7), true));
-        let map = from_roster(&Creature { region: 0, ..c });
+        let map = from_roster(&Creature {
+            region: 0,
+            room: 0,
+            ..c.clone()
+        });
         assert_eq!(map.at, Location::World { x: 5, y: 2 });
+        // Encounters 7.6: retired in an encounter area, it keeps the
+        // area's place, which `Rejoin` never takes back.
+        let area = from_roster(&Creature {
+            region: 0,
+            room: 2,
+            x: 12,
+            y: 4,
+            ..c
+        });
+        assert_eq!(
+            area.at,
+            Location::Room {
+                region: 0,
+                room: 2,
+                x: 12,
+                y: 4
+            }
+        );
     }
 
     #[test]

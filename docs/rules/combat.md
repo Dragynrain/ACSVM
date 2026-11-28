@@ -358,7 +358,11 @@ Constitution (capture.md 10.39, run rr35, 2026-11-16, no research pass).
    move (3 to 2) and fired at once, in the same turn, 2 shots. [research:
    third pass; capture: bow-ready, 16 runs, the held-weapon byte showing
    the bow from the first turn] **Engine:** beside as 1.7; the
-   lowest-numbered of the kind ([manual]). The engine readies after the smartness check for
+   lowest-numbered of the kind ([manual]), and only when it holds none of
+   that kind: one holding a missile weapon with no foe beside keeps it,
+   though it owns a lower-numbered one, as "keeps what it holds" says.
+   (Superseded: the engine's earlier switch to the lowest-numbered
+   missile weapon, a move, which no capture showed.) The engine readies after the smartness check for
    casting (creatures 6.6), so a creature that casts doesn't ready. On a
    turn with an overburdened drop (creatures 8.1.2) that leaves it no
    move, it does not ready: the turn ends at the drop and the weapon is

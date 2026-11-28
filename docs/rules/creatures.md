@@ -1118,7 +1118,16 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
    "(name) finds gold worth N and now has M" and waits for the button.
    [capture: thief, 64 runs] (The amounts there, 512 and 1,361, came
    from our disks lacking a pile's size record: inventory 2.5.)
-   **Engine:** takes it from beside, and the turn ends.
+   **Engine:** takes it from beside, and the turn ends. What becomes of
+   the moves left after the take is [unknown]: the captures saw the turn
+   end, not whether the moves left are idled (each with its healing roll,
+   [magic](magic.md) 5.3.1) or dropped. **Engine:** the take spends no
+   move of its own, so every move the creature had left when it took the
+   thing idles, one healing roll each, as after any other ending action
+   (2.7.4); a gift (7.3) and a door's step (5.4) differ, the gift using a
+   move and the door carrying the rest to the next turn. (Reachable, not
+   yet run: a hurt thief of Speed 6 taking gold beside it on its first
+   move, its healing draws counted with `--draws`.)
 6. **An exit**: the creature takes the door (5.4).
 
 ## 8. Things creatures do with what they carry
@@ -1238,7 +1247,17 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
       that can't be dropped (owner-only) are never chosen. While over
       capacity it picks nothing up. [unknown] Not settled: magic items'
       place in the order (both reachable, not yet run, capture.md
-      10.44). **Gold counts toward the load** per piece times Gold's
+      10.44). Nor whether a creature **between half and full capacity**
+      may pick up: it is overburdened (it drops), yet under the engine's
+      "over capacity" test for picking up, so a thief that wants what it
+      dropped can step beside it and take it back (7.5), and drop it
+      again at the top of its next turn, every turn, as long as its load
+      stays in that band. [unknown] (Reachable, not yet run: a thief of
+      Strength 2 with a treasure of a load between half and all its
+      capacity, the thing it drops beside it.) **Engine:** so: only a
+      load above the full capacity stops a pick-up; between half and
+      full, the creature drops and may take the thing back, round after
+      round. **Gold counts toward the load** per piece times Gold's
       weight, as a player's (2.5): a creature carrying only gold, over
       half its capacity, dropped all of it as one pile at the top of its
       first turn, its gold going to 0, and the two others over half their

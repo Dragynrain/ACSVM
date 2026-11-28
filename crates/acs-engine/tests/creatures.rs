@@ -1536,6 +1536,56 @@ fn a_saved_character_rejoins_where_it_retired_with_its_gear() {
     });
 }
 
+/// Characters 3.1, encounters 7.6: a roster record retired inside an
+/// encounter area (region 0, room 1..4, on 12,4) rejoins at the
+/// adventure's start, not on map square 12,4; one retired on the map
+/// (region 0, room 0) rejoins on its square.
+#[test]
+fn a_roster_record_retired_in_an_encounter_area_rejoins_at_the_start() {
+    both(|p| {
+        for (room, x, y) in [(1u8, 12u8, 4u8), (4, 12, 4), (0, 1, 1)] {
+            let (mut g, _) = Game::new(
+                adventure(p),
+                3,
+                Rules { diagonals: true },
+                PlayerSetup {
+                    speed: 15,
+                    ..Default::default()
+                },
+            );
+            let mut c = g.adventure().regions[0].residents[0].clone();
+            c.name = "OLD".into();
+            (c.region, c.room, c.x, c.y) = (0, room, x, y);
+            let record = acs_engine::characters::from_roster(&c);
+            g.apply(Command::Rejoin {
+                player: Box::new(record),
+            });
+            let mut joined = None;
+            for _ in 0..4 {
+                for e in wait(&mut g) {
+                    if let Event::PlayerAdded { at, .. } = e {
+                        joined = Some(at);
+                    }
+                }
+                if joined.is_some() {
+                    break;
+                }
+            }
+            let start = g.adventure().world.start;
+            let expect = if room == 0 {
+                Location::World { x, y }
+            } else {
+                Location::World {
+                    x: start.x,
+                    y: start.y,
+                }
+            };
+            assert_ne!((start.x, start.y), (x, y));
+            assert_eq!(joined, Some(expect), "room {room}");
+        }
+    });
+}
+
 /// 2.2.7, 2.2.6: a death in the round of a Retire with Save offers the
 /// save from before that round; the retire's save is made after it.
 #[test]

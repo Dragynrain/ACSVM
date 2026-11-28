@@ -2020,7 +2020,17 @@ impl<'a> Build<'a> {
         }
 
         let mut encounters = Vec::new();
-        for (i, v) in o.array("encounter").iter().enumerate() {
+        let listed = o.array("encounter");
+        if listed.len() > limits::WORLD_ENCOUNTERS {
+            // Encounters 1.1, 2.6: each record's copy has a fixed square in
+            // the area and the copies share 8 slots, so 8 is the most.
+            o.err(format!(
+                "encounter: {} listed, at most {} (encounters 1.1)",
+                listed.len(),
+                limits::WORLD_ENCOUNTERS
+            ));
+        }
+        for (i, v) in listed.iter().take(limits::WORLD_ENCOUNTERS).enumerate() {
             let Some(et) = v.as_table() else {
                 o.err("encounter: should be a list of tables");
                 continue;

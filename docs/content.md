@@ -93,7 +93,8 @@ manifest's format, version and features, the model's version, the
 profile (`extended`; a Classic model in a bundle is refused, since
 Classic means decoded from an original file), the limits
 (`limits::check` against the model's own `limits`, and those limits
-within `Limits::EXTENDED`), the model's shape (below), and the art
+within `Limits::EXTENDED`; at most 8 world encounter records in either
+profile, `limits::WORLD_ENCOUNTERS`), the model's shape (below), and the art
 (atlas decodes, tile divides it, every place and picture number in
 range). Each failure is one message naming the entry; nothing loads in
 part.
@@ -425,7 +426,10 @@ needs a `[[door]]`, and a door must stand on door terrain. Doors are
 numbered in file order. `{ spell = KEY }` names a magic spell or magic
 item, whose spell runs (the engine runs no other kind's, movement 4.3).
 The four encounter areas keep the model's stock lists and door
-table.
+table. At most 8 `[[encounter]]`s, whatever `[limits]` says: each
+record's copy has a fixed square in the area and the copies share 8
+slots ([encounters](rules/encounters.md) 1.1, 2.6); a ninth fails the
+build.
 
 ### 3.9 Regions
 

@@ -950,6 +950,29 @@ fn an_archer_readies_its_bow_first_and_shoots_from_the_moves_left() {
     });
 }
 
+/// 6.2: "otherwise it keeps what it holds": with no foe beside, a creature
+/// holding a missile weapon keeps it, though it owns a lower-numbered one.
+#[test]
+fn an_archer_holding_a_bow_keeps_it_over_a_lower_numbered_one() {
+    both(|p| {
+        let mut a = archer(p, true, 6);
+        let bow = a.things[BOW as usize - 1].kind.clone();
+        a.things[ROCK as usize - 1].kind = bow;
+        a.regions[0].residents[1].possessions.push(Possession {
+            thing: ROCK,
+            count: 1,
+        });
+        let (g, ev) = shoot(a, 1);
+        assert!(
+            !ev.iter()
+                .any(|e| matches!(e, Event::CreatureReadied { slot: 1, .. })),
+            "{ev:?}"
+        );
+        assert!(fired(&ev).is_some());
+        assert_eq!(g.creature(1, 1).map(|c| c.weapon), Some(BOW));
+    });
+}
+
 /// Creatures 2.7, combat 8.1: above Speed 0, readying with the turn's last
 /// move ends the turn: no shot, no step, no idle move or its healing.
 #[test]
@@ -1952,6 +1975,31 @@ fn a_destroy_loses_what_only_its_owner_may_use_whatever_it_weighs() {
         let (left, stack) = destroyed(&mut g);
         assert_eq!(left, [(GOLD, 300), (GEM, 1), (SWORD, 1), (BOW, 1), (STING, 1)]);
         assert_eq!(stack, [STING, BOW, SWORD, GEM, GOLD]);
+    });
+}
+
+#[test]
+fn a_destroy_loses_treasures_that_disappear_when_dropped_as_a_death_does() {
+    // 7.5 (engine, magic 7.2's death test): a treasure set to disappear
+    // when dropped is lost, and with gold set so, the gold too.
+    both(|p| {
+        let mut a = destroy_adventure(p, &[]);
+        for t in &mut a.things {
+            if let (
+                GEM | GOLD,
+                ThingKind::Treasure {
+                    disappears_when_dropped,
+                    ..
+                },
+            ) = (t.number, &mut t.kind)
+            {
+                *disappears_when_dropped = true;
+            }
+        }
+        let mut g = destroyer_in(a, true);
+        let (left, stack) = destroyed(&mut g);
+        assert_eq!(left, [(SWORD, 1), (BOW, 1), (MAIL, 1)]);
+        assert_eq!(stack, [MAIL, BOW, SWORD]);
     });
 }
 

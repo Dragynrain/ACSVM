@@ -443,6 +443,24 @@ fn walls_doors_and_terrain_are_checked() {
 }
 
 #[test]
+fn at_most_eight_encounters() {
+    // Encounters 1.1, 2.6: eight records fill the area's copy squares.
+    let one = "
+[[encounter]]
+creature = \"harrow\"
+terrain = \"beach\"
+chance = 0
+";
+    let eight = format!("{WORLD}{}", one.repeat(7));
+    let b = build(&folder().with("world.toml", &eight)).expect("8 build");
+    assert_eq!(b.adventure.world.random_creatures.len(), 8);
+    let nine = format!("{eight}{one}");
+    let p = problems(folder().with("world.toml", &nine));
+    has(&p, "world.toml: encounter: 9 listed, at most 8 (encounters 1.1)");
+    assert!(!p.iter().any(|m| m.contains("limits")), "{p:#?}");
+}
+
+#[test]
 fn creatures_must_carry_what_they_ready() {
     let p = problems(folder().with(
         "creatures.toml",

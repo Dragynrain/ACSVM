@@ -1232,8 +1232,9 @@ impl Game {
 
     /// Combat 6.2 (creatures 8.2): with an aggressive foe or a player foe
     /// on one of the 4 squares beside it, an owned melee weapon it doesn't
-    /// hold; with none beside it, an owned missile weapon; the
-    /// lowest-numbered. True if the weapon in hand changed (a move).
+    /// hold; with none beside it, an owned missile weapon when it holds
+    /// none; the lowest-numbered. True if the weapon in hand changed (a
+    /// move).
     fn creature_ready(&mut self, region: u8, slot: usize, ev: &mut Vec<Event>) -> bool {
         let Some(c) = self.creature(region, slot).cloned() else {
             return false;
@@ -1264,10 +1265,16 @@ impl Game {
             self.thing(c.weapon).map(|t| &t.kind),
             Some(ThingKind::MeleeWeapon { .. })
         );
-        let pick = match (threatened, holds_melee) {
-            (true, true) => None,
-            (true, false) => find(false),
-            (false, _) => find(true),
+        let holds_missile = matches!(
+            self.thing(c.weapon).map(|t| &t.kind),
+            Some(ThingKind::MissileWeapon { .. })
+        );
+        // Combat 6.2: "otherwise it keeps what it holds": a melee weapon
+        // in hand with a foe beside, a missile weapon with none.
+        let pick = match (threatened, holds_melee, holds_missile) {
+            (true, true, _) | (false, _, true) => None,
+            (true, false, _) => find(false),
+            (false, _, false) => find(true),
         };
         match pick {
             Some(t) if self.set_weapon(me, t) => {

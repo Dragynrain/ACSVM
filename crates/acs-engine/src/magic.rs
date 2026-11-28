@@ -1221,12 +1221,78 @@ impl Game {
 
     // ---- death (section 7) ---------------------------------------------------
 
+    /// 7.2: what the dead (or a character destroyed in a room, characters
+    /// 7.5) leave on its square: the gold first, as one pile (several only
+    /// past the pile limit), none when gold disappears when dropped; then
+    /// the possessions from the lowest thing number up, each on top (the
+    /// highest-numbered ends on top), only treasures that do not disappear
+    /// when dropped, magic items, and weapons and armor anyone may use. A
+    /// weapon or armor `who` holds or wears that is not among `things`
+    /// (bundles and Classic data allow it) is added first, by the same
+    /// test (the engine's choice). Call it before `who`'s slots are
+    /// cleared. Returns what went down, in order.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn leave_remains(
+        &mut self,
+        who: Who,
+        region: u8,
+        room: u8,
+        x: u8,
+        y: u8,
+        gold: u16,
+        mut things: Vec<ThingId>,
+    ) -> Vec<(ThingId, u16)> {
+        for slot in [Slot::Weapon, Slot::Armor] {
+            if let Some(t) = self.held(who, slot) {
+                if !things.contains(&t) {
+                    things.push(t);
+                }
+            }
+        }
+        things.sort_unstable();
+        let mut left = Vec::new();
+        let gold_vanishes = matches!(
+            self.thing(GOLD).map(|t| &t.kind),
+            Some(ThingKind::Treasure {
+                disappears_when_dropped: true,
+                ..
+            })
+        );
+        let mut g = if gold_vanishes { 0 } else { gold };
+        while g > 0 {
+            let n = g.min(PILE_LIMIT);
+            self.put_gold(region, room, x, y, n);
+            left.push((GOLD, n));
+            g -= n;
+        }
+        for t in things {
+            let keeps = match self.thing(t).map(|t| &t.kind) {
+                Some(ThingKind::Treasure {
+                    disappears_when_dropped,
+                    ..
+                }) => !disappears_when_dropped,
+                Some(ThingKind::MagicItem { .. }) => true,
+                Some(
+                    kind @ (ThingKind::MissileWeapon { .. }
+                    | ThingKind::MeleeWeapon { .. }
+                    | ThingKind::Armor { .. }),
+                ) => !owner_only(kind),
+                _ => false,
+            };
+            if keeps {
+                self.put_on_top(region, room, x, y, t, 1);
+                left.push((t, 1));
+            }
+        }
+        left
+    }
+
     /// Life Force 0: the dead leave what they carried and are gone.
     pub(crate) fn kill(&mut self, who: Who, ev: &mut Vec<Event>) {
         let Some(at) = self.location(who).filter(|_| self.alive(who)) else {
             return;
         };
-        let (mut things, gold): (Vec<ThingId>, u16) = match who {
+        let (things, gold): (Vec<ThingId>, u16) = match who {
             Who::Player { player } => {
                 let p = &self.players[player];
                 (p.possessions.clone(), p.gold)
@@ -1240,56 +1306,12 @@ impl Game {
                 (v, c.wealth)
             }
         };
-        // 7.2 (the engine's choice): a weapon or armor in hand that is not
-        // among the possessions (bundles and Classic data allow it) goes
-        // down with them, or is lost by the same marks.
-        for slot in [Slot::Weapon, Slot::Armor] {
-            if let Some(t) = self.held(who, slot) {
-                if !things.contains(&t) {
-                    things.push(t);
-                }
+        let left = match at {
+            Location::Room { region, room, x, y } => {
+                self.leave_remains(who, region, room, x, y, gold, things)
             }
-        }
-        things.sort_unstable();
-        let mut left = Vec::new();
-        if let Location::Room { region, room, x, y } = at {
-            // 7.2: the gold goes down first, as one pile (several only past
-            // the pile limit), then the possessions from the lowest thing
-            // number up, each on top: the highest-numbered ends on top.
-            let gold_vanishes = matches!(
-                self.thing(GOLD).map(|t| &t.kind),
-                Some(ThingKind::Treasure {
-                    disappears_when_dropped: true,
-                    ..
-                })
-            );
-            let mut g = if gold_vanishes { 0 } else { gold };
-            while g > 0 {
-                let n = g.min(PILE_LIMIT);
-                self.put_gold(region, room, x, y, n);
-                left.push((GOLD, n));
-                g -= n;
-            }
-            for t in things {
-                let keeps = match self.thing(t).map(|t| &t.kind) {
-                    Some(ThingKind::Treasure {
-                        disappears_when_dropped,
-                        ..
-                    }) => !disappears_when_dropped,
-                    Some(ThingKind::MagicItem { .. }) => true,
-                    Some(
-                        kind @ (ThingKind::MissileWeapon { .. }
-                        | ThingKind::MeleeWeapon { .. }
-                        | ThingKind::Armor { .. }),
-                    ) => !owner_only(kind),
-                    _ => false,
-                };
-                if keeps {
-                    self.put_on_top(region, room, x, y, t, 1);
-                    left.push((t, 1));
-                }
-            }
-        }
+            Location::World { .. } => Vec::new(),
+        };
         match who {
             Who::Player { player } => {
                 let p = &mut self.players[player];

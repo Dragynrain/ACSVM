@@ -507,6 +507,17 @@ fn decoded_adventures_are_classic_and_fit_their_limits() {
         assert_eq!((v[0].what.as_str(), v[0].found, v[0].limit), ("regions", 16, 15));
         a.limits = acs_core::Limits::EXTENDED;
         assert!(acs_core::limits::check(&a).is_empty(), "{p}");
+
+        // Encounters 1.1: 8 world encounter records, in every profile.
+        assert_eq!(a.world.random_creatures.len(), 8, "{p}");
+        let extra = a.world.random_creatures[0].clone();
+        a.world.random_creatures.push(extra);
+        let v = acs_core::limits::check(&a);
+        assert_eq!(v.len(), 1, "{p}: {v:?}");
+        assert_eq!(
+            (v[0].what.as_str(), v[0].found, v[0].limit),
+            ("world encounters", 9, 8)
+        );
     }
 }
 
