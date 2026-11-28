@@ -198,8 +198,10 @@ for the web, and running the tests.
   Dan Boris's [ACS Viewer](https://github.com/danlb2000/ACSViewer) (GPL-3.0);
   see [docs/provenance.md](docs/provenance.md).
 - Art, audio, our adventures and the screenshots above:
-  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
-- Documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt), apart from the UI fonts.
+- Documentation, and the UI fonts (`crates/acs-viewer/assets/font*.ttf`)
+  with their glyph source (`docs/art/pirates-font.txt`):
+  [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
 
 Asset by asset, as each one states it now:
 
@@ -210,8 +212,6 @@ Asset by asset, as each one states it now:
 - The title art (`crates/acs-viewer/assets/title.png`): art, so CC BY-SA
   4.0 by the list above, though the file says nothing and sits in a
   GPL-3.0 crate.
-- The UI font's glyphs (`docs/art/pirates-font.txt`): CC BY 4.0, in its
-  first line. The TTFs made from them (`crates/acs-viewer/assets/font.ttf`,
-  `font-bold.ttf`) state no licence. Open question: the font is art,
-  which the list above and CONTRIBUTING put under CC BY-SA 4.0; which
-  licence the glyphs and the TTFs take is not settled yet.
+- The UI fonts (`crates/acs-viewer/assets/font.ttf`, `font-bold.ttf`) and
+  their glyphs (`docs/art/pirates-font.txt`): CC BY 4.0, unlike the rest
+  of the art, as the glyph source's first line says.

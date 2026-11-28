@@ -73,6 +73,9 @@ something may be used, ask in an issue before using it.
 
 By contributing you agree that your code is licensed GPL-3.0-or-later, your
 art, audio and sample adventures CC BY-SA 4.0, and your documentation CC BY 4.0.
+The UI fonts (`crates/acs-viewer/assets/font*.ttf`) and their glyph source
+(`docs/art/pirates-font.txt`) are CC BY 4.0, unlike the rest of the art;
+changes to them are too.
 Use SPDX headers (`// SPDX-License-Identifier: GPL-3.0-or-later`) in source files.
 
 ## 6. The project name
