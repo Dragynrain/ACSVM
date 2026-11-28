@@ -35,9 +35,12 @@ const ATTACK_TURNS: u32 = 20;
 pub struct Outcome {
     pub game: Game,
     pub save: SaveFile,
-    /// One JSON object a line.
+    /// One JSON object a line. The binary streams these through its
+    /// [`Sink`]; the tests read them here.
+    #[cfg(test)]
     pub trace: Vec<String>,
-    /// Human-readable lines, one per step.
+    /// Human-readable lines, one per step (as `trace`).
+    #[cfg(test)]
     pub progress: Vec<String>,
     pub failure: Option<String>,
 }
@@ -53,20 +56,25 @@ pub trait Sink {
 }
 
 /// A sink that drops everything: the lines are in the [`Outcome`] too.
+#[cfg(test)]
 pub struct Quiet;
 
+#[cfg(test)]
 impl Sink for Quiet {
     fn progress(&mut self, _: &str) {}
     fn trace(&mut self, _: &str) {}
 }
 
 /// Plays `script` on `adv` (as decoded) with `seed` and at least
-/// `players` players.
+/// `players` players, keeping every line in the [`Outcome`] (the tests'
+/// entry; the binary uses [`play_to`]).
+#[cfg(test)]
 pub fn play(adv: &Adventure, script: &Script, seed: u64, players: usize) -> Outcome {
     play_to(adv, script, seed, players, &mut Quiet)
 }
 
-/// [`play`], each step's lines sent to `sink` as it ends.
+/// Plays `script` on `adv` (as decoded) with `seed` and at least
+/// `players` players, each step's lines sent to `sink` as it ends.
 pub fn play_to(adv: &Adventure, script: &Script, seed: u64, players: usize, sink: &mut dyn Sink) -> Outcome {
     let count = script.count(players);
     let setup = |i: usize| {
@@ -116,7 +124,9 @@ pub fn play_to(adv: &Adventure, script: &Script, seed: u64, players: usize, sink
     Outcome {
         game: d.game,
         save,
+        #[cfg(test)]
         trace: d.trace,
+        #[cfg(test)]
         progress: d.progress,
         failure,
     }
