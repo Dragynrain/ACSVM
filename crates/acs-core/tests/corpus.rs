@@ -159,7 +159,8 @@ fn check_scene(a: &Adventure, file: &str) {
 /// Warnings a C64 corpus disk is known to give, its author's data as it is
 /// (file, location, message): *The Hobbit* v2.0 (two copies) places thing
 /// 0 twice, once in a deleted room; two of Keighn's disks hold other bytes
-/// at world map + 0x80E (area door parameter 4, format-notes).
+/// at world map + 0x80E (area door parameter 4, format-notes); *Castle of
+/// Darkness* has a world map door that leads to an unused map point.
 const KNOWN: &[(&str, &str, &str)] = &[
     ("hobbitv2_0.d64", "region 6 room 15", "item 0 has thing number 0"),
     ("hobbitv2_0.d64", "region 7 room 15", "item 1 has thing number 0"),
@@ -182,6 +183,11 @@ const KNOWN: &[(&str, &str, &str)] = &[
         "03A - ACS - Crazy Everings World (Red Label).d64",
         "world map byte 0x80e",
         "0x0841, not the usual 0x0832",
+    ),
+    (
+        "03B - ACS - Castle of Darkness (Red Label).d64",
+        "world map door 9",
+        "door leads to unused world map point 41",
     ),
 ];
 

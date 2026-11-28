@@ -311,8 +311,9 @@ so no item at (15,14) reaches the model, and Rid Room and room sizes past
 - **World map points** (world map + 0x20, 64 x/y pairs, 0xFF = unused): points
   0-31 are door locations on the map; points 32-63 are the extra exit points.
   For map door *k*, `+0xAA + 2k` holds the same 2-byte destination format; if
-  its region is 0, the destination is point 32 + *k*. No corpus door leads
-  to an unused or off-map point; the decoder warns about one and keeps the
+  its region is 0, the destination is point 32 + *k*. One corpus door leads
+  to an unused point (*Castle of Darkness*, door 9 to point 41) and none
+  to an off-map one; the decoder warns about one and keeps the
   point as stored (x 255 when unused), off the map, so the engine sends a
   player through it to the start as through a door to nowhere.
 - Bit 7 of a door's stored y coordinate is set on 7 of 28 doors; meaning
