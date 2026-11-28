@@ -10,6 +10,7 @@ pub mod jobs;
 pub mod memwatch;
 pub mod monitor;
 pub mod observe;
+pub mod paths;
 pub mod power;
 pub mod scenario;
 pub mod screen;

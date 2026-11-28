@@ -114,8 +114,11 @@ fn strip_line(line: &str) -> (String, Option<String>) {
     // The first word, unless the line starts with the place name (the
     // strip names nobody).
     let starts_with_place = PLACES.iter().any(|p| line.trim_start().starts_with(p));
+    // A word with an unread cell (`?`) is no name: the strip's rows also
+    // take in the bottom of the view (the room's wall) and garbled frames
+    // between turns (docs/capture.md 10.10.1), so it reads as nobody.
     let mover = match line.split_whitespace().next() {
-        Some(w) if !starts_with_place => w.to_string(),
+        Some(w) if !starts_with_place && !w.contains('?') => w.to_string(),
         _ => String::new(),
     };
     (mover, place)
@@ -401,6 +404,11 @@ mod tests {
             (String::new(), p("TEST ROOM"))
         );
         assert_eq!(strip_line(""), (String::new(), None));
+        assert_eq!(
+            strip_line("  ?? ?        TEST ROOM"),
+            (String::new(), Some("TEST ROOM".into()))
+        );
+        assert_eq!(strip_line("A?"), (String::new(), None));
         assert!(is_room(&p("SIDE ROOM")) && !is_room(&p("TEST FIELD")));
     }
 

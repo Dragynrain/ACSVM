@@ -57,6 +57,52 @@ pub fn part_args(args: &[String], first: usize, runs: usize, out: &Path, disk: &
     kept
 }
 
+/// A started part: its index, its process and the thread echoing its stderr.
+type Part = (usize, std::process::Child, std::thread::JoinHandle<()>);
+
+/// Starts part `k` (runs `f`..`f + n`) in `OUT/partK` on its own copy of
+/// the disk and its own block of ports.
+fn spawn_part(
+    exe: &Path,
+    args: &[String],
+    out: &Path,
+    disk: &Path,
+    k: usize,
+    f: usize,
+    n: usize,
+) -> Result<Part, String> {
+    let dir = out.join(format!("part{k}"));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Each VICE gets its own copy: the program may write to the disk.
+    let part_disk = dir.join("disk.d64");
+    std::fs::copy(disk, &part_disk).map_err(|e| format!("{}: {e}", disk.display()))?;
+    let mut log = std::fs::File::create(out.join(format!("part{k}.log"))).map_err(|e| e.to_string())?;
+    let mut child = Command::new(exe)
+        .args(part_args(args, f, n, &dir, &part_disk))
+        .env(
+            crate::vice::PORT_BASE_ENV,
+            crate::vice::part_port_base(k).to_string(),
+        )
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let Some(stderr) = child.stderr.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(format!("part{k}: no stderr pipe"));
+    };
+    let echo = std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            eprintln!("[part{k}] {line}");
+            let _ = writeln!(log, "{line}");
+        }
+    });
+    eprintln!("[part{k}] runs {f}..{}", f + n - 1);
+    Ok((k, child, echo))
+}
+
 /// Runs the parts and joins their output. `args` is the parent's command
 /// line without the program. Each part's stderr is shown with its name and
 /// kept in `OUT/partK.log`. Fails, after joining what there is, if a part did.
@@ -71,30 +117,21 @@ pub fn run(
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let started = Instant::now();
     let parts = split(first, runs, jobs);
-    let mut children = Vec::new();
+    let mut children: Vec<Part> = Vec::new();
     for (k, &(f, n)) in parts.iter().enumerate() {
-        let dir = out.join(format!("part{k}"));
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        // Each VICE gets its own copy: the program may write to the disk.
-        let part_disk = dir.join("disk.d64");
-        std::fs::copy(disk, &part_disk).map_err(|e| format!("{}: {e}", disk.display()))?;
-        let mut child = Command::new(&exe)
-            .args(part_args(args, f, n, &dir, &part_disk))
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        let stderr = child.stderr.take().expect("piped stderr");
-        let mut log = std::fs::File::create(out.join(format!("part{k}.log"))).map_err(|e| e.to_string())?;
-        let echo = std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                eprintln!("[part{k}] {line}");
-                let _ = writeln!(log, "{line}");
+        match spawn_part(&exe, args, out, disk, k, f, n) {
+            Ok(p) => children.push(p),
+            Err(e) => {
+                // Don't leave the parts already started (and their VICEs)
+                // running: kill them and wait for them.
+                for (_, mut child, echo) in children {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = echo.join();
+                }
+                return Err(e);
             }
-        });
-        eprintln!("[part{k}] runs {f}..{}", f + n - 1);
-        children.push((k, child, echo));
+        }
     }
     let mut failed = Vec::new();
     for (k, mut child, echo) in children {
@@ -113,8 +150,9 @@ pub fn run(
 }
 
 /// Joins the parts' `runs.jsonl` (in part order, so in run order) and
-/// `timing.jsonl` (each line tagged with its part), and adds a total line
-/// over all the parts with the batch's wall time.
+/// `timing.jsonl` (each line tagged with its part; a part's own "total"
+/// line becomes "part_total"), and adds the one "total" line, over all
+/// the parts with the batch's wall time.
 fn join(out: &Path, parts: usize, wall_s: f64) -> Result<(), String> {
     let part = |k: usize, f: &str| -> PathBuf { out.join(format!("part{k}")).join(f) };
     let mut runs = String::new();
@@ -133,6 +171,7 @@ fn join(out: &Path, parts: usize, wall_s: f64) -> Result<(), String> {
             };
             if v["run"] == "total" {
                 instructions += v["instructions"].as_u64().unwrap_or(0);
+                v["run"] = "part_total".into();
             }
             v["part"] = k.into();
             timing.push_str(&format!("{v}\n"));
@@ -165,6 +204,31 @@ mod tests {
         assert_eq!(split(5, 10, 4), vec![(5, 3), (8, 3), (11, 2), (13, 2)]);
         assert_eq!(split(0, 2, 8), vec![(0, 1), (1, 1)]);
         assert_eq!(split(0, 0, 4), vec![]);
+    }
+
+    #[test]
+    fn joined_timing_has_one_total() {
+        let out = std::env::temp_dir().join(format!("acs-capture-join-{}", std::process::id()));
+        for k in 0..2 {
+            let d = out.join(format!("part{k}"));
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("runs.jsonl"), format!("{}\n", json!({ "run": k }))).unwrap();
+            let total = json!({ "run": "total", "instructions": 10 });
+            std::fs::write(
+                d.join("timing.jsonl"),
+                format!("{}\n{total}\n", json!({ "run": k })),
+            )
+            .unwrap();
+        }
+        join(&out, 2, 1.0).unwrap();
+        let timing = std::fs::read_to_string(out.join("timing.jsonl")).unwrap();
+        let lines: Vec<Value> = timing.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(lines.iter().filter(|v| v["run"] == "total").count(), 1);
+        assert_eq!(lines.iter().filter(|v| v["run"] == "part_total").count(), 2);
+        assert_eq!(lines.last().unwrap()["instructions"], 20);
+        let runs = std::fs::read_to_string(out.join("runs.jsonl")).unwrap();
+        assert_eq!(runs, "{\"run\":0}\n{\"run\":1}\n");
+        let _ = std::fs::remove_dir_all(&out);
     }
 
     #[test]

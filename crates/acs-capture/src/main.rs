@@ -5,7 +5,7 @@
 use acs_capture::script::Session;
 use acs_capture::timing::Stats;
 use acs_capture::vice::{Options, Vice};
-use acs_capture::{experiment, scenario};
+use acs_capture::{experiment, paths, scenario};
 use clap::{Parser, Subcommand};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -30,14 +30,15 @@ struct RunTimer {
 }
 
 impl RunTimer {
-    fn new(out: &Path, stats: &Stats) -> RunTimer {
-        RunTimer {
-            file: std::fs::File::create(out.join("timing.jsonl")).expect("timing.jsonl"),
+    fn new(out: &Path, stats: &Stats) -> Result<RunTimer, String> {
+        Ok(RunTimer {
+            file: std::fs::File::create(out.join("timing.jsonl"))
+                .map_err(|e| format!("timing.jsonl: {e}"))?,
             started: Instant::now(),
             at_start: stats.clone(),
             run_started: Instant::now(),
             before: stats.clone(),
-        }
+        })
     }
 
     fn start(&mut self, stats: &Stats) {
@@ -568,8 +569,15 @@ fn main() {
                 let s = scenario::Spell::parse(&format!("0:{t}")).unwrap_or_else(|e| fail(&e));
                 (s.action, s.param)
             });
+            paths::outside_repo(&out).unwrap_or_else(|e| fail(&e));
+            let template = template.or_else(|| std::env::var_os("ACSVM_CAPTURE_TEMPLATE").map(PathBuf::from));
+            if template.as_deref().is_some_and(|t| paths::same_file(t, &out)) {
+                fail(&format!(
+                    "{}: the output would overwrite the template",
+                    out.display()
+                ));
+            }
             let template = template
-                .or_else(|| std::env::var_os("ACSVM_CAPTURE_TEMPLATE").map(PathBuf::from))
                 .map(|p| std::fs::read(&p).unwrap_or_else(|e| fail(&format!("{}: {e}", p.display()))));
             if template.is_none() {
                 eprintln!("note: no template; the original program will refuse this disk");
@@ -614,6 +622,7 @@ fn main() {
                         masters: masters.clone(),
                         ..scenario::MoveBasic::default()
                     };
+                    s.check().unwrap_or_else(|e| fail(&e));
                     scenario::move_basic(&s, template.as_deref())
                 }
                 // docs/capture.md 10.8: --player goes over its Speed 6,
@@ -637,6 +646,7 @@ fn main() {
                         .iter()
                         .map(|w| scenario::take_weight(w).unwrap_or_else(|e| fail(&e)))
                         .collect();
+                    s.check().unwrap_or_else(|e| fail(&e));
                     scenario::move_basic(&s, template.as_deref())
                 }
                 other => fail(&format!("unknown scenario {other}")),
@@ -725,36 +735,8 @@ fn main() {
                 "move-room" => experiment::Place::Room,
                 other => fail(&format!("unknown experiment {other}")),
             };
-            std::fs::create_dir_all(&out).expect("out folder");
-            if jobs > 1 {
-                let args: Vec<String> = std::env::args().skip(1).collect();
-                acs_capture::jobs::run(&args, &disk, &out, first, runs, jobs).unwrap_or_else(|e| fail(&e));
-                write_summary(&out, speed);
-                return;
-            }
-            let opts = Options {
-                drive8: Some(disk),
-                ..Options::default()
-            };
-            let vice = Vice::start(&opts).unwrap_or_else(|e| fail(&e.to_string()));
-            let mut s = Session::new(vice, out.clone());
-            let file = std::fs::File::create(out.join("runs.jsonl")).expect("runs.jsonl");
-            let mut r = experiment::Runner {
-                s: &mut s,
-                snapshot: snapshot.display().to_string(),
-                scen: scenario::MoveBasic::default(),
-                place,
-                out: file,
-                glyphs,
-                reset_drive,
-            };
-            r.check_drive().unwrap_or_else(|e| fail(&e));
-            if from_menu {
-                if name != "cast" {
-                    fail("--from-menu is for the cast experiment");
-                }
-                r.prepare_cast_menu(&out.join("menu.vsf"))
-                    .unwrap_or_else(|e| fail(&e));
+            if from_menu && name != "cast" {
+                fail("--from-menu is for the cast experiment");
             }
             let sweep = set_random_state && name == "mem";
             if sweep && first + runs > 256 {
@@ -763,108 +745,145 @@ fn main() {
             if set_random_state && !sweep && (!from_menu || first + runs > 256) {
                 fail("--set-random-state needs --from-menu and run indices 0..255");
             }
-            let mut timer = RunTimer::new(&out, &r.s.vice.mon.stats);
-            let mut result = Ok(());
-            'outer: for run in first..first + runs {
-                timer.start(&r.s.vice.mon.stats);
-                // Jitter: a different number of idle instructions before each
-                // run moves the machine's noise sources (docs/capture.md 4.3).
-                let jitter = (run as u64 * jitter_step) % jitter_range;
-                if matches!(name.as_str(), "profile-check" | "item" | "drift" | "turns") {
-                    let names: Vec<&str> = players.split(',').map(str::trim).collect();
-                    let enter: Vec<&str> = match &enter {
-                        Some(e) => e.split(',').map(str::trim).collect(),
-                        None => names.clone(),
-                    };
-                    result = match name.as_str() {
-                        "item" => r.item_run(run, jitter),
-                        "turns" => r.turns_run(
-                            run,
-                            jitter,
-                            &acs_capture::turns::TurnsSetup {
-                                players: names.clone(),
-                                enter: enter.clone(),
-                                routes: routes.clone(),
-                                peek: peek.clone(),
-                            },
-                            turns,
-                        ),
-                        "drift" => r.drift_run(run, jitter, &plan, turns, walk),
-                        _ => r.profile_check(run, jitter),
-                    };
-                    if result.is_err() {
-                        break 'outer;
-                    }
-                    timer.done(run, &r.s.vice.mon.stats);
-                    continue;
+            // Absolute before anything resolves them: the script layer
+            // would take a relative one against OUT.
+            let abs = |p: &Path| paths::absolute(p).unwrap_or_else(|e| fail(&e));
+            let (snapshot, disk, out) = (abs(&snapshot), abs(&disk), abs(&out));
+            paths::outside_repo(&out).unwrap_or_else(|e| fail(&e));
+            std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+            if jobs > 1 {
+                let args: Vec<String> = std::env::args().skip(1).collect();
+                acs_capture::jobs::run(&args, &disk, &out, first, runs, jobs).unwrap_or_else(|e| fail(&e));
+                write_summary(&out, speed);
+                return;
+            }
+            let file = std::fs::File::create(out.join("runs.jsonl"))
+                .unwrap_or_else(|e| fail(&format!("runs.jsonl: {e}")));
+            let opts = Options {
+                drive8: Some(disk),
+                ..Options::default()
+            };
+            let vice = Vice::start(&opts).unwrap_or_else(|e| fail(&e.to_string()));
+            let mut s = Session::new(vice, out.clone());
+            // From here every error drops the session (VICE quits) before
+            // exiting: process::exit skips destructors.
+            let result = (|| -> Result<(), String> {
+                let mut r = experiment::Runner {
+                    s: &mut s,
+                    snapshot,
+                    scen: scenario::MoveBasic::default(),
+                    place,
+                    out: file,
+                    glyphs,
+                    reset_drive,
+                };
+                r.check_drive()?;
+                if from_menu {
+                    r.prepare_cast_menu(&out.join("menu.vsf"))?;
                 }
-                if name == "mem" {
-                    let state = sweep.then_some(run as u8);
-                    let setup = acs_capture::memwatch::MemSetup {
-                        sets: sets.clone(),
-                        watch: watch.clone(),
-                        limit: run_for,
-                        until_refill,
-                        draws,
-                        answer: answer
-                            .as_ref()
-                            .map(|a| a.split(',').map(str::to_string).collect()),
-                        push: push.clone(),
-                        death_f1,
-                        ram,
-                        answer_text: answer_text.clone(),
-                        end_dump,
-                    };
-                    result = r.mem_run(run, state, &setup);
-                    if result.is_err() {
-                        break 'outer;
+                let mut timer = RunTimer::new(&out, &r.s.vice.mon.stats)?;
+                let mut result = Ok(());
+                'outer: for run in first..first + runs {
+                    timer.start(&r.s.vice.mon.stats);
+                    // Jitter: a different number of idle instructions before each
+                    // run moves the machine's noise sources (docs/capture.md 4.3).
+                    let jitter = (run as u64 * jitter_step) % jitter_range;
+                    if matches!(name.as_str(), "profile-check" | "item" | "drift" | "turns") {
+                        let names: Vec<&str> = players.split(',').map(str::trim).collect();
+                        let enter: Vec<&str> = match &enter {
+                            Some(e) => e.split(',').map(str::trim).collect(),
+                            None => names.clone(),
+                        };
+                        result = match name.as_str() {
+                            "item" => r.item_run(run, jitter),
+                            "turns" => r.turns_run(
+                                run,
+                                jitter,
+                                &acs_capture::turns::TurnsSetup {
+                                    players: names.clone(),
+                                    enter: enter.clone(),
+                                    routes: routes.clone(),
+                                    peek: peek.clone(),
+                                },
+                                turns,
+                            ),
+                            "drift" => r.drift_run(run, jitter, &plan, turns, walk),
+                            _ => r.profile_check(run, jitter),
+                        };
+                        if result.is_err() {
+                            break 'outer;
+                        }
+                        timer.done(run, &r.s.vice.mon.stats);
+                        continue;
                     }
-                    timer.done(run, &r.s.vice.mon.stats);
-                    continue;
-                }
-                if name == "cast" {
-                    let state = set_random_state.then_some(run as u8);
-                    result = r.cast_run(run, jitter, from_menu, state);
-                    if result.is_err() {
-                        break 'outer;
+                    if name == "mem" {
+                        let state = sweep.then_some(run as u8);
+                        let setup = acs_capture::memwatch::MemSetup {
+                            sets: sets.clone(),
+                            watch: watch.clone(),
+                            limit: run_for,
+                            until_refill,
+                            draws,
+                            answer: answer
+                                .as_ref()
+                                .map(|a| a.split(',').map(str::to_string).collect()),
+                            push: push.clone(),
+                            death_f1,
+                            ram,
+                            answer_text: answer_text.clone(),
+                            end_dump,
+                        };
+                        result = r.mem_run(run, state, &setup);
+                        if result.is_err() {
+                            break 'outer;
+                        }
+                        timer.done(run, &r.s.vice.mon.stats);
+                        continue;
                     }
-                    timer.done(run, &r.s.vice.mon.stats);
-                    continue;
-                }
-                if name == "weight" {
-                    result = r.weight_run(run, jitter, weight_items);
-                    if result.is_err() {
-                        break 'outer;
+                    if name == "cast" {
+                        let state = set_random_state.then_some(run as u8);
+                        result = r.cast_run(run, jitter, from_menu, state);
+                        if result.is_err() {
+                            break 'outer;
+                        }
+                        timer.done(run, &r.s.vice.mon.stats);
+                        continue;
                     }
-                    timer.done(run, &r.s.vice.mon.stats);
-                    continue;
-                }
-                if name == "refuse" || name == "acts" {
-                    for (case, acts) in cases.iter() {
-                        result = r.case_run(run, jitter, &table_name, case, acts);
+                    if name == "weight" {
+                        result = r.weight_run(run, jitter, weight_items);
+                        if result.is_err() {
+                            break 'outer;
+                        }
+                        timer.done(run, &r.s.vice.mon.stats);
+                        continue;
+                    }
+                    if name == "refuse" || name == "acts" {
+                        for (case, acts) in cases.iter() {
+                            result = r.case_run(run, jitter, &table_name, case, acts);
+                            if result.is_err() {
+                                break 'outer;
+                            }
+                        }
+                        timer.done(run, &r.s.vice.mon.stats);
+                        continue;
+                    }
+                    for dir in experiment::DIRS {
+                        result = r.direction(run, jitter, dir);
                         if result.is_err() {
                             break 'outer;
                         }
                     }
-                    timer.done(run, &r.s.vice.mon.stats);
-                    continue;
-                }
-                for dir in experiment::DIRS {
-                    result = r.direction(run, jitter, dir);
+                    result = r
+                        .steps_per_turn(run, jitter)
+                        .and_then(|_| r.idle_drain(run, jitter));
                     if result.is_err() {
-                        break 'outer;
+                        break;
                     }
+                    timer.done(run, &r.s.vice.mon.stats);
                 }
-                result = r
-                    .steps_per_turn(run, jitter)
-                    .and_then(|_| r.idle_drain(run, jitter));
-                if result.is_err() {
-                    break;
-                }
-                timer.done(run, &r.s.vice.mon.stats);
-            }
-            timer.total(&r.s.vice.mon.stats);
-            drop(r);
+                timer.total(&r.s.vice.mon.stats);
+                result
+            })();
             drop(s);
             if let Err(e) = result {
                 fail(&e);
@@ -885,6 +904,10 @@ fn main() {
             let path = glyphs
                 .or_else(|| std::env::var_os("ACSVM_CAPTURE_GLYPHS").map(PathBuf::from))
                 .unwrap_or_else(|| fail("no glyph table: --glyphs or ACSVM_CAPTURE_GLYPHS"));
+            if action == "learn" {
+                paths::outside_repo(&path).unwrap_or_else(|e| fail(&e));
+                paths::outside_repo(&path.with_extension("art.txt")).unwrap_or_else(|e| fail(&e));
+            }
             let mut table = if action == "learn" && !path.exists() {
                 g::Table::default()
             } else {
@@ -956,27 +979,41 @@ fn main() {
         } => {
             let m = acs_capture::snap::Moment::parse(&moment).unwrap_or_else(|e| fail(&e));
             let plan = acs_capture::power::plan(&plan).unwrap_or_else(|e| fail(&e));
+            let abs = |p: &Path| paths::absolute(p).unwrap_or_else(|e| fail(&e));
+            let (snapshot, disk, out) = (abs(&snapshot), abs(&disk), abs(&out));
+            paths::outside_repo(&out).unwrap_or_else(|e| fail(&e));
+            if paths::same_file(&out, &snapshot) {
+                fail(&format!(
+                    "{}: the output would overwrite the snapshot",
+                    out.display()
+                ));
+            }
             let dir = out.parent().map(Path::to_path_buf).unwrap_or_default();
-            std::fs::create_dir_all(&dir).expect("out folder");
+            std::fs::create_dir_all(&dir).unwrap_or_else(|e| fail(&format!("{}: {e}", dir.display())));
+            let log = std::fs::File::create(out.with_extension("jsonl"))
+                .unwrap_or_else(|e| fail(&format!("log: {e}")));
             let opts = Options {
                 drive8: Some(disk),
                 ..Options::default()
             };
             let vice = Vice::start(&opts).unwrap_or_else(|e| fail(&e.to_string()));
             let mut s = Session::new(vice, dir.clone());
-            let log = std::fs::File::create(out.with_extension("jsonl")).expect("log");
-            let mut r = experiment::Runner {
-                s: &mut s,
-                snapshot: snapshot.display().to_string(),
-                scen: scenario::MoveBasic::default(),
-                place: experiment::Place::Map,
-                out: log,
-                glyphs: None,
-                reset_drive,
-            };
-            r.check_drive().unwrap_or_else(|e| fail(&e));
-            let abs = std::path::absolute(&out).unwrap_or(out.clone());
-            match r.snap(m, &plan, walk, bar_left, &abs) {
+            let result = (|| -> Result<String, String> {
+                let mut r = experiment::Runner {
+                    s: &mut s,
+                    snapshot,
+                    scen: scenario::MoveBasic::default(),
+                    place: experiment::Place::Map,
+                    out: log,
+                    glyphs: None,
+                    reset_drive,
+                };
+                r.check_drive()?;
+                r.snap(m, &plan, walk, bar_left, &out)
+            })();
+            // Shut VICE down before exiting: process::exit skips destructors.
+            drop(s);
+            match result {
                 Ok(note) => println!("wrote {}: {note}", out.display()),
                 Err(e) => fail(&e),
             }
@@ -999,7 +1036,15 @@ fn main() {
                 let (k, val) = v.split_once('=').unwrap_or_else(|| fail("--var NAME=VALUE"));
                 text = text.replace(&format!("${{{k}}}"), &val.replace('\\', "/"));
             }
-            std::fs::create_dir_all(&out).expect("out folder");
+            let abs = |p: &Path| paths::absolute(p).unwrap_or_else(|e| fail(&e));
+            let out = abs(&out);
+            paths::outside_repo(&out).unwrap_or_else(|e| fail(&e));
+            let (boot, disk, snapshot) = (
+                boot.as_deref().map(abs),
+                disk.as_deref().map(abs),
+                snapshot.as_deref().map(abs),
+            );
+            std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
             let opts = Options {
                 drive8: boot.clone().or(disk),
                 autostart: boot.is_some(),
@@ -1016,8 +1061,16 @@ fn main() {
                 }
             }
             if let Some(snap) = snapshot {
-                let line = format!("undump {}", snap.display());
-                report(&line, s.line(&line));
+                // Restored as given (absolute), not through a script line,
+                // which would resolve it against OUT and cut it at a '#'.
+                match s.undump(&snap) {
+                    Ok(pc) => println!("restored {} (pc {pc:#06x})", snap.display()),
+                    Err(e) => {
+                        eprintln!("undump {}: {e}", snap.display());
+                        drop(s);
+                        std::process::exit(1);
+                    }
+                }
             }
             let started = std::time::Instant::now();
             let mut failed = false;

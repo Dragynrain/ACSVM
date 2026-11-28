@@ -125,7 +125,8 @@ pub fn observe(f: &Frame, s: &MoveBasic, place: Place) -> Obs {
 
 pub struct Runner<'a> {
     pub s: &'a mut Session,
-    pub snapshot: String,
+    /// The snapshot every run restores (absolute: `main` makes it so).
+    pub snapshot: std::path::PathBuf,
     pub scen: MoveBasic,
     pub place: Place,
     pub out: std::fs::File,
@@ -156,10 +157,10 @@ impl Runner<'_> {
     }
 
     pub(crate) fn reset(&mut self, jitter: u64) -> Result<(), String> {
-        let line = format!("undump {}", self.snapshot);
-        self.s.line(&line)?;
+        let e = |x: crate::monitor::Error| x.to_string();
+        self.s.undump(&self.snapshot).map_err(e)?;
         if self.reset_drive {
-            self.s.line("reset 8")?;
+            self.s.vice.mon.reset(8).map_err(e)?;
         }
         if jitter > 0 {
             self.s.run(jitter).map_err(|e| e.to_string())?;
@@ -177,13 +178,13 @@ impl Runner<'_> {
         if !alive {
             eprintln!(
                 "warning: drive 8 in {} never clears its timer flag ({:?}..): its next disk read will never start; rebuild the snapshot or pass --reset-drive (docs/capture.md 10.21)",
-                self.snapshot,
+                self.snapshot.display(),
                 &seen[..3.min(seen.len())]
             );
         } else if self.reset_drive {
             eprintln!(
                 "note: drive 8 alive in {}; --reset-drive resets it anyway",
-                self.snapshot
+                self.snapshot.display()
             );
         }
         Ok(alive)
@@ -235,7 +236,7 @@ impl Runner<'_> {
     pub fn direction(&mut self, run: usize, jitter: u64, dir: &str) -> Result<(), String> {
         self.reset(jitter)?;
         // Start each push at the top of a fresh turn.
-        self.wait_refill(TURN_LIMIT)?;
+        self.wait_refill(TURN_LIMIT)?.ok_or("no new turn")?;
         self.step(100_000)?;
         let before = self.look()?;
         self.joy(dir)?;
@@ -275,7 +276,7 @@ impl Runner<'_> {
     /// Holds east through one whole turn and counts the steps taken.
     pub fn steps_per_turn(&mut self, run: usize, jitter: u64) -> Result<(), String> {
         self.reset(jitter)?;
-        self.wait_refill(TURN_LIMIT)?;
+        self.wait_refill(TURN_LIMIT)?.ok_or("no new turn")?;
         let start = self.look()?;
         self.joy("e")?;
         let mut cells = vec![start.cell];
@@ -322,7 +323,7 @@ impl Runner<'_> {
     /// drain in real time? Counted in frames.
     pub fn idle_drain(&mut self, run: usize, jitter: u64) -> Result<(), String> {
         self.reset(jitter)?;
-        self.wait_refill(TURN_LIMIT)?;
+        self.wait_refill(TURN_LIMIT)?.ok_or("no new turn")?;
         let full = self.look()?.bar;
         let mut frames = 0;
         let mut samples = vec![(0u64, full)];
@@ -389,7 +390,7 @@ impl Runner<'_> {
     pub fn weight_run(&mut self, run: usize, jitter: u64, items: usize) -> Result<(), String> {
         self.place = Place::Map;
         self.reset(jitter)?;
-        self.wait_refill(TURN_LIMIT)?;
+        self.wait_refill(TURN_LIMIT)?.ok_or("no new turn")?;
         let first = self.look()?;
         let mut k = Track {
             frames: 0,
@@ -586,8 +587,8 @@ impl Runner<'_> {
         self.reset(0)?;
         self.open_menu()?;
         self.choose_spell()?;
-        self.s.line(&format!("dump {} nodisk", path.display()))?;
-        self.snapshot = path.display().to_string();
+        self.s.dump(path, false).map_err(|e| e.to_string())?;
+        self.snapshot = path.to_path_buf();
         Ok(())
     }
 

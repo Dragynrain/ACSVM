@@ -26,11 +26,52 @@ pub fn find_x64sc() -> PathBuf {
     PathBuf::from(exe)
 }
 
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map(|a| a.port())
-        .expect("no free local port")
+/// The first of the ports this process's VICE may use, set by
+/// `run --jobs` for each part (`part_port_base`), so parts never pick
+/// the same free port at the same moment. Unset: any free port.
+pub const PORT_BASE_ENV: &str = "ACSVM_CAPTURE_PORT_BASE";
+/// Ports a part may use from its base.
+pub const PORT_SPAN: u16 = 32;
+
+/// Part `k`'s first port (`PORT_BASE_ENV`): blocks of `PORT_SPAN` from
+/// 30,000, below the ephemeral ranges Windows and Linux hand out.
+pub fn part_port_base(k: usize) -> u16 {
+    30_000 + (k as u16 % 512) * PORT_SPAN
+}
+
+/// Two distinct free local ports (binary and text monitor): both held open
+/// together while chosen, so they can't be the same; from `base`..`base`
+/// + `PORT_SPAN` when given, else any the system offers.
+fn free_ports(base: Option<u16>) -> std::io::Result<(u16, u16)> {
+    let mut held = Vec::new();
+    match base {
+        Some(b) => {
+            for p in b..b.saturating_add(PORT_SPAN) {
+                if let Ok(l) = TcpListener::bind(("127.0.0.1", p)) {
+                    held.push(l);
+                    if held.len() == 2 {
+                        break;
+                    }
+                }
+            }
+        }
+        None => {
+            for _ in 0..2 {
+                held.push(TcpListener::bind("127.0.0.1:0")?);
+            }
+        }
+    }
+    let ports: Vec<u16> = held
+        .iter()
+        .map(|l| l.local_addr().map(|a| a.port()))
+        .collect::<std::io::Result<_>>()?;
+    match ports[..] {
+        [a, b] if a != b => Ok((a, b)),
+        _ => Err(std::io::Error::other(format!(
+            "no two free local ports from {}",
+            base.map_or("the system".to_string(), |b| b.to_string())
+        ))),
+    }
 }
 
 pub struct Options {
@@ -61,9 +102,31 @@ pub struct Vice {
 }
 
 impl Vice {
+    /// Starts VICE and connects to its binary monitor. A VICE that exits
+    /// while we connect (its port taken in between) is started again on
+    /// new ports, three times at most.
     pub fn start(opts: &Options) -> Result<Vice> {
-        let bin_port = free_port();
-        let text_port = free_port();
+        let base = std::env::var(PORT_BASE_ENV).ok().and_then(|b| b.parse().ok());
+        let mut last = None;
+        for _ in 0..3 {
+            match Self::start_once(opts, base)? {
+                Ok(v) => return Ok(v),
+                Err(code) => last = Some(code),
+            }
+        }
+        Err(crate::monitor::Error::Protocol(format!(
+            "VICE exited at start-up three times (last {})",
+            last.map_or("?".to_string(), |c| c.to_string())
+        )))
+    }
+
+    /// One start: `Ok(Err(status))` when VICE exited before it could be
+    /// used, to try again.
+    fn start_once(
+        opts: &Options,
+        base: Option<u16>,
+    ) -> Result<std::result::Result<Vice, std::process::ExitStatus>> {
+        let (bin_port, text_port) = free_ports(base)?;
         let mut cmd = Command::new(find_x64sc());
         cmd.args(["-default", "-silent", "+confirmonexit", "+saveres"])
             .args(["-sounddev", "dummy"])
@@ -97,6 +160,9 @@ impl Vice {
         let deadline = Instant::now() + Duration::from_secs(20);
         let addr = format!("127.0.0.1:{bin_port}");
         let mon = loop {
+            if let Ok(Some(status)) = child.try_wait() {
+                return Ok(Err(status));
+            }
             match Monitor::connect(&addr) {
                 Ok(m) => break m,
                 Err(e) if Instant::now() > deadline => {
@@ -113,8 +179,14 @@ impl Vice {
             text_port,
         };
         v.mon.ping()?;
+        // Still ours: a VICE that lost its port exits, and what answered
+        // was another one.
+        if let Ok(Some(status)) = v.child.try_wait() {
+            v.mon.dead = true;
+            return Ok(Err(status));
+        }
         v.release_joysticks()?;
-        Ok(v)
+        Ok(Ok(v))
     }
 
     /// Both joysticks centred, fire up (the I/O simulation lines start low,
@@ -124,8 +196,11 @@ impl Vice {
     }
 
     /// Sends one line to the text monitor and returns what it printed.
-    /// The text monitor stops the machine while connected; this leaves it
-    /// stopped (the binary monitor's next command keeps it so).
+    /// The text monitor stops the machine while connected, but when it
+    /// disconnects the machine runs freely for a host-timed moment before
+    /// the binary monitor's next command stops it again (docs/capture.md
+    /// 2.4): the program counter moves by an amount that varies from run
+    /// to run, so a run that uses this is not exactly reproducible.
     pub fn text_command(&mut self, line: &str) -> Result<String> {
         let mut s = TcpStream::connect(("127.0.0.1", self.text_port))?;
         s.set_read_timeout(Some(Duration::from_millis(1500)))?;
@@ -154,7 +229,12 @@ impl Vice {
 
 impl Drop for Vice {
     fn drop(&mut self) {
-        let _ = self.mon.quit();
+        // A dead connection can't carry the quit; a live one gets a short
+        // timeout, so a VICE that stopped answering is killed soon.
+        if !self.mon.dead {
+            let _ = self.mon.set_read_timeout(Duration::from_secs(1));
+            let _ = self.mon.quit();
+        }
         let deadline = Instant::now() + Duration::from_secs(3);
         while Instant::now() < deadline {
             if let Ok(Some(_)) = self.child.try_wait() {
@@ -164,5 +244,26 @@ impl Drop for Vice {
         }
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_ports_are_two_and_distinct() {
+        let (a, b) = free_ports(None).unwrap();
+        assert_ne!(a, b);
+        let base = part_port_base(7);
+        let (a, b) = free_ports(Some(base)).unwrap();
+        assert_ne!(a, b);
+        assert!((base..base + PORT_SPAN).contains(&a) && (base..base + PORT_SPAN).contains(&b));
+    }
+
+    #[test]
+    fn parts_get_disjoint_port_blocks() {
+        assert_eq!(part_port_base(1) - part_port_base(0), PORT_SPAN);
+        assert!(part_port_base(511) + PORT_SPAN > part_port_base(511));
     }
 }

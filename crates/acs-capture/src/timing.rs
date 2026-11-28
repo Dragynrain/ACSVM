@@ -14,8 +14,13 @@ pub struct Stats {
     /// Per command byte: calls and time waiting on VICE (request sent to
     /// reply read; for an advance, until the machine stops again).
     calls: BTreeMap<u8, (u64, Duration)>,
-    /// Instructions stepped with "advance".
+    /// Instructions stepped with "advance", whole advances only.
     pub advanced: u64,
+    /// Advances a checkpoint cut short, and the instructions they asked
+    /// for: each ran an unknown part of its count, so the instructions
+    /// run lie between `advanced` and `advanced + cut_asked`.
+    pub cut: u64,
+    pub cut_asked: u64,
 }
 
 pub fn name(command: u8) -> String {
@@ -55,11 +60,24 @@ impl Stats {
         self.calls.entry(command).or_default().1 += t;
     }
 
+    /// One advance of `count` instructions; `cut` when a checkpoint
+    /// stopped it early.
+    pub fn count_advance(&mut self, count: u64, cut: bool) {
+        if cut {
+            self.cut += 1;
+            self.cut_asked += count;
+        } else {
+            self.advanced += count;
+        }
+    }
+
     /// Everything that happened after `earlier` (a copy of these stats).
     pub fn since(&self, earlier: &Stats) -> Stats {
         let mut out = Stats {
             calls: BTreeMap::new(),
             advanced: self.advanced - earlier.advanced,
+            cut: self.cut - earlier.cut,
+            cut_asked: self.cut_asked - earlier.cut_asked,
         };
         for (&c, &(n, t)) in &self.calls {
             let (n0, t0) = earlier.calls.get(&c).copied().unwrap_or_default();
@@ -89,6 +107,10 @@ impl Stats {
         json!({
             "wall_s": round3(wall_s),
             "instructions": self.advanced,
+            // Advances a checkpoint cut short: their instructions are not
+            // in "instructions" (at most "cut_asked" more ran).
+            "cut": self.cut,
+            "cut_asked": self.cut_asked,
             // Instructions per host second, over the whole run and over the
             // time spent inside advances alone.
             "mips": round3(per_second(self.advanced, wall_s) / 1e6),
@@ -148,10 +170,23 @@ mod tests {
         a.advanced += 500;
         let d = a.since(&before);
         assert_eq!(d.advanced, 500);
+        assert_eq!(d.cut, 0);
         assert_eq!(d.calls.len(), 1);
         assert_eq!(d.calls[&cmd::ADVANCE], (1, Duration::from_millis(10)));
         let j = d.to_json(Duration::from_millis(20));
         assert_eq!(j["commands"]["advance"]["calls"], 1);
         assert_eq!(j["harness_s"], 0.01);
+    }
+
+    #[test]
+    fn cut_advances_are_counted_apart() {
+        let mut a = Stats::default();
+        a.count_advance(2_000, false);
+        a.count_advance(2_000, true);
+        a.count_advance(500, false);
+        assert_eq!((a.advanced, a.cut, a.cut_asked), (2_500, 1, 2_000));
+        let j = a.to_json(Duration::from_secs(1));
+        assert_eq!(j["instructions"], 2_500);
+        assert_eq!(j["cut"], 1);
     }
 }

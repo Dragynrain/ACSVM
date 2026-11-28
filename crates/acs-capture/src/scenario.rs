@@ -1136,6 +1136,185 @@ impl MoveBasic {
             ..MoveBasic::default()
         })
     }
+
+    /// Refuses a combination `move_basic` can't write as asked: two of our
+    /// things in one master thing slot (spells count down from 80, the
+    /// weight row up from 71, the takes from 60, ..), more than a range
+    /// holds, residents past the six box shapes the observer tells apart
+    /// (or sharing picture 70 with the random creature), or two players
+    /// with different goods (things 13.. are written once, for both).
+    /// `move_basic` itself is unchanged for every scenario this passes.
+    pub fn check(&self) -> Result<(), String> {
+        let mut slots: std::collections::BTreeMap<u8, String> = Default::default();
+        let mut take = |n: usize, what: String| -> Result<(), String> {
+            let slot = u8::try_from(n)
+                .ok()
+                .filter(|n| (1..=127).contains(n))
+                .ok_or(format!("{what}: thing {n} is past the master things (1..127)"))?;
+            match slots.get(&slot) {
+                Some(other) if *other != what => {
+                    Err(format!("thing {slot} would be both {other} and {what}"))
+                }
+                _ => {
+                    slots.insert(slot, what);
+                    Ok(())
+                }
+            }
+        };
+        // Spells: owned by the player, so 33..=80 (48 at most).
+        if self.spells.len() > SPELL as usize - 32 {
+            return Err(format!(
+                "{} spells: at most {} (things {SPELL} down to 33, which a player can own)",
+                self.spells.len(),
+                SPELL - 32
+            ));
+        }
+        for i in 0..self.spells.len() {
+            take(SPELL as usize - i, format!("spell {}", i + 1))?;
+        }
+        if self.item.is_some() {
+            take(ITEM as usize, "the magic item".into())?;
+        }
+        if self.lock.is_some() {
+            take(KEY as usize, "the key".into())?;
+            take(LOCK as usize, "the locked door".into())?;
+        }
+        if self.exit.is_some() {
+            take(EXIT as usize, "the exit".into())?;
+        }
+        if self.side.is_some() {
+            take(SIDE as usize, "the side portal".into())?;
+        }
+        if self.obstacle.is_some() {
+            take(OBSTACLE as usize, "the obstacle".into())?;
+        }
+        for (i, &w) in self.weights.iter().enumerate() {
+            weight_bytes(w)?;
+            take(FIRST_WEIGHT as usize + i, format!("weight {}", i + 1))?;
+        }
+        for i in 0..self.takes.len() {
+            take(TAKE as usize + i, format!("take {}", i + 1))?;
+        }
+        let wealthy = self
+            .residents
+            .iter()
+            .chain(self.random_creature.iter())
+            .any(|c| c.wealth > 0);
+        if !self.gold.is_empty() || wealthy {
+            take(GOLD as usize, "the gold".into())?;
+        }
+        // The kit, written when given or when anyone has it.
+        let individuals: Vec<&Player> = self
+            .player
+            .iter()
+            .chain(self.player2.iter())
+            .chain(self.residents.iter().map(|c| &c.stats))
+            .chain(self.random_creature.iter().map(|c| &c.stats))
+            .chain(self.map_creatures.iter().map(|m| &m.creature.stats))
+            .collect();
+        for (kit, given, name) in [
+            (Kit::Blade, self.blade, "the blade"),
+            (Kit::Bow, self.bow, "the bow"),
+            (Kit::Mail, self.mail, "the mail"),
+        ] {
+            if given.is_some() || individuals.iter().any(|p| p.has(kit)) {
+                take(kit.thing() as usize, name.into())?;
+            }
+        }
+        if self.store.is_some() {
+            take(STORE as usize, "the store".into())?;
+        }
+        for (first, name, wares) in [(STOCK, "ware", &self.stock), (GOODS, "good", &self.goods()?)] {
+            if wares.len() > 12 {
+                return Err(format!("{} {name}s: at most 12", wares.len()));
+            }
+            for (i, w) in wares.iter().enumerate() {
+                value_bytes(w.value)?;
+                take(first as usize + i, format!("{name} {}", i + 1))?;
+            }
+        }
+        let carried: usize = self
+            .residents
+            .iter()
+            .chain(self.random_creature.iter())
+            .map(|c| c.carry.len())
+            .sum();
+        if carried > (BLADE - CARRY) as usize {
+            return Err(format!(
+                "{carried} carried treasures: at most {} (things {CARRY}..{})",
+                BLADE - CARRY,
+                BLADE - 1
+            ));
+        }
+        for i in 0..carried {
+            take(CARRY as usize + i, format!("carried treasure {}", i + 1))?;
+        }
+        for &(code, _, _) in &self.room_things {
+            if let Some(&(_, slot, name)) = ROOM_THING.iter().find(|t| t.0 == code) {
+                take(slot as usize, format!("room thing {name}"))?;
+            }
+        }
+        for (area, items) in &self.area_lists {
+            if !(1..=4).contains(area) {
+                return Err(format!("area list {area}: areas are 1..4"));
+            }
+            for &(_, _, t, _) in items {
+                if (AREA_THING..=AREA_THING_LAST).contains(&t) {
+                    take(t as usize, format!("area thing {t}"))?;
+                } else if t == STORE {
+                    take(STORE as usize, "the store".into())?;
+                }
+            }
+        }
+        // Pictures: residents 65.. with `RESIDENT_BOXES`' shapes, the random
+        // creature 70 (resident 5's), map creatures 71.., masters 74.
+        if self.residents.len() > RESIDENT_BOXES.len() {
+            return Err(format!(
+                "{} residents: at most {} (one box shape each, pictures 65..70)",
+                self.residents.len(),
+                RESIDENT_BOXES.len()
+            ));
+        }
+        if self.random_creature.is_some() && self.residents.len() == RESIDENT_BOXES.len() {
+            return Err("resident 6 and the random creature would share picture 70".into());
+        }
+        if self.map_creatures.len() > wm::CREATURE_COUNT {
+            return Err(format!(
+                "{} map creatures: at most {}",
+                self.map_creatures.len(),
+                wm::CREATURE_COUNT
+            ));
+        }
+        if self.map_creatures.iter().any(|m| !m.creature.carry.is_empty()) {
+            return Err("map creatures carry nothing of ours".into());
+        }
+        let master_picture = 74usize;
+        if !self.masters.is_empty()
+            && self.map_creatures.len() > master_picture - MAP_CREATURE_PICTURE as usize
+        {
+            return Err(format!(
+                "map creature {} and the master creatures would share picture {master_picture}",
+                master_picture - MAP_CREATURE_PICTURE as usize + 1
+            ));
+        }
+        Ok(())
+    }
+
+    /// The goods the players own (things `GOODS`..): the same list for
+    /// both when both have some.
+    fn goods(&self) -> Result<Vec<Ware>, String> {
+        let mut lists = self
+            .player
+            .iter()
+            .chain(self.player2.iter())
+            .map(|p| &p.goods)
+            .filter(|g| !g.is_empty());
+        let first = lists.next().cloned().unwrap_or_default();
+        if lists.any(|g| *g != first) {
+            return Err("the two players' goods differ: things 13.. are written once, for both".into());
+        }
+        Ok(first)
+    }
 }
 
 fn picture(f: &mut Fixture, n: usize, rows: [u8; 16], right: [u8; 16]) {
@@ -2355,5 +2534,153 @@ mod tests {
             }
             k => panic!("{k:?}"),
         }
+    }
+
+    fn fnv(data: &[u8]) -> u64 {
+        data.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+            (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
+        })
+    }
+
+    /// Scenarios `check` passes. Their disks' hashes were taken before
+    /// `check` existed: validation changes no valid layout.
+    fn valid_scenarios() -> Vec<(&'static str, MoveBasic)> {
+        let p = |t: &str| Player::default().with(t).unwrap();
+        let r = |t: &str| Resident::parse(t).unwrap();
+        vec![
+            ("default", MoveBasic::default()),
+            (
+                "busy",
+                MoveBasic {
+                    player: Some(p("spd=15,goods=5+7x2")),
+                    player2: Some(p("name=U,goods=5+7x2")),
+                    spells: (0..2)
+                        .map(|i| Spell {
+                            cost: 5 + i,
+                            action: 10,
+                            param: 1,
+                        })
+                        .collect(),
+                    item: Some((10, 2)),
+                    weights: vec![400, 100, 1, 99, 100, 100, 200],
+                    takes: vec![(3, 4), (2, 4)],
+                    obstacle: Some((5, 4)),
+                    residents: (0..5).map(|i| r(&format!("x={},y=6,carry=3", 3 + i))).collect(),
+                    random_creature: Some(r("x=2,y=2")),
+                    room_chance: 15,
+                    side: Some(((7, 4), (2, 4))),
+                    gold: vec![(9, 4, 35)],
+                    store: Some((10, 6)),
+                    stock: Ware::list("10+20x2").unwrap(),
+                    ..MoveBasic::default()
+                },
+            ),
+            ("loose", MoveBasic::loose("", true, true).unwrap()),
+        ]
+    }
+
+    #[test]
+    fn check_changes_no_valid_layout() {
+        let want: [u64; 3] = [
+            0x7129_6eac_3919_b07b,
+            0x9240_ba5c_04d9_ca54,
+            0x4d8d_3280_9c31_01b2,
+        ];
+        let got: Vec<u64> = valid_scenarios()
+            .iter()
+            .map(|(name, s)| {
+                s.check().unwrap_or_else(|e| panic!("{name}: {e}"));
+                fnv(&move_basic(s, None).data)
+            })
+            .collect();
+        assert_eq!(got, want, "{got:#x?}");
+    }
+
+    #[test]
+    fn check_refuses_colliding_things() {
+        let refused = |s: MoveBasic, what: &str| {
+            let e = s.check().expect_err(what);
+            assert!(e.contains(what), "{e}");
+        };
+        let spells = |n: usize| {
+            (0..n)
+                .map(|_| Spell {
+                    cost: 1,
+                    action: 10,
+                    param: 1,
+                })
+                .collect::<Vec<_>>()
+        };
+        let base = MoveBasic::default;
+        // Spell 11 is thing 70, the item's.
+        refused(
+            MoveBasic {
+                spells: spells(11),
+                item: Some((10, 2)),
+                ..base()
+            },
+            "the magic item",
+        );
+        let ten = MoveBasic {
+            spells: spells(10),
+            item: Some((10, 2)),
+            ..base()
+        };
+        assert!(ten.check().is_ok());
+        // Past 48 spells the player can't own them.
+        refused(
+            MoveBasic {
+                spells: spells(49),
+                ..base()
+            },
+            "at most 48",
+        );
+        // The weight row's tenth is thing 80, the first spell's.
+        refused(
+            MoveBasic {
+                weights: vec![1; 10],
+                spells: spells(1),
+                ..base()
+            },
+            "weight 10",
+        );
+        // The tenth take is the loose key.
+        let mut l = MoveBasic::loose("", true, false).unwrap();
+        l.takes = (0..10).map(|i| (i, 1)).collect();
+        refused(l, "the key");
+        // Residents past the six shapes, and the sixth beside the random
+        // creature.
+        let r = |x: u8| Resident::parse(&format!("x={x},y=6")).unwrap();
+        refused(
+            MoveBasic {
+                residents: (0..7).map(r).collect(),
+                ..base()
+            },
+            "at most 6",
+        );
+        refused(
+            MoveBasic {
+                residents: (0..6).map(r).collect(),
+                random_creature: Some(r(9)),
+                ..base()
+            },
+            "picture 70",
+        );
+        // Two players with different goods; one with none is fine.
+        let p = |t: &str| Player::default().with(t).unwrap();
+        refused(
+            MoveBasic {
+                player: Some(p("goods=5")),
+                player2: Some(p("name=U,goods=6")),
+                ..base()
+            },
+            "goods differ",
+        );
+        let one = MoveBasic {
+            player: Some(p("goods=5")),
+            player2: Some(p("name=U")),
+            ..base()
+        };
+        assert!(one.check().is_ok());
     }
 }

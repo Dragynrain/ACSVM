@@ -423,7 +423,7 @@ impl Runner<'_> {
     ) -> Result<(), String> {
         self.place = Place::Map;
         self.reset(jitter)?;
-        self.wait_refill(TURN_LIMIT)?;
+        self.wait_refill(TURN_LIMIT)?.ok_or("no new turn")?;
         let first = self.look()?;
         let mut k = Track {
             frames: 0,

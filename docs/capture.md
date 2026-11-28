@@ -87,7 +87,9 @@ lists at the end of each `docs/rules/` spec.
    3.10's registers have no running cycle total. Runs that record no
    frames (`weight`) don't count them.
 7. **Timing.** `acs-capture run` writes `timing.jsonl` next to
-   `runs.jsonl`: one line per run and a `"total"` line, with the wall time,
+   `runs.jsonl`: one line per run and a `"total"` line (with `--jobs`, each
+   part's own total becomes a `"part_total"` line tagged with its part,
+   and the one `"total"` line covers the batch), with the wall time,
    the instructions advanced, instructions per host second (overall and
    inside advances), and calls and seconds per monitor command
    (`advance`, `display`, `registers`, ...). `harness_s` is the time
@@ -161,8 +163,13 @@ lists at the end of each `docs/rules/` spec.
    run's result depends only on its index, so `--jobs N` splits the runs
    into N blocks of consecutive indices, each in its own process and VICE
    in `OUT/partK` (on its own copy of the disk, its stderr in
-   `OUT/partK.log`), and joins their `runs.jsonl` and `timing.jsonl` in run
-   order. The joined file is byte for byte what one process gives (checked
+   `OUT/partK.log`, its VICE's monitor ports from its own block of 32 from
+   port 30,000, `ACSVM_CAPTURE_PORT_BASE`), and joins their `runs.jsonl`
+   and `timing.jsonl` in run order. If a part can't be started, the parts
+   already running are killed. Output paths inside the repository are
+   refused, and so is a scenario disk written over its `--template`;
+   relative `--snapshot`, `--disk` and `--out` are taken against the
+   current folder. The joined file is byte for byte what one process gives (checked
    on Power 20's 60-run cast grid with 4 and 8 jobs). Screenshots stay in
    the part folders. On the project's 12-thread machine that grid took
    139 s with 4 jobs and 87 s with 8 (about 6 minutes in one process):
@@ -1083,7 +1090,14 @@ In this order (planned November 2026):
    **Every draw logged.** `mem --draws` sets a VICE checkpoint on stores
    to the random state (section 9) and steps in 2,000-instruction chunks,
    each hit ending one early; at each hit it logs the state and the raster
-   line. A draw stores twice, state XOR line and then the raw number, so
+   line. VICE doesn't say how far a cut chunk got, so a draw's `"t"` (like
+   a change's, and the record's `"ran"`) counts the instructions asked
+   for, every chunk in full: the draw came within the 2,000 before its
+   `t`, and `t` runs ahead of the instructions really run by under 2,000
+   for each chunk cut so far (the record's `"cut"`). Times compare with
+   each other, not with an exact count; `timing.jsonl` leaves the cut
+   chunks out of `"instructions"` and counts them in `"cut"` and
+   `"cut_asked"`. A draw stores twice, state XOR line and then the raw number, so
    the log gives every roll's raw number and line directly, with no line
    fit. `scripts/creaturecheck.py` replays the researcher's goal and step
    rules on those numbers and compares the creatures' squares (their

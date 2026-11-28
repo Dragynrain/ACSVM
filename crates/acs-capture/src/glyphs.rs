@@ -262,11 +262,27 @@ pub struct Text {
     /// Cells with unknown pixels that a letter or digit also fits, or that
     /// more than one label fits, as (column, row): their reading is a guess.
     pub doubtful: Vec<(usize, usize)>,
+    /// Per line, the cell column of each character (a `{n}` label is
+    /// several characters in one cell). Empty: one character a cell.
+    #[serde(skip)]
+    pub columns: Vec<Vec<usize>>,
 }
 
 impl Text {
     fn is_doubtful(&self, cx: usize, cy: usize) -> bool {
         self.doubtful.contains(&(cx, cy))
+    }
+
+    /// The cell column of character `i` of line `cy`; past the line's
+    /// end, the cells after its last character.
+    fn column(&self, cy: usize, i: usize) -> usize {
+        match self.columns.get(cy) {
+            Some(cols) if !cols.is_empty() => match cols.get(i) {
+                Some(&c) => c,
+                None => cols[cols.len() - 1] + 1 + (i - cols.len()),
+            },
+            _ => i,
+        }
     }
 }
 
@@ -274,9 +290,11 @@ impl Text {
 pub fn read_at(s: &Screen, t: &Table, grid: (usize, usize)) -> Text {
     let (cols, rows) = s.cells(grid);
     let mut lines = Vec::with_capacity(rows);
+    let mut columns = Vec::with_capacity(rows);
     let mut doubtful = Vec::new();
     for cy in 0..rows {
         let mut line = String::new();
+        let mut col_of = Vec::new();
         for cx in 0..cols {
             let c = s.cell(grid, cx, cy);
             let fit = t.fitting(&c);
@@ -286,6 +304,7 @@ pub fn read_at(s: &Screen, t: &Table, grid: (usize, usize)) -> Text {
                 .collect();
             if c.blank() {
                 line.push(' ');
+                col_of.push(cx);
                 // Doubtful when a letter or digit could hide under the
                 // sprite (an unlabelled glyph counts; punctuation doesn't).
                 let hides = |g: &(u64, Option<String>)| {
@@ -299,23 +318,30 @@ pub fn read_at(s: &Screen, t: &Table, grid: (usize, usize)) -> Text {
                     doubtful.push((cx, cy));
                 }
             } else if labels.len() == 1 {
-                line.push_str(labels.iter().next().unwrap());
+                let label = labels.iter().next().unwrap();
+                line.push_str(label);
+                col_of.extend(std::iter::repeat_n(cx, label.chars().count()));
                 if !c.whole() && fit.len() > 1 {
                     doubtful.push((cx, cy));
                 }
             } else {
                 line.push('?');
+                col_of.push(cx);
                 if labels.len() > 1 {
                     doubtful.push((cx, cy));
                 }
             }
         }
-        lines.push(line.trim_end().to_string());
+        let line = line.trim_end().to_string();
+        col_of.truncate(line.chars().count());
+        lines.push(line);
+        columns.push(col_of);
     }
     Text {
         grid,
         lines,
         doubtful,
+        columns,
     }
 }
 
@@ -395,8 +421,8 @@ pub fn profile(text: &Text) -> BTreeMap<String, Stat> {
     let mut out = BTreeMap::new();
     for (key, name) in PROFILE_STATS {
         for (cy, line) in text.lines.iter().enumerate() {
-            // Cells, not bytes: unlabelled `{n}` glyphs would shift columns,
-            // so look only at lines made of single characters.
+            // Characters, mapped back to cells: an unlabelled `{n}` glyph
+            // is several characters in one cell.
             let chars: Vec<char> = line.chars().collect();
             let Some(at) = find_word(&chars, name) else {
                 continue;
@@ -415,7 +441,7 @@ pub fn profile(text: &Text) -> BTreeMap<String, Stat> {
             let value = (!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()))
                 .then(|| digits.parse().ok())
                 .flatten();
-            let doubtful = (start..=i).any(|cx| text.is_doubtful(cx, cy));
+            let doubtful = (start..=i).any(|c| text.is_doubtful(text.column(cy, c), cy));
             out.insert(key.to_string(), Stat { value, raw, doubtful });
             break;
         }
@@ -526,6 +552,7 @@ mod tests {
                 "         SPEED 6   WEALTH 1O".into(),
             ],
             doubtful: vec![(33, 1)],
+            columns: Vec::new(),
         };
         let p = profile(&text);
         assert_eq!(p["con"].value, Some(11));
@@ -537,5 +564,32 @@ mod tests {
         assert_eq!(p["spd"].value, Some(6));
         assert_eq!(p["wealth"].value, Some(10));
         assert!(!p.contains_key("str"));
+    }
+
+    #[test]
+    fn profile_doubt_follows_cells_past_a_long_label() {
+        // "{7}" is one cell: POWER's 2 sits in cell 9, not character 11.
+        let line = "{7} POWER 2";
+        let mut cols = vec![0, 0, 0];
+        cols.extend(1..=8);
+        let text = |doubt: (usize, usize)| Text {
+            grid: (0, 0),
+            lines: vec![line.into()],
+            doubtful: vec![doubt],
+            columns: vec![cols.clone()],
+        };
+        assert!(profile(&text((9, 0)))["pow"].doubtful);
+        assert!(!profile(&text((11, 0)))["pow"].doubtful);
+        assert_eq!(profile(&text((11, 0)))["pow"].value, Some(2));
+    }
+
+    #[test]
+    fn read_at_maps_characters_to_cells() {
+        let s = screen(&[&[BAR, 0xFF, BOX]], (0, 0), None);
+        let mut t = table();
+        t.glyphs.push((0xFF, None));
+        let text = read_at(&s, &t, (0, 0));
+        assert_eq!(text.lines[0], "1{3}0");
+        assert_eq!(text.columns[0], vec![0, 1, 1, 1, 2]);
     }
 }

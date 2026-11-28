@@ -10,7 +10,8 @@
 //! shot title        # OUT/title.png
 //! settle 20m        # run until the screen stops changing (or the limit)
 //! dump boot.vsf     # snapshot; undump boot.vsf to restore
-//! attach scen.d64   # disk image into drive 8
+//! attach scen.d64   # disk image into drive 8 (text monitor: not reproducible)
+//! detach            # drive 8's image out, flushing writes (text monitor too)
 //! poke F5B0 20      # set memory (hex address, decimal bytes)
 //! peek F59F 37      # COUNT bytes in decimal (one byte alone: binary)
 //! until 71FA !1 30m # run until a byte equals (=) or leaves (!) a value
@@ -157,6 +158,31 @@ impl Session {
         self.vice.mon.advance_long(n)?;
         self.clock += n;
         Ok(())
+    }
+
+    /// One advance of `n` instructions with a checkpoint set; returns
+    /// whether the checkpoint cut it short. `clock` goes on by `n` either
+    /// way: VICE doesn't say how far a cut advance got, so after one the
+    /// clock is an upper bound (docs/capture.md 10.14).
+    pub fn run_to_checkpoint(&mut self, n: u16) -> Result<bool> {
+        let cut = self.vice.mon.advance(n)?;
+        self.clock += n as u64;
+        Ok(cut)
+    }
+
+    /// Restores a snapshot (the path as given, not resolved against
+    /// `out`), centres the joysticks and restarts the clock. Returns the
+    /// program counter.
+    pub fn undump(&mut self, path: &Path) -> Result<u16> {
+        let pc = self.vice.mon.undump(&path.display().to_string())?;
+        self.vice.release_joysticks()?;
+        self.clock = 0;
+        Ok(pc)
+    }
+
+    /// Saves a snapshot (the path as given), with the disk images or not.
+    pub fn dump(&mut self, path: &Path, with_disks: bool) -> Result<()> {
+        self.vice.mon.dump(&path.display().to_string(), with_disks)
     }
 
     /// Steps `n` instructions in chunks and counts the frames that pass
@@ -335,24 +361,27 @@ impl Session {
                     _ => (arg, false),
                 };
                 let p = self.resolve(file);
-                self.vice.mon.dump(&p.display().to_string(), !nodisk).map_err(e)?;
+                self.dump(&p, !nodisk).map_err(e)?;
                 Ok(format!("snapshot {}", p.display()))
             }
             "undump" => {
                 let p = self.resolve(arg);
-                let pc = self.vice.mon.undump(&p.display().to_string()).map_err(e)?;
-                self.vice.release_joysticks().map_err(e)?;
-                self.clock = 0;
+                let pc = self.undump(&p).map_err(e)?;
                 Ok(format!("restored {} (pc {pc:#06x})", p.display()))
             }
             "detach" => {
                 // VICE keeps written sectors in the drive's track buffer and
                 // writes the image file on a track change or a detach, so
                 // detach before reading a disk the program has just written.
+                // Through the text monitor: the machine runs a host-timed
+                // moment as it disconnects, so what follows is not exactly
+                // reproducible (docs/capture.md 2.4).
                 let out = self.vice.text_command("detach 8").map_err(e)?;
                 Ok(format!("detached 8: {}", out.trim()))
             }
             "attach" => {
+                // Through the text monitor, as detach: breaks exact
+                // reproducibility (docs/capture.md 2.4).
                 let p = self.resolve(arg);
                 let out = self.vice.attach8(&p).map_err(e)?;
                 Ok(format!("attached {}: {}", p.display(), out.trim()))

@@ -106,7 +106,7 @@ impl Runner<'_> {
         }
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("snap");
         self.s.shot(stem).map_err(|e| e.to_string())?;
-        self.s.line(&format!("dump {}", path.display()))?;
+        self.s.dump(path, true).map_err(|e| e.to_string())?;
         Ok(format!("{note}clock {}", self.s.clock))
     }
 }

@@ -223,6 +223,8 @@ impl Runner<'_> {
         let mut changes = Vec::new();
         let mut bar = self.look()?.bar;
         let (mut t, mut refilled) = (0u64, None);
+        // Chunks a checkpoint cut short (each a draw).
+        let mut cut = 0u64;
         // The stick schedule: (direction, the time it ends).
         let mut schedule = Vec::new();
         let mut end = 0u64;
@@ -246,12 +248,16 @@ impl Runner<'_> {
             }
             if checkpoint.is_some() {
                 // Chunks short enough that a hit ends one early, then read.
+                // A cut chunk still counts its whole 2,000 in `t` (VICE
+                // doesn't say how far it got): `t` is the instructions
+                // asked for, and runs ahead of those run by under 2,000 a
+                // cut chunk (`cut`; docs/capture.md 10.14).
                 let mut done = 0;
                 while done < LOOK {
-                    let before = self.s.vice.mon.checkpoint_hits;
-                    self.s.vice.mon.advance(2_000).map_err(|e| e.to_string())?;
+                    let hit = self.s.run_to_checkpoint(2_000).map_err(|e| e.to_string())?;
                     done += 2_000;
-                    if self.s.vice.mon.checkpoint_hits != before {
+                    if hit {
+                        cut += 1;
                         let raw = self
                             .s
                             .vice
@@ -365,7 +371,7 @@ impl Runner<'_> {
         let names: Vec<String> = watch.iter().map(|a| format!("{a:04X}")).collect();
         self.write(json!({
             "kind": "mem", "run": run, "state": state, "watch": names, "start": start,
-            "end": last, "changes": changes, "draws": draw_log, "answered": answered, "refilled_at": refilled, "ran": t,
+            "end": last, "changes": changes, "draws": draw_log, "answered": answered, "refilled_at": refilled, "ran": t, "cut": cut,
             "push": push.iter().map(|(d, n)| format!("{d}:{n}")).collect::<Vec<_>>(),
         }))
     }

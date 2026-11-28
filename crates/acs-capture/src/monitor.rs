@@ -75,6 +75,16 @@ impl From<io::Error> for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// Appends a protocol string: a length byte, then the bytes. Refuses one
+/// over 255 bytes rather than send a wrapped length.
+fn push_string(body: &mut Vec<u8>, s: &[u8]) -> Result<()> {
+    let n = u8::try_from(s.len())
+        .map_err(|_| Error::Protocol(format!("a string of {} bytes (255 at most)", s.len())))?;
+    body.push(n);
+    body.extend_from_slice(s);
+    Ok(())
+}
+
 /// One response frame.
 #[derive(Debug, Clone)]
 pub struct Response {
@@ -104,6 +114,10 @@ pub struct Monitor {
     pub stats: crate::timing::Stats,
     /// Checkpoint hits reported so far (`watch_store`).
     pub checkpoint_hits: u64,
+    /// The connection failed (an i/o error, such as a read timeout in the
+    /// middle of a frame): the stream may be out of step, so every later
+    /// request fails at once instead of reading a stale reply.
+    pub dead: bool,
 }
 
 impl Monitor {
@@ -118,7 +132,13 @@ impl Monitor {
             running: true,
             stats: Default::default(),
             checkpoint_hits: 0,
+            dead: false,
         })
+    }
+
+    /// How long a read may wait for VICE (60 s from `connect`).
+    pub fn set_read_timeout(&mut self, t: Duration) -> Result<()> {
+        Ok(self.stream.set_read_timeout(Some(t))?)
     }
 
     fn read_frame(&mut self) -> Result<Response> {
@@ -162,6 +182,17 @@ impl Monitor {
     }
 
     fn request_untimed(&mut self, command: u8, body: &[u8]) -> Result<Vec<u8>> {
+        if self.dead {
+            return Err(Error::Protocol("the monitor connection failed earlier".into()));
+        }
+        let r = self.exchange(command, body);
+        if let Err(Error::Io(_)) = r {
+            self.dead = true;
+        }
+        r
+    }
+
+    fn exchange(&mut self, command: u8, body: &[u8]) -> Result<Vec<u8>> {
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
         let mut frame = Vec::with_capacity(11 + body.len());
@@ -189,7 +220,12 @@ impl Monitor {
     /// Reads frames until the machine reports it stopped (after an advance).
     fn wait_stopped(&mut self) -> Result<()> {
         while self.running {
-            self.read_frame()?;
+            if let Err(e) = self.read_frame() {
+                if let Error::Io(_) = e {
+                    self.dead = true;
+                }
+                return Err(e);
+            }
         }
         Ok(())
     }
@@ -245,27 +281,35 @@ impl Monitor {
         self.request(cmd::MEM_SET, &body).map(|_| ())
     }
 
-    /// Steps `count` instructions (subroutines counted inside), then stays stopped.
-    pub fn advance(&mut self, count: u16) -> Result<()> {
+    /// Steps `count` instructions (subroutines counted inside), then stays
+    /// stopped. Returns whether a checkpoint (`watch_store`) stopped the
+    /// machine first: VICE doesn't say after how many instructions, so a
+    /// cut advance ran somewhere from 1 to `count` (it counts in
+    /// `stats.cut`, not `stats.advanced`).
+    pub fn advance(&mut self, count: u16) -> Result<bool> {
         let mut body = vec![0u8];
         body.extend_from_slice(&count.to_le_bytes());
+        let hits = self.checkpoint_hits;
         self.running = true;
         self.request(cmd::ADVANCE, &body)?;
         let t0 = Instant::now();
         let r = self.wait_stopped();
         self.stats.extend(cmd::ADVANCE, t0.elapsed());
-        self.stats.advanced += count as u64;
-        r
+        let cut = self.checkpoint_hits != hits;
+        self.stats.count_advance(count as u64, cut);
+        r.map(|_| cut)
     }
 
-    /// Steps `count` instructions in chunks.
-    pub fn advance_long(&mut self, mut count: u64) -> Result<()> {
+    /// Steps `count` instructions in chunks; returns whether a checkpoint
+    /// cut any chunk short (the later chunks still run).
+    pub fn advance_long(&mut self, mut count: u64) -> Result<bool> {
+        let mut cut = false;
         while count > 0 {
             let n = count.min(u16::MAX as u64) as u16;
-            self.advance(n)?;
+            cut |= self.advance(n)?;
             count -= n as u64;
         }
-        Ok(())
+        Ok(cut)
     }
 
     /// A checkpoint that stops the machine after any store to `addr`
@@ -301,16 +345,17 @@ impl Monitor {
     /// Saves a snapshot; `with_disks` embeds the attached disk images, so
     /// restoring it brings them back.
     pub fn dump(&mut self, path: &str, with_disks: bool) -> Result<()> {
-        let mut body = vec![0u8, with_disks as u8, path.len() as u8];
-        body.extend_from_slice(path.as_bytes());
+        let mut body = vec![0u8, with_disks as u8];
+        push_string(&mut body, path.as_bytes())?;
         self.request(cmd::DUMP, &body).map(|_| ())
     }
 
     pub fn undump(&mut self, path: &str) -> Result<u16> {
-        let mut body = vec![path.len() as u8];
-        body.extend_from_slice(path.as_bytes());
+        let mut body = Vec::new();
+        push_string(&mut body, path.as_bytes())?;
         let b = self.request(cmd::UNDUMP, &body)?;
-        Ok(u16::from_le_bytes([b[0], b[1]]))
+        let pc = b.get(0..2).ok_or(Error::Protocol("short undump reply".into()))?;
+        Ok(u16::from_le_bytes([pc[0], pc[1]]))
     }
 
     pub fn reset(&mut self, what: u8) -> Result<()> {
@@ -319,8 +364,8 @@ impl Monitor {
 
     /// Puts PETSCII text into the KERNAL keyboard buffer.
     pub fn keyboard_feed(&mut self, petscii: &[u8]) -> Result<()> {
-        let mut body = vec![petscii.len() as u8];
-        body.extend_from_slice(petscii);
+        let mut body = Vec::new();
+        push_string(&mut body, petscii)?;
         self.request(cmd::KEYBOARD_FEED, &body).map(|_| ())
     }
 
@@ -338,8 +383,7 @@ impl Monitor {
     pub fn autostart(&mut self, path: &str, run: bool) -> Result<()> {
         let mut body = vec![run as u8];
         body.extend_from_slice(&0u16.to_le_bytes());
-        body.push(path.len() as u8);
-        body.extend_from_slice(path.as_bytes());
+        push_string(&mut body, path.as_bytes())?;
         self.request(cmd::AUTOSTART, &body).map(|_| ())
     }
 
@@ -442,5 +486,40 @@ impl Monitor {
 
     pub fn quit(&mut self) -> Result<()> {
         self.request(cmd::QUIT, &[]).map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strings_carry_their_length_and_refuse_over_255() {
+        let mut b = vec![7];
+        push_string(&mut b, b"ab").unwrap();
+        assert_eq!(b, [7, 2, b'a', b'b']);
+        let mut b = Vec::new();
+        push_string(&mut b, &[b'x'; 255]).unwrap();
+        assert_eq!((b[0], b.len()), (255, 256));
+        assert!(push_string(&mut Vec::new(), &[b'x'; 256]).is_err());
+    }
+
+    /// A server that never answers: the read times out, the monitor is
+    /// marked dead, and the next request fails without touching the stream.
+    #[test]
+    fn an_io_error_marks_the_monitor_dead() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap().to_string();
+        let server = std::thread::spawn(move || {
+            let (s, _) = l.accept().unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            drop(s);
+        });
+        let mut m = Monitor::connect(&addr).unwrap();
+        m.set_read_timeout(Duration::from_millis(100)).unwrap();
+        assert!(matches!(m.ping(), Err(Error::Io(_))));
+        assert!(m.dead);
+        assert!(matches!(m.ping(), Err(Error::Protocol(_))));
+        server.join().unwrap();
     }
 }
