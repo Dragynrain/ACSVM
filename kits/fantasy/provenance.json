@@ -1,7 +1,7 @@
 {
  "altar": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/altar-702.png",
+  "source": "things1/altar-702.png",
   "generation": [
    {
     "file": "altar-702.png",
@@ -18,7 +18,7 @@
  },
  "amulet": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/amulet-701.png",
+  "source": "things1/amulet-701.png",
   "generation": [
    {
     "file": "amulet-701.png",
@@ -35,7 +35,7 @@
  },
  "anvil": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/anvil-702.png",
+  "source": "things1/anvil-702.png",
   "generation": [
    {
     "file": "anvil-702.png",
@@ -52,7 +52,7 @@
  },
  "arrows": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/arrows-701.png",
+  "source": "things1/arrows-701.png",
   "generation": [
    {
     "file": "arrows-701.png",
@@ -69,7 +69,7 @@
  },
  "bandit": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/bandit-701.png",
+  "source": "chars1/bandit-701.png",
   "generation": [
    {
     "file": "bandit-701.png",
@@ -88,7 +88,7 @@
  },
  "banner": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/banner-701.png",
+  "source": "things1/banner-701.png",
   "generation": [
    {
     "file": "banner-701.png",
@@ -105,7 +105,7 @@
  },
  "barbarian": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/barbarian-701.png",
+  "source": "chars1/barbarian-701.png",
   "generation": [
    {
     "file": "barbarian-701.png",
@@ -124,7 +124,7 @@
  },
  "barrels": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/barrels-702.png",
+  "source": "things1/barrels-702.png",
   "generation": [
    {
     "file": "barrels-702.png",
@@ -141,7 +141,7 @@
  },
  "battleaxe": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/battleaxe-702.png",
+  "source": "things1/battleaxe-702.png",
   "generation": [
    {
     "file": "battleaxe-702.png",
@@ -158,7 +158,7 @@
  },
  "bear": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/bear-702.png",
+  "source": "chars1/bear-702.png",
   "generation": [
    {
     "file": "bear-702.png",
@@ -175,7 +175,7 @@
  },
  "beastman": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/beastman-723.png",
+  "source": "chars1/beastman-723.png",
   "generation": [
    {
     "file": "beastman-723.png",
@@ -192,7 +192,7 @@
  },
  "bed": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/bed-701.png",
+  "source": "things1/bed-701.png",
   "generation": [
    {
     "file": "bed-701.png",
@@ -209,7 +209,7 @@
  },
  "bones": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/bones-702.png",
+  "source": "things1/bones-702.png",
   "generation": [
    {
     "file": "bones-702.png",
@@ -226,7 +226,7 @@
  },
  "book": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/book-701.png",
+  "source": "things1/book-701.png",
   "generation": [
    {
     "file": "book-701.png",
@@ -243,7 +243,7 @@
  },
  "bookshelf": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/bookshelf-702.png",
+  "source": "things1/bookshelf-702.png",
   "generation": [
    {
     "file": "bookshelf-702.png",
@@ -260,7 +260,7 @@
  },
  "boulder": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/boulder-702.png",
+  "source": "things1/boulder-702.png",
   "generation": [
    {
     "file": "boulder-702.png",
@@ -277,7 +277,7 @@
  },
  "brazier": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/brazier-702.png",
+  "source": "things1/brazier-702.png",
   "generation": [
    {
     "file": "brazier-702.png",
@@ -294,7 +294,7 @@
  },
  "bread": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/bread-701.png",
+  "source": "things1/bread-701.png",
   "generation": [
    {
     "file": "bread-701.png",
@@ -311,7 +311,7 @@
  },
  "cage": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/cage-702.png",
+  "source": "things1/cage-702.png",
   "generation": [
    {
     "file": "cage-702.png",
@@ -328,7 +328,7 @@
  },
  "cauldron": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/cauldron-701.png",
+  "source": "things1/cauldron-701.png",
   "generation": [
    {
     "file": "cauldron-701.png",
@@ -345,7 +345,7 @@
  },
  "centaur": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/centaur-711.png",
+  "source": "chars1/centaur-711.png",
   "generation": [
    {
     "file": "centaur-711.png",
@@ -362,7 +362,7 @@
  },
  "chainmail": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/chainmail-702.png",
+  "source": "things1/chainmail-702.png",
   "generation": [
    {
     "file": "chainmail-702.png",
@@ -379,7 +379,7 @@
  },
  "chalice": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/chalice-702.png",
+  "source": "things1/chalice-702.png",
   "generation": [
    {
     "file": "chalice-702.png",
@@ -396,7 +396,7 @@
  },
  "chest": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/chest-701.png",
+  "source": "things1/chest-701.png",
   "generation": [
    {
     "file": "chest-701.png",
@@ -413,7 +413,7 @@
  },
  "coffin": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/coffin-702.png",
+  "source": "things1/coffin-702.png",
   "generation": [
    {
     "file": "coffin-702.png",
@@ -430,7 +430,7 @@
  },
  "crates": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/crates-701.png",
+  "source": "things1/crates-701.png",
   "generation": [
    {
     "file": "crates-701.png",
@@ -447,7 +447,7 @@
  },
  "crossbow": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/crossbow-701.png",
+  "source": "things1/crossbow-701.png",
   "generation": [
    {
     "file": "crossbow-701.png",
@@ -464,7 +464,7 @@
  },
  "crown": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/crown-701.png",
+  "source": "things1/crown-701.png",
   "generation": [
    {
     "file": "crown-701.png",
@@ -481,7 +481,7 @@
  },
  "cyclops": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/cyclops-702.png",
+  "source": "chars1/cyclops-702.png",
   "generation": [
    {
     "file": "cyclops-702.png",
@@ -498,7 +498,7 @@
  },
  "dagger": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/dagger-701.png",
+  "source": "things1/dagger-701.png",
   "generation": [
    {
     "file": "dagger-701.png",
@@ -515,7 +515,7 @@
  },
  "demon": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/demon-701.png",
+  "source": "chars1/demon-701.png",
   "generation": [
    {
     "file": "demon-701.png",
@@ -532,7 +532,7 @@
  },
  "dragon": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/dragon-701.png",
+  "source": "chars1/dragon-701.png",
   "generation": [
    {
     "file": "dragon-701.png",
@@ -549,7 +549,7 @@
  },
  "druid": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/druid-701.png",
+  "source": "chars1/druid-701.png",
   "generation": [
    {
     "file": "druid-701.png",
@@ -568,7 +568,7 @@
  },
  "dryad": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/dryad-702.png",
+  "source": "chars1/dryad-702.png",
   "generation": [
    {
     "file": "dryad-702.png",
@@ -587,7 +587,7 @@
  },
  "dwarf": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/dwarf-702.png",
+  "source": "chars1/dwarf-702.png",
   "generation": [
    {
     "file": "dwarf-702.png",
@@ -606,7 +606,7 @@
  },
  "egg": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/egg-702.png",
+  "source": "things1/egg-702.png",
   "generation": [
    {
     "file": "egg-702.png",
@@ -623,7 +623,7 @@
  },
  "elf": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/elf-702.png",
+  "source": "chars1/elf-702.png",
   "generation": [
    {
     "file": "elf-702.png",
@@ -642,7 +642,7 @@
  },
  "fireplace": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/fireplace-701.png",
+  "source": "things1/fireplace-701.png",
   "generation": [
    {
     "file": "fireplace-701.png",
@@ -659,7 +659,7 @@
  },
  "flail": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/flail-731.png",
+  "source": "chars1/flail-731.png",
   "generation": [
    {
     "file": "flail-731.png",
@@ -676,7 +676,7 @@
  },
  "floating_eye": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/floating_eye-702.png",
+  "source": "chars1/floating_eye-702.png",
   "generation": [
    {
     "file": "floating_eye-702.png",
@@ -693,7 +693,7 @@
  },
  "fountain": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/fountain-702.png",
+  "source": "things1/fountain-702.png",
   "generation": [
    {
     "file": "fountain-702.png",
@@ -710,7 +710,7 @@
  },
  "gems": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/gems-702.png",
+  "source": "things1/gems-702.png",
   "generation": [
    {
     "file": "gems-702.png",
@@ -727,7 +727,7 @@
  },
  "ghost": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ghost-702.png",
+  "source": "chars1/ghost-702.png",
   "generation": [
    {
     "file": "ghost-702.png",
@@ -744,7 +744,7 @@
  },
  "goblin": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/goblin-702.png",
+  "source": "chars1/goblin-702.png",
   "generation": [
    {
     "file": "goblin-702.png",
@@ -761,7 +761,7 @@
  },
  "goldcoins": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/goldcoins-701.png",
+  "source": "things1/goldcoins-701.png",
   "generation": [
    {
     "file": "goldcoins-701.png",
@@ -778,7 +778,7 @@
  },
  "goldkey": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/goldkey-701.png",
+  "source": "things1/goldkey-701.png",
   "generation": [
    {
     "file": "goldkey-701.png",
@@ -795,7 +795,7 @@
  },
  "gravestone": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/gravestone-701.png",
+  "source": "things1/gravestone-701.png",
   "generation": [
    {
     "file": "gravestone-701.png",
@@ -812,7 +812,7 @@
  },
  "greatsword": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/greatsword-702.png",
+  "source": "things1/greatsword-702.png",
   "generation": [
    {
     "file": "greatsword-702.png",
@@ -829,7 +829,7 @@
  },
  "griffin": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/griffin-734.png",
+  "source": "chars1/griffin-734.png",
   "generation": [
    {
     "file": "griffin-734.png",
@@ -846,7 +846,7 @@
  },
  "guard": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/guard-702.png",
+  "source": "chars1/guard-702.png",
   "generation": [
    {
     "file": "guard-702.png",
@@ -865,7 +865,7 @@
  },
  "halberd": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/halberd-702.png",
+  "source": "things1/halberd-702.png",
   "generation": [
    {
     "file": "halberd-702.png",
@@ -882,7 +882,7 @@
  },
  "halfling": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/halfling-701.png",
+  "source": "chars1/halfling-701.png",
   "generation": [
    {
     "file": "halfling-701.png",
@@ -901,7 +901,7 @@
  },
  "handaxe": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/handaxe-702.png",
+  "source": "things1/handaxe-702.png",
   "generation": [
    {
     "file": "handaxe-702.png",
@@ -918,7 +918,7 @@
  },
  "helmet": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/helmet-701.png",
+  "source": "things1/helmet-701.png",
   "generation": [
    {
     "file": "helmet-701.png",
@@ -935,7 +935,7 @@
  },
  "herbs": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/herbs-701.png",
+  "source": "things1/herbs-701.png",
   "generation": [
    {
     "file": "herbs-701.png",
@@ -952,7 +952,7 @@
  },
  "horn": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/horn-701.png",
+  "source": "things1/horn-701.png",
   "generation": [
    {
     "file": "horn-701.png",
@@ -969,7 +969,7 @@
  },
  "key": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/key-701.png",
+  "source": "things1/key-701.png",
   "generation": [
    {
     "file": "key-701.png",
@@ -986,7 +986,7 @@
  },
  "kiteshield": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/kiteshield-701.png",
+  "source": "things1/kiteshield-701.png",
   "generation": [
    {
     "file": "kiteshield-701.png",
@@ -1003,7 +1003,7 @@
  },
  "knight": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/knight-702.png",
+  "source": "chars1/knight-702.png",
   "generation": [
    {
     "file": "knight-702.png",
@@ -1022,7 +1022,7 @@
  },
  "lamp": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/lamp-701.png",
+  "source": "things1/lamp-701.png",
   "generation": [
    {
     "file": "lamp-701.png",
@@ -1039,7 +1039,7 @@
  },
  "lantern": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/lantern-702.png",
+  "source": "things1/lantern-702.png",
   "generation": [
    {
     "file": "lantern-702.png",
@@ -1056,7 +1056,7 @@
  },
  "leatherarmour": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/leatherarmour-701.png",
+  "source": "things1/leatherarmour-701.png",
   "generation": [
    {
     "file": "leatherarmour-701.png",
@@ -1073,7 +1073,7 @@
  },
  "letter": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/letter-701.png",
+  "source": "things1/letter-701.png",
   "generation": [
    {
     "file": "letter-701.png",
@@ -1090,7 +1090,7 @@
  },
  "lizardfolk": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/lizardfolk-701.png",
+  "source": "chars1/lizardfolk-701.png",
   "generation": [
    {
     "file": "lizardfolk-701.png",
@@ -1107,7 +1107,7 @@
  },
  "longbow": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/longbow-731.png",
+  "source": "chars1/longbow-731.png",
   "generation": [
    {
     "file": "longbow-731.png",
@@ -1124,7 +1124,7 @@
  },
  "longsword": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/longsword-701.png",
+  "source": "things1/longsword-701.png",
   "generation": [
    {
     "file": "longsword-701.png",
@@ -1141,7 +1141,7 @@
  },
  "mace": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/mace-732.png",
+  "source": "chars1/mace-732.png",
   "generation": [
    {
     "file": "mace-732.png",
@@ -1158,7 +1158,7 @@
  },
  "map": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/map-701.png",
+  "source": "things1/map-701.png",
   "generation": [
    {
     "file": "map-701.png",
@@ -1175,7 +1175,7 @@
  },
  "merchant": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/merchant-702.png",
+  "source": "chars1/merchant-702.png",
   "generation": [
    {
     "file": "merchant-702.png",
@@ -1194,7 +1194,7 @@
  },
  "merfolk": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/merfolk-701.png",
+  "source": "chars1/merfolk-701.png",
   "generation": [
    {
     "file": "merfolk-701.png",
@@ -1211,7 +1211,7 @@
  },
  "minotaur": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/minotaur-702.png",
+  "source": "chars1/minotaur-702.png",
   "generation": [
    {
     "file": "minotaur-702.png",
@@ -1228,7 +1228,7 @@
  },
  "monk": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/monk-701.png",
+  "source": "chars1/monk-701.png",
   "generation": [
    {
     "file": "monk-701.png",
@@ -1247,7 +1247,7 @@
  },
  "mummy": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/mummy-703.png",
+  "source": "chars1/mummy-703.png",
   "generation": [
    {
     "file": "mummy-703.png",
@@ -1264,7 +1264,7 @@
  },
  "necklace": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/necklace-702.png",
+  "source": "things1/necklace-702.png",
   "generation": [
    {
     "file": "necklace-702.png",
@@ -1281,7 +1281,7 @@
  },
  "ogre": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ogre-702.png",
+  "source": "chars1/ogre-702.png",
   "generation": [
    {
     "file": "ogre-702.png",
@@ -1298,7 +1298,7 @@
  },
  "ooze": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ooze-703.png",
+  "source": "chars1/ooze-703.png",
   "generation": [
    {
     "file": "ooze-703.png",
@@ -1315,7 +1315,7 @@
  },
  "orb": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/orb-702.png",
+  "source": "things1/orb-702.png",
   "generation": [
    {
     "file": "orb-702.png",
@@ -1332,7 +1332,7 @@
  },
  "orc": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/orc-702.png",
+  "source": "chars1/orc-702.png",
   "generation": [
    {
     "file": "orc-702.png",
@@ -1349,7 +1349,7 @@
  },
  "pillar": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/pillar-701.png",
+  "source": "things1/pillar-701.png",
   "generation": [
    {
     "file": "pillar-701.png",
@@ -1366,7 +1366,7 @@
  },
  "pixie": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/pixie-701.png",
+  "source": "chars1/pixie-701.png",
   "generation": [
    {
     "file": "pixie-701.png",
@@ -1383,7 +1383,7 @@
  },
  "platearmour": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/platearmour-701.png",
+  "source": "things1/platearmour-701.png",
   "generation": [
    {
     "file": "platearmour-701.png",
@@ -1400,7 +1400,7 @@
  },
  "potion_blue": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/potion_blue-733.png",
+  "source": "chars1/potion_blue-733.png",
   "generation": [
    {
     "file": "potion_blue-733.png",
@@ -1417,7 +1417,7 @@
  },
  "potion_green": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/potion_green-701.png",
+  "source": "things1/potion_green-701.png",
   "generation": [
    {
     "file": "potion_green-701.png",
@@ -1434,7 +1434,7 @@
  },
  "potion_red": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/potion_red-702.png",
+  "source": "things1/potion_red-702.png",
   "generation": [
    {
     "file": "potion_red-702.png",
@@ -1451,7 +1451,7 @@
  },
  "priest": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/priest-702.png",
+  "source": "chars1/priest-702.png",
   "generation": [
    {
     "file": "priest-702.png",
@@ -1470,7 +1470,7 @@
  },
  "quarterstaff": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/quarterstaff-701.png",
+  "source": "things1/quarterstaff-701.png",
   "generation": [
    {
     "file": "quarterstaff-701.png",
@@ -1487,7 +1487,7 @@
  },
  "ranger": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ranger-702.png",
+  "source": "chars1/ranger-702.png",
   "generation": [
    {
     "file": "ranger-702.png",
@@ -1506,7 +1506,7 @@
  },
  "rat": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/rat-701.png",
+  "source": "chars1/rat-701.png",
   "generation": [
    {
     "file": "rat-701.png",
@@ -1523,7 +1523,7 @@
  },
  "ring": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ring-733.png",
+  "source": "chars1/ring-733.png",
   "generation": [
    {
     "file": "ring-733.png",
@@ -1540,7 +1540,7 @@
  },
  "robe": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/robe-702.png",
+  "source": "things1/robe-702.png",
   "generation": [
    {
     "file": "robe-702.png",
@@ -1557,7 +1557,7 @@
  },
  "rope": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/rope-701.png",
+  "source": "things1/rope-701.png",
   "generation": [
    {
     "file": "rope-701.png",
@@ -1574,7 +1574,7 @@
  },
  "ruler": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/ruler-701.png",
+  "source": "chars1/ruler-701.png",
   "generation": [
    {
     "file": "ruler-701.png",
@@ -1593,7 +1593,7 @@
  },
  "runestone": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/runestone-701.png",
+  "source": "things1/runestone-701.png",
   "generation": [
    {
     "file": "runestone-701.png",
@@ -1610,7 +1610,7 @@
  },
  "scroll": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/scroll-702.png",
+  "source": "things1/scroll-702.png",
   "generation": [
    {
     "file": "scroll-702.png",
@@ -1627,7 +1627,7 @@
  },
  "serpent": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/serpent-702.png",
+  "source": "chars1/serpent-702.png",
   "generation": [
    {
     "file": "serpent-702.png",
@@ -1644,7 +1644,7 @@
  },
  "shield": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/shield-701.png",
+  "source": "things1/shield-701.png",
   "generation": [
    {
     "file": "shield-701.png",
@@ -1661,7 +1661,7 @@
  },
  "shortbow": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/shortbow-701.png",
+  "source": "things1/shortbow-701.png",
   "generation": [
    {
     "file": "shortbow-701.png",
@@ -1678,7 +1678,7 @@
  },
  "shortsword": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/shortsword-701.png",
+  "source": "things1/shortsword-701.png",
   "generation": [
    {
     "file": "shortsword-701.png",
@@ -1695,7 +1695,7 @@
  },
  "silverbars": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/silverbars-701.png",
+  "source": "things1/silverbars-701.png",
   "generation": [
    {
     "file": "silverbars-701.png",
@@ -1712,7 +1712,7 @@
  },
  "skeleton": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/skeleton-702.png",
+  "source": "chars1/skeleton-702.png",
   "generation": [
    {
     "file": "skeleton-702.png",
@@ -1729,7 +1729,7 @@
  },
  "sling": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/sling-732.png",
+  "source": "chars1/sling-732.png",
   "generation": [
    {
     "file": "sling-732.png",
@@ -1746,7 +1746,7 @@
  },
  "sorceress": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/sorceress-702.png",
+  "source": "chars1/sorceress-702.png",
   "generation": [
    {
     "file": "sorceress-702.png",
@@ -1765,7 +1765,7 @@
  },
  "spear": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/spear-701.png",
+  "source": "things1/spear-701.png",
   "generation": [
    {
     "file": "spear-701.png",
@@ -1782,7 +1782,7 @@
  },
  "spellbook": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/spellbook-701.png",
+  "source": "things1/spellbook-701.png",
   "generation": [
    {
     "file": "spellbook-701.png",
@@ -1799,7 +1799,7 @@
  },
  "spider": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/spider-701.png",
+  "source": "chars1/spider-701.png",
   "generation": [
    {
     "file": "spider-701.png",
@@ -1816,7 +1816,7 @@
  },
  "staff": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/staff-701.png",
+  "source": "things1/staff-701.png",
   "generation": [
    {
     "file": "staff-701.png",
@@ -1833,7 +1833,7 @@
  },
  "statue": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/statue-701.png",
+  "source": "things1/statue-701.png",
   "generation": [
    {
     "file": "statue-701.png",
@@ -1850,7 +1850,7 @@
  },
  "statuette": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/statuette-734.png",
+  "source": "chars1/statuette-734.png",
   "generation": [
    {
     "file": "statuette-734.png",
@@ -1867,7 +1867,7 @@
  },
  "store": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/store-701.png",
+  "source": "things1/store-701.png",
   "generation": [
    {
     "file": "store-701.png",
@@ -1884,7 +1884,7 @@
  },
  "table": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/table-702.png",
+  "source": "things1/table-702.png",
   "generation": [
    {
     "file": "table-702.png",
@@ -1901,7 +1901,7 @@
  },
  "thief": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/thief-703.png",
+  "source": "chars1/thief-703.png",
   "generation": [
    {
     "file": "thief-703.png",
@@ -1920,7 +1920,7 @@
  },
  "throne": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/throne-701.png",
+  "source": "things1/throne-701.png",
   "generation": [
    {
     "file": "throne-701.png",
@@ -1937,7 +1937,7 @@
  },
  "throwingaxes": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/throwingaxes-702.png",
+  "source": "things1/throwingaxes-702.png",
   "generation": [
    {
     "file": "throwingaxes-702.png",
@@ -1954,7 +1954,7 @@
  },
  "torch": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/torch-701.png",
+  "source": "things1/torch-701.png",
   "generation": [
    {
     "file": "torch-701.png",
@@ -1971,7 +1971,7 @@
  },
  "tree": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/tree-702.png",
+  "source": "things1/tree-702.png",
   "generation": [
    {
     "file": "tree-702.png",
@@ -1988,7 +1988,7 @@
  },
  "treefolk": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/treefolk-701.png",
+  "source": "chars1/treefolk-701.png",
   "generation": [
    {
     "file": "treefolk-701.png",
@@ -2005,7 +2005,7 @@
  },
  "troll": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/troll-702.png",
+  "source": "chars1/troll-702.png",
   "generation": [
    {
     "file": "troll-702.png",
@@ -2022,7 +2022,7 @@
  },
  "unicorn": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/unicorn-724.png",
+  "source": "chars1/unicorn-724.png",
   "generation": [
    {
     "file": "unicorn-724.png",
@@ -2039,7 +2039,7 @@
  },
  "vampire": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/vampire-702.png",
+  "source": "chars1/vampire-702.png",
   "generation": [
    {
     "file": "vampire-702.png",
@@ -2058,7 +2058,7 @@
  },
  "wand": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/wand-702.png",
+  "source": "things1/wand-702.png",
   "generation": [
    {
     "file": "wand-702.png",
@@ -2075,7 +2075,7 @@
  },
  "warhammer": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/warhammer-701.png",
+  "source": "things1/warhammer-701.png",
   "generation": [
    {
     "file": "warhammer-701.png",
@@ -2092,7 +2092,7 @@
  },
  "warrior": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/warrior-701.png",
+  "source": "chars1/warrior-701.png",
   "generation": [
    {
     "file": "warrior-701.png",
@@ -2111,7 +2111,7 @@
  },
  "well": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/things1/well-702.png",
+  "source": "things1/well-702.png",
   "generation": [
    {
     "file": "well-702.png",
@@ -2128,7 +2128,7 @@
  },
  "wizard": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/wizard-702.png",
+  "source": "chars1/wizard-702.png",
   "generation": [
    {
     "file": "wizard-702.png",
@@ -2147,7 +2147,7 @@
  },
  "wolf": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/wolf-702.png",
+  "source": "chars1/wolf-702.png",
   "generation": [
    {
     "file": "wolf-702.png",
@@ -2164,7 +2164,7 @@
  },
  "zombie": {
   "group": "kit",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/chars1/zombie-702.png",
+  "source": "chars1/zombie-702.png",
   "generation": [
    {
     "file": "zombie-702.png",
@@ -2181,7 +2181,7 @@
  },
  "room_archway": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/archway-751__c80kc.png",
+  "source": "tcand/rplace/archway-751__c80kc.png",
   "generation": [
    {
     "file": "archway-751.png",
@@ -2198,7 +2198,7 @@
  },
  "room_castlestone": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/castlestone-751__c50kc.png",
+  "source": "tcand/rtex/castlestone-751__c50kc.png",
   "generation": [
    {
     "file": "castlestone-751.png",
@@ -2215,7 +2215,7 @@
  },
  "room_cavepass": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/cavepass-752__c80kc.png",
+  "source": "tcand/rplace/cavepass-752__c80kc.png",
   "generation": [
    {
     "file": "cavepass-752.png",
@@ -2232,7 +2232,7 @@
  },
  "room_caverock": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/caverock-751__c50kc.png",
+  "source": "tcand/rtex/caverock-751__c50kc.png",
   "generation": [
    {
     "file": "caverock-751.png",
@@ -2249,7 +2249,7 @@
  },
  "room_cobbles": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/cobbles-751__c50box.png",
+  "source": "tcand/rtex/cobbles-751__c50box.png",
   "generation": [
    {
     "file": "cobbles-751.png",
@@ -2266,7 +2266,7 @@
  },
  "room_doubledoor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/doubledoor-752__c80kc.png",
+  "source": "tcand/rplace/doubledoor-752__c80kc.png",
   "generation": [
    {
     "file": "doubledoor-752.png",
@@ -2283,7 +2283,7 @@
  },
  "room_dungeonbrick": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/dungeonbrick-751__c50kc.png",
+  "source": "tcand/rtex/dungeonbrick-751__c50kc.png",
   "generation": [
    {
     "file": "dungeonbrick-751.png",
@@ -2300,7 +2300,7 @@
  },
  "room_fbones": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/fbones-752__c50kc.png",
+  "source": "tcand/rtex/fbones-752__c50kc.png",
   "generation": [
    {
     "file": "fbones-752.png",
@@ -2317,7 +2317,7 @@
  },
  "room_fdirt": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/fdirt-751__c50kc.png",
+  "source": "tcand/rtex/fdirt-751__c50kc.png",
   "generation": [
    {
     "file": "fdirt-751.png",
@@ -2334,7 +2334,7 @@
  },
  "room_fgrass": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/fgrass-751__c50kc.png",
+  "source": "tcand/rtex/fgrass-751__c50kc.png",
   "generation": [
    {
     "file": "fgrass-751.png",
@@ -2351,7 +2351,7 @@
  },
  "room_fice": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/fice-751__c50kc.png",
+  "source": "tcand/rtex/fice-751__c50kc.png",
   "generation": [
    {
     "file": "fice-751.png",
@@ -2368,7 +2368,7 @@
  },
  "room_fwater": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/fwater-751__c50kc.png",
+  "source": "tcand/rtex/fwater-751__c50kc.png",
   "generation": [
    {
     "file": "fwater-751.png",
@@ -2385,7 +2385,7 @@
  },
  "room_hedge": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/hedge-751__c50kc.png",
+  "source": "tcand/rtex/hedge-751__c50kc.png",
   "generation": [
    {
     "file": "hedge-751.png",
@@ -2402,7 +2402,7 @@
  },
  "room_ice": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/ice-752__c50kc.png",
+  "source": "tcand/rtex/ice-752__c50kc.png",
   "generation": [
    {
     "file": "ice-752.png",
@@ -2419,7 +2419,7 @@
  },
  "room_irondoor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/irondoor-752__c80kc.png",
+  "source": "tcand/rplace/irondoor-752__c80kc.png",
   "generation": [
    {
     "file": "irondoor-752.png",
@@ -2436,7 +2436,7 @@
  },
  "room_lavapool": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/lavapool-752__c80kc.png",
+  "source": "tcand/rplace/lavapool-752__c80kc.png",
   "generation": [
    {
     "file": "lavapool-752.png",
@@ -2453,7 +2453,7 @@
  },
  "room_logs": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/logs-751__c50kc.png",
+  "source": "tcand/rtex/logs-751__c50kc.png",
   "generation": [
    {
     "file": "logs-751.png",
@@ -2470,7 +2470,7 @@
  },
  "room_marble": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/marble-751__c50kc.png",
+  "source": "tcand/rtex/marble-751__c50kc.png",
   "generation": [
    {
     "file": "marble-751.png",
@@ -2487,7 +2487,7 @@
  },
  "room_pit": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/pit-752__c80kc.png",
+  "source": "tcand/rplace/pit-752__c80kc.png",
   "generation": [
    {
     "file": "pit-752.png",
@@ -2504,7 +2504,7 @@
  },
  "room_portcullis": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/portcullis-751__c80kc.png",
+  "source": "tcand/rplace/portcullis-751__c80kc.png",
   "generation": [
    {
     "file": "portcullis-751.png",
@@ -2521,7 +2521,7 @@
  },
  "room_roomfloor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/roomfloor-751__c50kc.png",
+  "source": "tcand/rtex/roomfloor-751__c50kc.png",
   "generation": [
    {
     "file": "roomfloor-751.png",
@@ -2538,7 +2538,7 @@
  },
  "room_rug": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/rug-752__c50kc.png",
+  "source": "tcand/rtex/rug-752__c50kc.png",
   "generation": [
    {
     "file": "rug-752.png",
@@ -2555,7 +2555,7 @@
  },
  "room_runedoor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/runedoor-751__c80kc.png",
+  "source": "tcand/rplace/runedoor-751__c80kc.png",
   "generation": [
    {
     "file": "runedoor-751.png",
@@ -2572,7 +2572,7 @@
  },
  "room_stairsdown": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/stairsdown-752__c80kc.png",
+  "source": "tcand/rplace/stairsdown-752__c80kc.png",
   "generation": [
    {
     "file": "stairsdown-752.png",
@@ -2589,7 +2589,7 @@
  },
  "room_timber": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rtex/timber-752__c50kc.png",
+  "source": "tcand/rtex/timber-752__c50kc.png",
   "generation": [
    {
     "file": "timber-752.png",
@@ -2606,7 +2606,7 @@
  },
  "room_trapdoor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/trapdoor-752__c80kc.png",
+  "source": "tcand/rplace/trapdoor-752__c80kc.png",
   "generation": [
    {
     "file": "trapdoor-752.png",
@@ -2623,7 +2623,7 @@
  },
  "room_woodendoor": {
   "group": "rooms",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/rplace/woodendoor-752__c80kc.png",
+  "source": "tcand/rplace/woodendoor-752__c80kc.png",
   "generation": [
    {
     "file": "woodendoor-752.png",
@@ -2640,7 +2640,7 @@
  },
  "terrain_castle": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/castle-731__c80kc.png",
+  "source": "tcand/place/castle-731__c80kc.png",
   "generation": [
    {
     "file": "castle-731.png",
@@ -2657,7 +2657,7 @@
  },
  "terrain_cavemouth": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/cavemouth-731__c80kc.png",
+  "source": "tcand/place/cavemouth-731__c80kc.png",
   "generation": [
    {
     "file": "cavemouth-731.png",
@@ -2674,7 +2674,7 @@
  },
  "terrain_darkforest": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/darkforest-731__c75kc.png",
+  "source": "tcand/tex/darkforest-731__c75kc.png",
   "generation": [
    {
     "file": "darkforest-731.png",
@@ -2691,7 +2691,7 @@
  },
  "terrain_desert": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/desert-731__c50box.png",
+  "source": "tcand/tex/desert-731__c50box.png",
   "generation": [
    {
     "file": "desert-731.png",
@@ -2708,7 +2708,7 @@
  },
  "terrain_forest": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/forest-732__c50kc.png",
+  "source": "tcand/tex/forest-732__c50kc.png",
   "generation": [
    {
     "file": "forest-732.png",
@@ -2725,7 +2725,7 @@
  },
  "terrain_grassland": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/grassland-732__c75kc.png",
+  "source": "tcand/tex/grassland-732__c75kc.png",
   "generation": [
    {
     "file": "grassland-732.png",
@@ -2742,7 +2742,7 @@
  },
  "terrain_hills": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/hills-731__c50kc.png",
+  "source": "tcand/tex/hills-731__c50kc.png",
   "generation": [
    {
     "file": "hills-731.png",
@@ -2759,7 +2759,7 @@
  },
  "terrain_lake": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex2/lake-742__c50box.png",
+  "source": "tcand/tex2/lake-742__c50box.png",
   "generation": [
    {
     "file": "lake-742.png",
@@ -2776,7 +2776,7 @@
  },
  "terrain_mountains": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/mountains-732__c75kc.png",
+  "source": "tcand/tex/mountains-732__c75kc.png",
   "generation": [
    {
     "file": "mountains-732.png",
@@ -2793,7 +2793,7 @@
  },
  "terrain_ruins": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/ruins-731__c80kc.png",
+  "source": "tcand/place/ruins-731__c80kc.png",
   "generation": [
    {
     "file": "ruins-731.png",
@@ -2810,7 +2810,7 @@
  },
  "terrain_snow": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex/snow-732__c50kc.png",
+  "source": "tcand/tex/snow-732__c50kc.png",
   "generation": [
    {
     "file": "snow-732.png",
@@ -2827,7 +2827,7 @@
  },
  "terrain_swamp": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/tex2/swamp-741__c75kc.png",
+  "source": "tcand/tex2/swamp-741__c75kc.png",
   "generation": [
    {
     "file": "swamp-741.png",
@@ -2844,7 +2844,7 @@
  },
  "terrain_temple": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/temple-731__c80kc.png",
+  "source": "tcand/place/temple-731__c80kc.png",
   "generation": [
    {
     "file": "temple-731.png",
@@ -2861,7 +2861,7 @@
  },
  "terrain_tower": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/tower-732__c80kc.png",
+  "source": "tcand/place/tower-732__c80kc.png",
   "generation": [
    {
     "file": "tower-732.png",
@@ -2878,7 +2878,7 @@
  },
  "terrain_town": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/town-731__c80kc.png",
+  "source": "tcand/place/town-731__c80kc.png",
   "generation": [
    {
     "file": "town-731.png",
@@ -2895,7 +2895,7 @@
  },
  "terrain_village": {
   "group": "terrain",
-  "source": "D:/Projects/ACSVM-research/art/fantasy/tcand/place/village-731__c80kc.png",
+  "source": "tcand/place/village-731__c80kc.png",
   "generation": [
    {
     "file": "village-731.png",
