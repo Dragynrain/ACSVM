@@ -272,6 +272,168 @@ fn the_whole_pirate_kit_builds() {
     assert_eq!(a.pictures.len(), 202 + 1);
 }
 
+const FANTASY_WORLD: &str = r##"
+name = "THE MARCH"
+start = [1, 1]
+map = """
+^^^^^
+^""C^
+^^^^^
+"""
+
+[legend]
+"^" = "mountains"
+'"' = "grassland"
+"C" = "castle"
+
+[[terrain]]
+key = "mountains"
+name = "MOUNTAINS"
+picture = "terrain_mountains"
+pass = "impassable"
+
+[[terrain]]
+key = "grassland"
+name = "GRASSLAND"
+picture = "terrain_grassland"
+pass = "open"
+
+[[terrain]]
+key = "castle"
+name = "CASTLE"
+picture = "terrain_castle"
+pass = "open"
+door = true
+
+[[door]]
+at = [3, 1]
+to = "castle.hall"
+square = [1, 1]
+"##;
+
+const FANTASY_CASTLE: &str = r##"
+key = "castle"
+name = "CASTLE"
+store = [{ thing = "longsword", count = 2 }, { thing = "healing_potion", count = 3 }]
+
+[[room]]
+key = "hall"
+name = "GREAT HALL"
+at = [0, 0]
+wall = "room_castlestone"
+map = """
+######
+#.t.kD
+#.s..#
+######
+"""
+
+[room.legend]
+"#" = "wall"
+"." = "floor"
+"t" = "throne"
+"k" = { creature = "knight" }
+"s" = "store"
+"D" = { thing = "wooden_door", to = "castle.crypt" }
+
+[[room]]
+key = "crypt"
+name = "CRYPT"
+at = [5, 0]
+wall = "room_dungeonbrick"
+map = """
+#####
+D.c.#
+#.Z.#
+#####
+"""
+
+[room.legend]
+"#" = "wall"
+"." = "floor"
+"c" = "coffin"
+"Z" = { creature = "skeleton" }
+"D" = { thing = "iron_door", to = "castle.hall" }
+"##;
+
+fn fantasy(credits: &str, limits: &str) -> Folder {
+    let kit = Folder::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../kits/fantasy"))
+        .expect("kits/fantasy");
+    let adv = format!(
+        r#"
+name = "THE MARCH"
+kit = "../../kits/fantasy"
+credits = [{credits}]
+{limits}
+[gold]
+picture = "goldcoins"
+
+[area_door]
+picture = "room_cavepass"
+
+[floor]
+picture = "room_roomfloor"
+wall = "room_castlestone"
+"#
+    );
+    Folder::default()
+        .with("adventure.toml", &adv)
+        .with("things.toml", "")
+        .with("creatures.toml", "")
+        .with("world.toml", FANTASY_WORLD)
+        .with("regions/01-castle.toml", FANTASY_CASTLE)
+        .with_kit(kit)
+}
+
+/// The fantasy kit (content.md 4.4) the same way: every entry and picture
+/// at once builds, and a small adventure on it plays.
+#[test]
+fn the_whole_fantasy_kit_builds() {
+    let f = fantasy("", "");
+    let keys = kit_keys(f.kit.as_ref().unwrap());
+    let credits = keys
+        .iter()
+        .map(|k| format!("{k:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let b = built(&fantasy(&credits, "[limits]\nthings = 200\npictures = 256\n"));
+    let a = &b.adventure;
+    let used = a
+        .things
+        .iter()
+        .filter(|t| !matches!(t.kind, ThingKind::Undefined))
+        .count();
+    assert_eq!(used, 113 + 4, "the kit's things and the four built-ins");
+    assert_eq!(a.creatures.len(), 46);
+    assert_eq!(a.pictures.len(), 169 + 1);
+    assert!(acs_bundle::read(&acs_bundle::write(&b).unwrap()).is_ok());
+}
+
+#[test]
+fn a_fantasy_kit_adventure_plays() {
+    let a = built(&fantasy("", "")).adventure;
+    assert_eq!(a.creatures.len(), 2, "only the knight and the skeleton");
+    let (mut g, _) = Game::new(
+        a,
+        3,
+        Rules::default(),
+        PlayerSetup {
+            speed: 15,
+            ..Default::default()
+        },
+    );
+    g.place(0, Location::World { x: 2, y: 1 });
+    g.apply(Command::Move { dir: Dir::E });
+    assert!(matches!(
+        g.players()[0].at,
+        Location::Room {
+            region: 1,
+            room: 0,
+            ..
+        }
+    ));
+}
+
 /// scene::layers (client.md 5): a thing is drawn over the space it
 /// stands on, but what lies hidden between them stays hidden.
 #[test]

@@ -1,0 +1,982 @@
+# The fantasy kit's creatures (docs/art/fantasy-creatures.md). CC BY-SA 4.0.
+# Written by scripts/kitcreatures.py fantasy: edit its table, not this file.
+# Power is Wisdom and Life Force Constitution (content 3.6) unless set.
+
+[[creature]]
+key = "knight"
+name = "KNIGHT"
+picture = "knight"
+constitution = 20
+strength = 16
+dexterity = 12
+speed = 5
+wisdom = 12
+size = 12
+dodge = 18
+parry = 36
+melee = 48
+missile = 10
+armor_skill = 40
+alignment = "neutral"
+brave = true
+wealth = 150
+weapon = "longsword"
+armor = "plate_armour"
+carries = [{ thing = "longsword" }, { thing = "plate_armour" }, { thing = "kite_shield" }]
+
+[[creature]]
+key = "warrior"
+name = "WARRIOR"
+picture = "warrior"
+constitution = 16
+strength = 14
+dexterity = 14
+speed = 6
+wisdom = 10
+size = 11
+dodge = 24
+parry = 30
+melee = 40
+missile = 16
+armor_skill = 25
+alignment = "neutral"
+brave = true
+wealth = 40
+weapon = "spear"
+armor = "chain_mail"
+carries = [{ thing = "spear" }, { thing = "chain_mail" }, { thing = "round_shield" }]
+
+[[creature]]
+key = "barbarian"
+name = "BARBARIAN"
+picture = "barbarian"
+constitution = 22
+strength = 19
+dexterity = 12
+speed = 6
+wisdom = 8
+size = 13
+dodge = 20
+parry = 20
+melee = 46
+missile = 8
+armor_skill = 5
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 30
+weapon = "battle_axe"
+armor = "leather_armour"
+carries = [{ thing = "battle_axe" }, { thing = "leather_armour" }]
+
+[[creature]]
+key = "ranger"
+name = "RANGER"
+picture = "ranger"
+constitution = 14
+strength = 12
+dexterity = 16
+speed = 7
+wisdom = 13
+size = 10
+dodge = 30
+parry = 20
+melee = 30
+missile = 44
+armor_skill = 10
+alignment = "neutral"
+wealth = 40
+weapon = "longbow"
+armor = "leather_armour"
+carries = [{ thing = "longbow" }, { thing = "leather_armour" }, { thing = "dagger" }, { thing = "arrows" }]
+
+[[creature]]
+key = "wizard"
+name = "WIZARD"
+picture = "wizard"
+constitution = 10
+strength = 6
+dexterity = 11
+speed = 5
+wisdom = 24
+size = 9
+dodge = 18
+parry = 10
+melee = 12
+missile = 10
+armor_skill = 0
+alignment = "neutral"
+wealth = 200
+weapon = "quarterstaff"
+armor = "robe"
+carries = [{ thing = "quarterstaff" }, { thing = "robe" }, { thing = "fire_bolt" }, { thing = "ward" }]
+
+[[creature]]
+key = "sorceress"
+name = "SORCERER"
+picture = "sorceress"
+constitution = 12
+strength = 7
+dexterity = 12
+speed = 5
+wisdom = 24
+size = 10
+dodge = 20
+parry = 12
+melee = 14
+missile = 10
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+wealth = 250
+weapon = "dagger"
+armor = "robe"
+carries = [{ thing = "dagger" }, { thing = "robe" }, { thing = "fire_bolt" }, { thing = "wither" }]
+
+[[creature]]
+key = "priest"
+name = "PRIEST"
+picture = "priest"
+constitution = 14
+strength = 11
+dexterity = 10
+speed = 5
+wisdom = 20
+size = 10
+dodge = 16
+parry = 24
+melee = 30
+missile = 6
+armor_skill = 20
+alignment = "friend"
+brave = true
+wealth = 80
+weapon = "mace"
+armor = "chain_mail"
+carries = [{ thing = "mace" }, { thing = "chain_mail" }, { thing = "mend" }, { thing = "healing_herbs" }]
+
+[[creature]]
+key = "druid"
+name = "DRUID"
+picture = "druid"
+constitution = 13
+strength = 10
+dexterity = 12
+speed = 5
+wisdom = 20
+size = 10
+dodge = 22
+parry = 18
+melee = 24
+missile = 12
+armor_skill = 0
+alignment = "neutral"
+wealth = 20
+weapon = "quarterstaff"
+carries = [{ thing = "quarterstaff" }, { thing = "mend" }]
+
+[[creature]]
+key = "thief"
+name = "THIEF"
+picture = "thief"
+constitution = 10
+strength = 8
+dexterity = 17
+speed = 8
+wisdom = 12
+size = 8
+dodge = 34
+parry = 14
+melee = 22
+missile = 20
+armor_skill = 0
+alignment = "thief"
+wealth = 40
+weapon = "dagger"
+armor = "leather_armour"
+carries = [{ thing = "dagger" }, { thing = "leather_armour" }]
+
+[[creature]]
+key = "bandit"
+name = "BANDIT"
+picture = "bandit"
+constitution = 13
+strength = 12
+dexterity = 13
+speed = 6
+wisdom = 9
+size = 10
+dodge = 22
+parry = 18
+melee = 30
+missile = 16
+armor_skill = 10
+alignment = "enemy"
+aggressive = true
+wealth = 30
+weapon = "short_sword"
+armor = "leather_armour"
+carries = [{ thing = "short_sword" }, { thing = "leather_armour" }]
+
+[[creature]]
+key = "guard"
+name = "GUARD"
+picture = "guard"
+constitution = 15
+strength = 13
+dexterity = 11
+speed = 5
+wisdom = 9
+size = 11
+dodge = 16
+parry = 24
+melee = 34
+missile = 12
+armor_skill = 25
+alignment = "neutral"
+brave = true
+wealth = 15
+weapon = "halberd"
+armor = "chain_mail"
+carries = [{ thing = "halberd" }, { thing = "chain_mail" }, { thing = "helmet" }]
+
+[[creature]]
+key = "ruler"
+name = "RULER"
+picture = "ruler"
+constitution = 12
+strength = 9
+dexterity = 10
+speed = 4
+wisdom = 18
+size = 10
+dodge = 14
+parry = 16
+melee = 20
+missile = 8
+armor_skill = 0
+alignment = "friend"
+wealth = 1000
+weapon = "dagger"
+carries = [{ thing = "dagger" }, { thing = "crown" }]
+
+[[creature]]
+key = "merchant"
+name = "MERCHANT"
+picture = "merchant"
+constitution = 11
+strength = 9
+dexterity = 9
+speed = 4
+wisdom = 14
+size = 11
+dodge = 12
+parry = 10
+melee = 16
+missile = 8
+armor_skill = 0
+alignment = "friend"
+wealth = 300
+weapon = "dagger"
+carries = [{ thing = "dagger" }]
+
+[[creature]]
+key = "monk"
+name = "MONK"
+picture = "monk"
+constitution = 15
+strength = 12
+dexterity = 18
+speed = 8
+wisdom = 16
+size = 10
+dodge = 36
+parry = 30
+melee = 38
+missile = 10
+armor_skill = 0
+alignment = "neutral"
+weapon = "quarterstaff"
+carries = [{ thing = "quarterstaff" }]
+
+[[creature]]
+key = "dwarf"
+name = "DWARF"
+picture = "dwarf"
+constitution = 19
+strength = 15
+dexterity = 10
+speed = 4
+wisdom = 12
+size = 8
+dodge = 16
+parry = 32
+melee = 42
+missile = 10
+armor_skill = 35
+alignment = "neutral"
+brave = true
+wealth = 120
+weapon = "war_hammer"
+armor = "chain_mail"
+carries = [{ thing = "war_hammer" }, { thing = "chain_mail" }, { thing = "helmet" }]
+
+[[creature]]
+key = "elf"
+name = "ELF"
+picture = "elf"
+constitution = 13
+strength = 11
+dexterity = 18
+speed = 8
+wisdom = 17
+size = 10
+dodge = 34
+parry = 26
+melee = 36
+missile = 40
+armor_skill = 10
+alignment = "neutral"
+wealth = 80
+weapon = "short_sword"
+armor = "leather_armour"
+carries = [{ thing = "short_sword" }, { thing = "leather_armour" }, { thing = "longbow" }, { thing = "arrows" }]
+
+[[creature]]
+key = "halfling"
+name = "HALFLING"
+picture = "halfling"
+constitution = 10
+strength = 7
+dexterity = 16
+speed = 6
+wisdom = 13
+size = 5
+dodge = 34
+parry = 12
+melee = 18
+missile = 28
+armor_skill = 0
+alignment = "friend"
+wealth = 30
+weapon = "dagger"
+carries = [{ thing = "dagger" }, { thing = "sling" }, { thing = "bread" }]
+
+[[creature]]
+key = "pixie"
+name = "PIXIE"
+picture = "pixie"
+constitution = 4
+strength = 2
+dexterity = 20
+speed = 12
+wisdom = 18
+size = 1
+dodge = 50
+parry = 0
+melee = 10
+missile = 0
+armor_skill = 0
+alignment = "thief"
+weapon = "sting"
+carries = [{ thing = "sting" }]
+
+[[creature]]
+key = "dryad"
+name = "DRYAD"
+picture = "dryad"
+constitution = 14
+strength = 8
+dexterity = 14
+speed = 6
+wisdom = 20
+size = 10
+dodge = 28
+parry = 10
+melee = 20
+missile = 0
+armor_skill = 0
+alignment = "neutral"
+weapon = "claws"
+carries = [{ thing = "claws" }, { thing = "mend" }]
+
+[[creature]]
+key = "treefolk"
+name = "TREEFOLK"
+picture = "treefolk"
+constitution = 36
+strength = 24
+dexterity = 6
+speed = 2
+wisdom = 16
+size = 24
+dodge = 4
+parry = 20
+melee = 44
+missile = 0
+armor_skill = 40
+alignment = "neutral"
+brave = true
+weapon = "slam"
+carries = [{ thing = "slam" }]
+
+[[creature]]
+key = "merfolk"
+name = "MERFOLK"
+picture = "merfolk"
+constitution = 14
+strength = 11
+dexterity = 15
+speed = 6
+wisdom = 15
+size = 10
+dodge = 26
+parry = 22
+melee = 34
+missile = 20
+armor_skill = 0
+alignment = "neutral"
+wealth = 40
+weapon = "spear"
+carries = [{ thing = "spear" }]
+
+[[creature]]
+key = "centaur"
+name = "CENTAUR"
+picture = "centaur"
+constitution = 20
+strength = 17
+dexterity = 14
+speed = 10
+wisdom = 13
+size = 16
+dodge = 24
+parry = 20
+melee = 38
+missile = 42
+armor_skill = 10
+alignment = "neutral"
+brave = true
+wealth = 20
+weapon = "shortbow"
+carries = [{ thing = "shortbow" }, { thing = "arrows" }, { thing = "spear" }]
+
+[[creature]]
+key = "goblin"
+name = "GOBLIN"
+picture = "goblin"
+constitution = 8
+strength = 7
+dexterity = 15
+speed = 7
+wisdom = 7
+size = 6
+dodge = 28
+parry = 10
+melee = 20
+missile = 14
+armor_skill = 5
+alignment = "enemy"
+aggressive = true
+wealth = 8
+weapon = "dagger"
+carries = [{ thing = "dagger" }]
+
+[[creature]]
+key = "orc"
+name = "ORC"
+picture = "orc"
+constitution = 15
+strength = 15
+dexterity = 11
+speed = 5
+wisdom = 7
+size = 12
+dodge = 16
+parry = 22
+melee = 38
+missile = 12
+armor_skill = 15
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 12
+weapon = "battle_axe"
+armor = "leather_armour"
+carries = [{ thing = "battle_axe" }, { thing = "leather_armour" }]
+
+[[creature]]
+key = "ogre"
+name = "OGRE"
+picture = "ogre"
+constitution = 30
+strength = 24
+dexterity = 6
+speed = 4
+wisdom = 5
+size = 22
+dodge = 6
+parry = 14
+melee = 46
+missile = 0
+armor_skill = 20
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 40
+weapon = "slam"
+carries = [{ thing = "slam" }]
+
+[[creature]]
+key = "troll"
+name = "TROLL"
+picture = "troll"
+constitution = 32
+strength = 22
+dexterity = 10
+speed = 5
+wisdom = 5
+size = 20
+dodge = 12
+parry = 10
+melee = 48
+missile = 0
+armor_skill = 30
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 20
+weapon = "claws"
+carries = [{ thing = "claws" }]
+
+[[creature]]
+key = "lizardfolk"
+name = "LIZARD FOLK"
+picture = "lizardfolk"
+constitution = 16
+strength = 14
+dexterity = 13
+speed = 6
+wisdom = 8
+size = 12
+dodge = 20
+parry = 18
+melee = 36
+missile = 14
+armor_skill = 20
+alignment = "enemy"
+aggressive = true
+wealth = 10
+weapon = "spear"
+carries = [{ thing = "spear" }]
+
+[[creature]]
+key = "beastman"
+name = "BEASTMAN"
+picture = "beastman"
+constitution = 17
+strength = 15
+dexterity = 13
+speed = 7
+wisdom = 6
+size = 13
+dodge = 20
+parry = 16
+melee = 40
+missile = 0
+armor_skill = 15
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 15
+weapon = "flail"
+armor = "chain_mail"
+carries = [{ thing = "flail" }, { thing = "chain_mail" }]
+
+[[creature]]
+key = "cyclops"
+name = "CYCLOPS"
+picture = "cyclops"
+constitution = 38
+strength = 26
+dexterity = 7
+speed = 4
+wisdom = 6
+size = 26
+dodge = 6
+parry = 10
+melee = 50
+missile = 20
+armor_skill = 20
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 60
+weapon = "slam"
+carries = [{ thing = "slam" }]
+
+[[creature]]
+key = "minotaur"
+name = "MINOTAUR"
+picture = "minotaur"
+constitution = 34
+strength = 25
+dexterity = 11
+speed = 7
+wisdom = 7
+size = 22
+dodge = 14
+parry = 24
+melee = 54
+missile = 0
+armor_skill = 25
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 80
+weapon = "battle_axe"
+carries = [{ thing = "battle_axe" }]
+
+[[creature]]
+key = "skeleton"
+name = "SKELETON"
+picture = "skeleton"
+constitution = 12
+strength = 12
+dexterity = 10
+speed = 5
+wisdom = 4
+size = 10
+dodge = 12
+parry = 18
+melee = 30
+missile = 0
+armor_skill = 10
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 5
+weapon = "short_sword"
+carries = [{ thing = "short_sword" }, { thing = "round_shield" }]
+
+[[creature]]
+key = "zombie"
+name = "ZOMBIE"
+picture = "zombie"
+constitution = 20
+strength = 15
+dexterity = 5
+speed = 3
+wisdom = 2
+size = 11
+dodge = 4
+parry = 0
+melee = 30
+missile = 0
+armor_skill = 10
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 2
+weapon = "claws"
+carries = [{ thing = "claws" }]
+
+[[creature]]
+key = "ghost"
+name = "GHOST"
+picture = "ghost"
+constitution = 14
+strength = 6
+dexterity = 16
+speed = 7
+wisdom = 18
+size = 9
+dodge = 40
+parry = 0
+melee = 30
+missile = 0
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "only_magic"
+weapon = "grave_touch"
+carries = [{ thing = "grave_touch" }]
+
+[[creature]]
+key = "mummy"
+name = "MUMMY"
+picture = "mummy"
+constitution = 26
+strength = 18
+dexterity = 7
+speed = 3
+wisdom = 10
+size = 12
+dodge = 8
+parry = 14
+melee = 40
+missile = 0
+armor_skill = 20
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 100
+weapon = "grave_touch"
+carries = [{ thing = "grave_touch" }]
+
+[[creature]]
+key = "vampire"
+name = "VAMPIRE"
+picture = "vampire"
+constitution = 28
+strength = 18
+dexterity = 17
+speed = 8
+wisdom = 20
+size = 11
+dodge = 30
+parry = 30
+melee = 50
+missile = 0
+armor_skill = 10
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 400
+weapon = "fangs"
+carries = [{ thing = "fangs" }, { thing = "wither" }]
+
+[[creature]]
+key = "demon"
+name = "DEMON"
+picture = "demon"
+constitution = 40
+strength = 24
+dexterity = 14
+speed = 8
+wisdom = 22
+size = 18
+dodge = 24
+parry = 30
+melee = 56
+missile = 0
+armor_skill = 30
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 200
+weapon = "claws"
+carries = [{ thing = "claws" }, { thing = "fire_bolt" }]
+
+[[creature]]
+key = "wolf"
+name = "WOLF"
+picture = "wolf"
+constitution = 12
+strength = 11
+dexterity = 15
+speed = 10
+wisdom = 4
+size = 8
+dodge = 26
+parry = 0
+melee = 34
+missile = 0
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+weapon = "teeth"
+carries = [{ thing = "teeth" }]
+
+[[creature]]
+key = "bear"
+name = "BEAR"
+picture = "bear"
+constitution = 24
+strength = 21
+dexterity = 9
+speed = 7
+wisdom = 4
+size = 18
+dodge = 10
+parry = 0
+melee = 46
+missile = 0
+armor_skill = 15
+alignment = "enemy"
+aggressive = true
+brave = true
+weapon = "claws"
+carries = [{ thing = "claws" }]
+
+[[creature]]
+key = "giant_spider"
+name = "GIANT SPIDER"
+picture = "spider"
+constitution = 10
+strength = 10
+dexterity = 16
+speed = 8
+wisdom = 3
+size = 8
+dodge = 28
+parry = 0
+melee = 32
+missile = 0
+armor_skill = 5
+alignment = "enemy"
+aggressive = true
+weapon = "venom"
+carries = [{ thing = "venom" }]
+
+[[creature]]
+key = "giant_rat"
+name = "GIANT RAT"
+picture = "rat"
+constitution = 6
+strength = 5
+dexterity = 15
+speed = 8
+wisdom = 2
+size = 4
+dodge = 30
+parry = 0
+melee = 20
+missile = 0
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+weapon = "teeth"
+carries = [{ thing = "teeth" }]
+
+[[creature]]
+key = "giant_snake"
+name = "GIANT SNAKE"
+picture = "serpent"
+constitution = 18
+strength = 17
+dexterity = 13
+speed = 6
+wisdom = 3
+size = 16
+dodge = 18
+parry = 0
+melee = 40
+missile = 0
+armor_skill = 10
+alignment = "enemy"
+aggressive = true
+brave = true
+weapon = "venom"
+carries = [{ thing = "venom" }]
+
+[[creature]]
+key = "dragon"
+name = "DRAGON"
+picture = "dragon"
+constitution = 60
+strength = 30
+dexterity = 12
+speed = 9
+wisdom = 24
+size = 31
+dodge = 10
+parry = 30
+melee = 64
+missile = 50
+armor_skill = 50
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 3000
+weapon = "claws"
+carries = [{ thing = "claws" }, { thing = "fire_breath" }]
+
+[[creature]]
+key = "griffin"
+name = "GRIFFIN"
+picture = "griffin"
+constitution = 24
+strength = 20
+dexterity = 16
+speed = 12
+wisdom = 8
+size = 18
+dodge = 28
+parry = 0
+melee = 48
+missile = 0
+armor_skill = 15
+alignment = "neutral"
+brave = true
+weapon = "claws"
+carries = [{ thing = "claws" }]
+
+[[creature]]
+key = "unicorn"
+name = "UNICORN"
+picture = "unicorn"
+constitution = 22
+strength = 16
+dexterity = 17
+speed = 12
+wisdom = 22
+size = 16
+dodge = 32
+parry = 20
+melee = 40
+missile = 0
+armor_skill = 10
+alignment = "friend"
+brave = true
+weapon = "horn_strike"
+carries = [{ thing = "horn_strike" }, { thing = "mend" }]
+
+[[creature]]
+key = "floating_eye"
+name = "FLOATING EYE"
+picture = "floating_eye"
+constitution = 16
+strength = 4
+dexterity = 8
+speed = 3
+wisdom = 24
+size = 10
+dodge = 10
+parry = 0
+melee = 10
+missile = 36
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+weapon = "slam"
+carries = [{ thing = "slam" }, { thing = "eye_ray" }, { thing = "wither" }]
+
+[[creature]]
+key = "ooze"
+name = "OOZE"
+picture = "ooze"
+constitution = 24
+strength = 12
+dexterity = 3
+speed = 2
+wisdom = 1
+size = 12
+dodge = 0
+parry = 0
+melee = 30
+missile = 0
+armor_skill = 40
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 10
+weapon = "acid"
+carries = [{ thing = "acid" }]

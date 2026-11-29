@@ -111,7 +111,7 @@ def main():
             if f.exists():
                 im.alpha_composite(Image.open(f).convert("RGBA"), (x, y)); has.append(nm)
         meta["tiles"][key] = {"x": x, "y": y, "group": str(Path(k).parent).replace("\\", "/"), "source": src[k],
-                              "generation": g, "hand_edits": edits.get(stem, []), "layers": has}
+                              "generation": g, "hand_edits": edits.get(stem) or edits.get(key, []), "layers": has}
     atlas.save(out / f"{a.name}.png"); atlas.save(out / f"{a.name}.webp", lossless=True)
     for nm, (d, im) in layers.items():
         im.save(out / f"{a.name}.{nm}.png"); im.save(out / f"{a.name}.{nm}.webp", lossless=True)

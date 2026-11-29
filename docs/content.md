@@ -515,12 +515,11 @@ rest of `limits.residents_per_region` are free slots for arrivals.
 ## 4. Starter kits
 
 **For 1.0, one kit: pirates** (design.md, Kit 4), which both sample
-adventures use. The others (the design's fantasy, spy and mystery and
-sci-fi kits, and the pirate kit's runners-up) come after 1.0, when an
+adventures use. The others (the design's spy and mystery and sci-fi
+kits, and the pirate kit's runners-up) come after 1.0, when an
 adventure needs them; what 1.0 needs is the pirate kit and adventures
-loading from bundles. The fantasy kit's 46 creatures are briefed in
-[art/fantasy-creatures.md](art/fantasy-creatures.md), for the remakes of
-the two *Coco's Adventures* disks.
+loading from bundles. The fantasy kit (4.4) was started early, for the
+remakes of the two *Coco's Adventures* disks.
 A kit is a library an adventure builds on: pictures, things and
 creatures, all under CC BY-SA 4.0, in `kits/NAME/` in the repository.
 
@@ -592,6 +591,34 @@ from the original's builder sets (design.md, "Our own spy"):
 - **Doors** are one portal per door picture and wall (`wooden_door_hull`
   and so on), all open and two-way; locks are the adventure's to add
   (an adventure entry with the same key, 4.2).
+
+### 4.4 The fantasy kit
+
+`kits/fantasy`, the stand-in for the original's fantasy builder set: the
+same kind of library, with subjects, names, ratings and art of our own
+(style sheet [art/fantasy-style.md](art/fantasy-style.md), creatures
+[art/fantasy-creatures.md](art/fantasy-creatures.md)): 169 pictures
+(16 terrain, 27 room squares, 46 creatures, 80 things), 113 things and
+46 creatures. Tiles at 64 px, the pirate kit's build with a palette of
+its own. As in 4.3:
+
+- **Weapons and armour** run from a dagger to a greatsword and a crossbow
+  (Power 3 to 12), leather to plate, with two shields and a helmet.
+- **People** run townsfolk to champions; casters carry magic spells (fire
+  bolt, mend, ward, wither), which the kit lists as things with no
+  picture. **Beasts and monsters** carry natural weapons; the dragon and
+  the floating eye have natural missile weapons (fire breath, eye ray).
+  **The dead and the damned** take `non_magic_half` magic defence, the
+  ghost `only_magic`.
+- **Doors** are seven open, two-way portals, each picture a door in the
+  wall it was drawn in (castle stone, dungeon brick, cave rock, marble);
+  the pirate kit's overlays, one per door and wall, are still to do.
+  Stairs and a trapdoor are floor squares.
+- **Places and spaces:** a lava pool and a pit hurt whoever steps in
+  (`access` spells, as the pirate kit's lava vent).
+
+`scripts/kitcreatures.py fantasy` writes its creatures.toml from
+`scripts/kitcreatures_fantasy.py`.
 
 ## 5. Audio
 

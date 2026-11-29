@@ -1,17 +1,22 @@
-"""Writes kits/pirates/creatures.toml from the table below (docs/content.md 4.3).
+"""Writes a kit's creatures.toml from its table (docs/content.md 4.3).
 
-Usage: python scripts/kitcreatures.py   (from the repository root)
+Usage: python scripts/kitcreatures.py [pirates|fantasy]   (from the repository root;
+default pirates)
 
-The table is the source; edit it here and rerun. Bands: townsfolk, crew,
+The tables are the source; edit them here and rerun. Pirates: townsfolk, crew,
 officers and the law for people (gear from the kit's things), beasts with
-natural weapons, the dead with magic defence.
+natural weapons, the dead with magic defence. Fantasy (fantasy-creatures.md):
+people, small folk and fey, foes, the dead and the damned, beasts, and wonders.
 """
+import sys
 from pathlib import Path
+
+from kitcreatures_fantasy import FANTASY, FANTASY_DEFENCE
 
 # key, name, picture, (con, str, dex, spd, wis, size),
 # (dodge, parry, melee, missile, armor_skill), alignment, flags, wealth,
 # weapon, armor, extra carries
-P = [
+PIRATES = [
     # Townsfolk
     ("trader", "TRADER", "trader", (10, 8, 10, 5, 13, 9), (14, 10, 18, 10, 0), "friend", "", 120, "gutting_knife", None, []),
     ("tavern_keeper", "TAVERN KEEPER", "tavernkeep", (12, 12, 9, 5, 10, 12), (12, 14, 24, 8, 0), "friend", "", 60, "gutting_knife", None, ["rum_flask"]),
@@ -74,7 +79,7 @@ P = [
 ]
 
 # Magic defence by band (content 4.3): the dead; ghosts only magic hurts.
-DEFENCE = {
+PIRATES_DEFENCE = {
     "skeleton": "non_magic_half",
     "cursed_skeleton": "non_magic_half",
     "skeleton_musketeer": "non_magic_half",
@@ -84,10 +89,18 @@ DEFENCE = {
 }
 
 
+KITS = {
+    "pirates": ("The pirate kit's creatures (docs/content.md 4.3)", PIRATES, PIRATES_DEFENCE),
+    "fantasy": ("The fantasy kit's creatures (docs/art/fantasy-creatures.md)", FANTASY, FANTASY_DEFENCE),
+}
+
+
 def main():
+    kit = sys.argv[1] if len(sys.argv) > 1 else "pirates"
+    title, P, DEFENCE = KITS[kit]
     out = [
-        "# The pirate kit's creatures (docs/content.md 4.3). CC BY-SA 4.0.",
-        "# Written by scripts/kitcreatures.py: edit its table, not this file.",
+        f"# {title}. CC BY-SA 4.0.",
+        "# Written by scripts/kitcreatures.py" + ("" if kit == "pirates" else f" {kit}") + ": edit its table, not this file.",
         "# Power is Wisdom and Life Force Constitution (content 3.6) unless set.",
         "",
     ]
@@ -122,7 +135,7 @@ def main():
             out.append(f'armor = "{armor}"')
         out.append("carries = [" + ", ".join(f'{{ thing = "{c}" }}' for c in carries) + "]")
         out.append("")
-    Path("kits/pirates/creatures.toml").write_text("\n".join(out), encoding="utf-8")
+    Path(f"kits/{kit}/creatures.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"{len(P)} creatures")
 
 

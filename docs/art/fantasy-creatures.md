@@ -7,7 +7,8 @@ two *Coco's Adventures* disks (provenance.md), which keep their author's
 own art but need original pictures in place of the stock creatures they
 were built with. Licensed CC BY 4.0.
 
-**Status:** roster drafted; no style sheet, no art yet.
+**Status:** all 46 made (November 2026), in kits/fantasy; style sheet
+[fantasy-style.md](fantasy-style.md), its first round in section 8.
 
 ## 1. Rules for this list
 
@@ -112,9 +113,7 @@ will use.
 
 ## 3. Open
 
-- A fantasy style sheet (palette, mood ramps), or a decision to share the
-  pirate palette.
+- Mood ramps for the fantasy palette (its own, fantasy-style.md 5).
 - Whether the remakes need any subject not above (a harpy, a sea horse, a
   sphinx, a hydra each fold into a row now; split one out if a remake's
   story turns on it).
-- `kits/fantasy/` once the first pictures exist (content.md 4.1).

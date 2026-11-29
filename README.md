@@ -205,8 +205,9 @@ for the web, and running the tests.
 
 Asset by asset, as each one states it now:
 
-- The pirate kit (`kits/pirates`) and First Voyage (`adventures/`):
-  CC BY-SA 4.0, in their `kit.toml` and `adventure.toml`.
+- The pirate and fantasy kits (`kits/pirates`, `kits/fantasy`) and First
+  Voyage (`adventures/`): CC BY-SA 4.0, in their `kit.toml` and
+  `adventure.toml`.
 - The Play Music scores (`crates/acs-viewer/src/audio/music.rs`):
   GPL-3.0-or-later as code, and also CC BY-SA 4.0, as its header says.
 - The title art (`crates/acs-viewer/assets/title.png`): art, so CC BY-SA

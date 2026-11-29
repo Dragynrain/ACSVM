@@ -1,0 +1,225 @@
+# Art: fantasy kit style sheet
+
+Style rules for the fantasy kit (design.md, kits; content.md 4), the
+stand-in for the original's fantasy builder set: the same kind of library
+(terrain, rooms, things and creatures for a sword-and-sorcery adventure),
+with subjects, names and art of our own. Nothing here follows a builder
+set's pictures, names, order or statistics, and nothing is checked
+against one (fantasy-creatures.md 1). Licensed CC BY 4.0; the kit's art
+is CC BY-SA 4.0, like the pirate kit's.
+
+The kit is a sibling of the pirate kit: the same build (framing, outline,
+cel shading, 64 px tiles, the same pipeline and scripts) with a palette of
+its own. A fantasy adventure and a pirate one should look like two books
+from one shelf.
+
+## 1. Direction
+
+**Bright storybook high fantasy.** Castles with blue roofs, green
+forests, gold and crimson heraldry, arcane blue and violet. Neutral and
+fairly cheerful at base, for the reason the pirate sheet gives
+([pirates-style.md](pirates-style.md) 1): bright art can be darkened by a
+mood ramp, dark art can't be brightened. A haunted crypt is a mood and a
+light, not a second art set.
+
+## 2. Setting
+
+- **Era:** a generic storybook middle ages: castles, walled towns,
+  thatched villages, plate and mail, swords, bows and crossbows. No
+  gunpowder, no modern objects. Coins are plain gold.
+- **Magic** is the one colour family the rest of the world doesn't use:
+  arcane blue and violet glows (crystals, runes, wands, orbs), so a
+  magic item reads as magic at a glance.
+- **The dead and the damned** (skeletons, ghosts, zombies, demons) take
+  cool, desaturated colours and glowing eyes on the emissive layer, as
+  the pirate kit's supernatural does.
+- **Peoples** (elves, dwarves, halflings, merfolk, centaurs) are people
+  with their own aims, written like the island peoples of the pirate
+  kit: never scenery, never caricature.
+- **Casts are mixed** in gender, age, build and skin tone; every person
+  row in [fantasy-creatures.md](fantasy-creatures.md) states them.
+- **Ours, not a copy.** Never name a fantasy game, film, book or their
+  characters in a prompt, and never describe a subject from a builder
+  set's picture.
+
+## 3. Characters and rendering
+
+As [pirates-style.md](pirates-style.md) 3 and 4: adult proportions about
+six heads tall, front-facing full body with the feet on the baseline,
+faces always drawn with clear simple features, the held item naming the
+role; cel-painted in 2 or 3 tone steps, light from the top left, cool
+shadows and warm highlights, a dark warm outline about 1 px at 64 px, no
+baked shadow. The face and hand rules of pirates-style.md 9 apply
+unchanged (skin on the skin ramp only, eyes two `outline0` pixels with
+skin between, no red at the chin).
+
+Small folk (halflings, pixies) are drawn smaller on the same baseline;
+giants and monsters (ogre, cyclops, minotaur, dragon) fill the tile.
+
+## 4. Framing
+
+As [pirates-style.md](pirates-style.md) 6: terrain fills the tile edge to
+edge seen from above; objects in a front view tilted slightly from above;
+weapons diagonal, point or head up and to the right; creatures as
+characters. Doors are, for now, one square each with the wall they were drawn in;
+the pirate kit's overlays (each door cut free and laid over every wall
+picture, pirates-style.md 11, Rooms) are still to do.
+
+## 5. Palette
+
+71 colours in 17 hue-shifted ramps, light to dark
+([fantasy-palette.json](fantasy-palette.json)). Mid-tones saturated,
+darks muted and cooler, lights warmer. The skin ramp is the pirate kit's,
+step for step, so a person drawn for one kit sits in the other; the rest
+are this kit's own.
+
+| Ramp | Steps | Use |
+| --- | --- | --- |
+| Outline | 2 | Dark warm brown; near-black for black cloth and openings |
+| Skin | 5 | Skin tones, pale to deep (the pirate kit's ramp) |
+| Stone | 8 | Castle stone, steel, bone, snow; cool in the darks |
+| Forest | 6 | Spring green to dark pine |
+| Earth | 3 | Olive: swamp, moss, drab cloth, goblin and troll hides |
+| Wood | 4 | Pale oak to dark timber |
+| Leather | 3 | Red-brown leather, book covers, fur |
+| Crimson | 6 | Heraldic red, cloaks, dragons, demons, blood-red gems |
+| Sage | 4 | Grey-green: goblin and orc hides, hooded cloaks, swamp water |
+| Blue | 6 | Sky-blue to deep royal blue: water, roofs, robes, arcane glow |
+| Violet | 4 | Arcane violet, kept blue-leaning (see below) |
+| Gold | 4 | Gold, brass, crowns, coins, sunlight |
+| Parchment | 3 | Parchment, sand, linen, light hair |
+| Rock | 4 | Brown-grey: cave rock, mountains, worn floors |
+| Sand | 3 | Desert dunes, between parchment and wood |
+| Ember | 3 | Flame and lava orange |
+| Teal | 3 | Ghosts, merfolk, potions, ice highlights |
+
+The first draft had 59 colours in 14 ramps. Ramps were added where
+`_scripts/palgaps.py` (research folder) found the most pixels far from
+every colour, as the pirate palette was grown: a saturated crimson step
+and a sixth dark one (the dragon and the red potion snapped to a dull
+salmon), sage (goblin hide and the ranger's cloak fell between olive and
+grey), rock (cave walls and passages turned grey-teal) and sand (the
+desert broke into ember and parchment streaks). The outline ramp is the
+pirate kit's: the LoRA's outlines are a redder near-black than the first
+draft's. Creatures and things were snapped before rock and sand existed;
+the palette only grew, so their colours are all still on it.
+
+**Violet against the magenta background.** Generation is on flat
+`#FF00FF` and the cutter drops magenta pockets (red about equal to blue).
+`sprite64.py` treats a pixel as a pocket only when its red is over 150
+and at least 0.9 of its blue, and its green under 0.55 of both. Every
+violet step fails that test (the light steps carry too much green, the
+mid and dark steps too little red), so arcane robes and glows survive the
+cut. Keep subjects off pink and red-purple, as the pirate sheet says.
+
+## 6. Generation
+
+The pirate pipeline, unchanged: Z-Image Turbo (FP8 mix), 8 steps, CFG 1,
+1024 px, on flat magenta; `sprite64.py`, `palsnap.py` with this palette,
+`tidy.py`, the face pass, `terrain64.py` for terrain and rooms, then
+`kitcheck.py`, `pack.py` and `kitfolder.py` (pirates-style.md 9, 11, 18).
+Scripts and raw art live in `ACSVM-research/art/fantasy` (`_scripts/gen.ps1`
+reads a JSON list of subjects, so the subject lines are data).
+
+**Prompt:** `<trigger> <subject line> <framing line> Medieval fantasy. On a
+plain flat magenta background.` The subject line follows pirates-style.md
+7: role first, then gender, age, build, skin, hair, clothes top to bottom
+and the held item. Terrain and room lines carry their own framing, as in
+pirates-style.md 11.
+
+**Bootstrap (November 2026).** Round one uses the pirate LoRA v5-s2200
+(`acspirates style.`) for figures and things, and v3-final for terrain
+and rooms, as the pirate kit's terrain was made. A test of six subjects
+(knight, wizard, goblin, dragon, potion, longsword) showed v5 draws
+fantasy subjects in the kit's pixel style with no pirate dress when the
+subject line says nothing of the sea: the pirate habits (tricorns,
+bandanas) come from the word "pirate", not the LoRA.
+
+## 7. Asset list
+
+The kit mirrors what a fantasy adventure of the original's kind needs,
+sized to Classic's limits per group (design.md: 16 terrain tiles, up to
+46 creature tiles), plus things and rooms in the pirate kit's proportions.
+
+| Group | Pictures | Contents |
+| --- | --- | --- |
+| Terrain | 16 | Repeating: grassland, forest, dark forest, hills, mountains, snow, swamp, desert, lake. Places: castle, walled town, village, cave mouth, wizard's tower, ruins, temple |
+| Floor | 1 | Worn flagstones and packed earth, neutral for every room |
+| Walls | 8 | Castle stone, cave rock, dungeon brick, half-timber, log cabin, marble, ice, hedge |
+| Floor spaces | 9 | Grass, dirt, cobbles, rug, shallow water, ice, bone-strewn flags, lava pool, pit |
+| Doors | 9 | Wooden door, iron door, portcullis, cave passage, double door, rune door, archway, each one square with its own wall; stairs down and trapdoor (floor squares) |
+| Store | 1 | A market stall under a striped awning |
+| Set dressing | 22 | Table, throne, bookshelf, altar, statue, fountain, well, barrels, crates, bed, fireplace, anvil, cauldron, brazier, pillar, tree, boulder, gravestone, coffin, banner, bones, cage |
+| Documents | 5 | Scroll, spellbook, book, map, sealed letter |
+| Weapons | 18 | Dagger, short sword, longsword, greatsword, hand axe, battle axe, mace, war hammer, flail, spear, halberd, quarterstaff; short bow, longbow, crossbow, sling, throwing axes, quiver of arrows |
+| Armour | 7 | Leather, chain mail, plate, round shield, kite shield, helmet, wizard's robe |
+| Magic and tools | 16 | Three potions (red, blue, green), wand, staff, ring, amulet, orb, rune stone, horn, oil lamp, torch, lantern, iron key, gold key, rope |
+| Provisions | 2 | Bread and cheese, healing herbs |
+| Treasures | 9 | Gold coins, open chest, gems, crown, chalice, necklace, dragon statuette, silver bars, dragon egg |
+| Creatures | 46 | [fantasy-creatures.md](fantasy-creatures.md) |
+| **Total** | **169** | All made (November 2026); door overlays and recolour variants to come |
+
+## 8. First round (29 November 2026)
+
+All 169 pictures were made in one night (`ACSVM-research/art/fantasy`):
+figures and things with the pirate LoRA v5-s2200 (three seeds for
+creatures, two for things), terrain and rooms with v3-final (two seeds),
+picked by eye, then `_scripts/process.py` (cut, snap, tidy),
+`_scripts/faces.py` with `work/_faces.json` (the hand edits as data),
+`_scripts/terrainpick.py` (terrain and room crops), `_scripts/assemble.py`,
+`pack.py` and `kitfolder.py`. `kitcheck.py` found nothing to fix; the
+closest silhouettes are robed figures (priest and ruler 0.85), told
+apart by colour, as in the pirate kit.
+
+**Right first time:** nearly every thing and piece of set dressing, and
+37 of the 46 creatures. No pirate dress crept in: the LoRA carries the
+style, and in the pirate kit it was the word "pirate" that brought the
+tricorns.
+
+**Re-rolls**, with the subject line rewritten:
+
+- **Centaur:** three seeds drew a man riding a horse. "One single
+  creature ... where the horse's neck and head should be, the bare torso
+  ... grow straight up out of the horse's chest. No horse head, no
+  saddle, nobody riding" fixed it on one seed of three.
+- **Griffin:** an eagle perched on a lion, then a winged lion. Only
+  leading with the head ("Its head is an eagle's head: ... no mane")
+  gave an eagle-headed beast, on one seed of four.
+- **Beastman:** "hyena-headed" and "gnoll" both drew a bear; a
+  wolf-headed beastman reads.
+- **Unicorn:** a cartoon pony until "realistic proportions and a small
+  head".
+- **Mace, flail, sling, statuette:** the mace came out as a hammer until
+  "a round iron ball ringed with seven flat flanges ... no hammer face";
+  the flail had no chain until the prompt counted its links; the sling
+  read as a sceptre until it hung loose from its cords; the statuette
+  was a dog until it became "a gold dragon with folded bat wings".
+- **Pink and magenta:** the ring's pink ruby and a pink-tinted potion
+  were made again as deep red and deep blue, since the cutter takes
+  magenta pockets as background (section 5).
+- **Lake and swamp:** "calm" water came out as a plain gradient, which
+  quilting turned into bands. Asking for ripple rings all over helped,
+  but the lake still bands a little. The swamp needed "packed all over".
+
+**Faces (first pass).** As the pirate sheet warns, the people lost their
+features in the shrink. 19 of them had eyes, mouths and skin placed by
+coordinate (`_scripts/grid.py` prints a head as ramp codes). Faces came
+out in four wrong ramps: ember (ranger, monk, bandit), wood (priest,
+thief, merchant), leather (druid) and gold (the elf). All were remapped
+to the skin ramp, and so were bare arms and hands painted in ember
+(`_scripts/skinaudit.py`). Where the brief asked for darker skin than
+the model drew (warrior, sorceress, druid, ruler, knight), the skin ramp
+was shifted. As in the pirate kit, the priest's East Asian features did
+not come through; at 64 px her skin and hair carry who she is.
+
+**The GPU was shared.** For parts of the night other programs held 5 to
+10 GB of the 16 GB card. Generation fell from 7 s an image to 40 s
+(freeing the text encoder before each image) and then to 3 minutes
+(models reloading from a busy disk). `gen.ps1 -NoFreeFirst` keeps the
+models loaded when the card is free. Two generation scripts at once
+always ran out of memory, so `_scripts/queue.ps1` runs them in turn.
+
+**Still to do:** the door overlays; mood ramps, emissive and normal
+layers, animation and recolour variants (pirates-style.md 13 to 17); a
+second face pass at 12x; and the fantasy kit LoRA (section 6) once it
+has been tested.

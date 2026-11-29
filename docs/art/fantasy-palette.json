@@ -1,0 +1,20 @@
+{
+  "_note": "Fantasy kit palette (docs/art/fantasy-style.md section 5): hue-shifted ramps, light to dark. Darks lean cool and muted, lights warm. Skin is the pirate kit's ramp, so people match across kits. CC BY 4.0.",
+  "outline": ["#3a1a12", "#1c1419"],
+  "skin": ["#f2c6a6", "#d69866", "#a8693f", "#76432c", "#4c2a26"],
+  "stone": ["#f4f1ea", "#d2ccc6", "#b0adab", "#929194", "#757784", "#585c6e", "#3d4052", "#282a37"],
+  "forest": ["#d8ea8c", "#a6d060", "#6aaa46", "#3c8244", "#265c42", "#173c35"],
+  "earth": ["#b4b070", "#868a50", "#5e6238"],
+  "wood": ["#e4ba7a", "#b97e48", "#875232", "#583426"],
+  "leather": ["#c47044", "#98482c", "#63281b"],
+  "crimson": ["#f4725c", "#e2302a", "#c0141a", "#8e1220", "#5a1426", "#3a1020"],
+  "sage": ["#bcd4b6", "#8eae9a", "#668676", "#45605a"],
+  "blue": ["#c2e8f6", "#7cc2ee", "#4a8ad8", "#3460b0", "#26408a", "#1c2858"],
+  "violet": ["#c8b0f6", "#9474de", "#664ab2", "#3e2c7a"],
+  "gold": ["#fff3a8", "#f6de4a", "#e8b43a", "#b07c26"],
+  "parchment": ["#fbf2d6", "#eedba6", "#d4b47e"],
+  "rock": ["#a89888", "#857668", "#64584e", "#463d38"],
+  "sand": ["#f6d494", "#e8b46e", "#c8904e"],
+  "ember": ["#ffb452", "#f07a2a", "#c04a1c"],
+  "teal": ["#a2eae2", "#40b8b6", "#20787e"]
+}
