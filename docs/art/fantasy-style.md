@@ -250,9 +250,52 @@ door alone traces to its edit and back to the first generation while
 `rooms/woodendoor` keeps its own pick. A door on a wall is recorded as a
 composite of the two.
 
+**Faces and held items, second pass (29 November 2026).** Every creature
+and person checked at 1x, 3x and 10 to 12x, with pirates-style.md 9's
+rules; 36 tiles changed. The edits are research `work/_faces2.json`,
+applied after the first pass's (`faces.py` now takes several edit files
+in order, and short ramp codes such as `k2` as well as `skin2`;
+`grid.py` learned the rock and sand ramps).
+
+- **Monsters with no face at 1x:** the zombie's sockets made even (two
+  2x2 blocks); the troll got two eyes beside its long nose; the ogre's
+  blotches became two eyes, a brow and a nose in its own wood ramp. The
+  ghost's and mummy's eyes are dark for now (one dark teal pixel each
+  for the ghost, two-pixel `outline0` sockets for the mummy): white eyes on a pale face vanish at 1x,
+  so the glow is left to the emissive layer.
+- **Lost in the shrink:** the merfolk, the treefolk (a lit brow ridge
+  over each eye and a smile, since dark eyes on dark bark had no value
+  step) and the centaur, whose head was a brown blur: the man's half is
+  on the skin ramp now, with a face painted by coordinate. The skeleton's
+  sockets are two 2x2 blocks; the pixie has eyes, skin-ramp face and
+  orange hair in place of red.
+- **Animals' eyes,** each with a value step against its fur or hide: a
+  yellow eye under a dark brow (wolf, beastman), two dark eyes above the
+  muzzle (bear), yellow with a dark pupil (lizardfolk, dragon), yellow on
+  red (demon), and a lighter ring round the rat's; the minotaur has eyes
+  and a pale muzzle with nostrils, the griffin and the unicorn an eye
+  each.
+- **People:** dark faces (warrior, sorceress, druid, ruler) have
+  `outline1` eyes with a skin-2 bridge between them and on the lit
+  cheek, as pirates-style.md 9 says for a k3 face. The druid's mask was
+  the straight edge between face and beard: the cheeks now run down into
+  the beard, which has a mouth and shading on the right. The barbarian's
+  and the bandit's red hair is auburn (leather ramp); the guard's face is
+  6 wide with eyes two apart and a chin beard; the dwarf's brim row is a
+  skin shadow; the wizard's mouth sits centred in his beard.
+- **Hands and held items:** the guard's and the bandit's hands were in
+  sand, wood and ember, now skin. The thief had no dagger at all (one
+  hangs from the fist now, gold guard, light left edge); the bandit's
+  sword, one pixel wide and read as a cane, is two wide with a crossguard
+  and pommel; the guard's spearhead has a light upper edge; the priest's
+  mace is a flanged head with a gold collar; the orc's cleaver, a grey
+  lump, is a blade with a light spine, a dark edge, a hole near the
+  spine and its handle at the corner (with the handle centred it read as
+  a toolbox).
+
 **Still to do:** mood ramps, emissive and normal
-layers, animation and recolour variants (pirates-style.md 13 to 17); and a
-second face pass at 12x.
+layers (the ghost's and mummy's eyes), animation and recolour variants
+(pirates-style.md 13 to 17).
 
 ## 9. Kit LoRA
 
