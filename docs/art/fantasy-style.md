@@ -220,6 +220,29 @@ models loaded when the card is free. Two generation scripts at once
 always ran out of memory, so `_scripts/queue.ps1` runs them in turn.
 
 **Still to do:** the door overlays; mood ramps, emissive and normal
-layers, animation and recolour variants (pirates-style.md 13 to 17); a
-second face pass at 12x; and the fantasy kit LoRA (section 6) once it
-has been tested.
+layers, animation and recolour variants (pirates-style.md 13 to 17); and a
+second face pass at 12x.
+
+## 9. Kit LoRA
+
+**v1 (29 November 2026), trigger `acsfantasy style.`** Trained like the
+pirate v4 and v5 (pirates-style.md 10): the finished 64 px tiles scaled
+16x onto flat magenta, captioned with the subject line and the framing
+line, where the tile differs from the prompt the caption says what is
+there (the ogre holds a hammer, the guard a spear). 126 tiles: the 46
+creatures and 80 things, less five whose tile did not match its caption
+at the time. Same settings as pirate v5, 40 epochs, 5,040 steps, about
+an hour. Installed as `acsfantasy/acsfantasy-v1` (and `-s3780`, epoch 30).
+
+Test against pirate v5-s2200 on six subjects outside the set (paladin,
+bard, harpy, goblet, ballista, toadstools; seed 801 and 802):
+
+- **Closer to finished pixel art:** on the 12 test tiles `tidy.py` fixed
+  78 stray pixels against 154 for v5, with the same outline work; the
+  background is a flatter magenta.
+- **Same subjects, same misses:** both drew the harpy as a plain eagle,
+  and v1's ballista is worse than v5's. Hybrids need a subject line that
+  leads with the odd part, as the griffin did (section 8).
+
+Use v1 for new fantasy kit pictures; keep v5 to hand for objects it
+draws badly.
