@@ -904,7 +904,8 @@ of one height, so the test flags outliers, not the norm.
 the same boxes, and a manifest. For each tile the manifest gives its atlas
 box, source file, hand-edit file, layers and licence (CC BY-SA 4.0, as for
 all art), and the generation chain: model, LoRA, seed and prompt, followed
-back through Qwen-Image-Edit sources to the first generation. An exact pick
+back through Qwen-Image-Edit sources to the first generation. A pick keyed
+by the whole tile name (`rooms/doors/woodendoor`) wins over the rest; an exact pick
 (`picks.json` keyed by the tile's own stem, as `kp2/picks.json` is for the
 renamed re-brief edits) wins over a pick by picture name. Terrain and
 room picks were made by scripts that kept no log; those point to their

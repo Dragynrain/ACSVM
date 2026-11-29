@@ -61,9 +61,9 @@ giants and monsters (ogre, cyclops, minotaur, dragon) fill the tile.
 As [pirates-style.md](pirates-style.md) 6: terrain fills the tile edge to
 edge seen from above; objects in a front view tilted slightly from above;
 weapons diagonal, point or head up and to the right; creatures as
-characters. Doors are, for now, one square each with the wall they were drawn in;
-the pirate kit's overlays (each door cut free and laid over every wall
-picture, pirates-style.md 11, Rooms) are still to do.
+characters. Doors are overlays, as in the pirate kit (pirates-style.md 11,
+Rooms): each door cut free of the wall it was drawn in and laid over every
+wall picture, one square per door and wall (section 8, Door overlays).
 
 ## 5. Palette
 
@@ -147,7 +147,8 @@ sized to Classic's limits per group (design.md: 16 terrain tiles, up to
 | Floor | 1 | Worn flagstones and packed earth, neutral for every room |
 | Walls | 8 | Castle stone, cave rock, dungeon brick, half-timber, log cabin, marble, ice, hedge |
 | Floor spaces | 9 | Grass, dirt, cobbles, rug, shallow water, ice, bone-strewn flags, lava pool, pit |
-| Doors | 9 | Wooden door, iron door, portcullis, cave passage, double door, rune door, archway, each one square with its own wall; stairs down and trapdoor (floor squares) |
+| Doors | 9 | Wooden door, iron door, portcullis, cave passage, double door, rune door, archway, each one square with the wall it was drawn in; stairs down and trapdoor (floor squares) |
+| Door overlays | 63 | The seven doors alone (transparent around them), and each on all eight walls |
 | Store | 1 | A market stall under a striped awning |
 | Set dressing | 22 | Table, throne, bookshelf, altar, statue, fountain, well, barrels, crates, bed, fireplace, anvil, cauldron, brazier, pillar, tree, boulder, gravestone, coffin, banner, bones, cage |
 | Documents | 5 | Scroll, spellbook, book, map, sealed letter |
@@ -157,7 +158,7 @@ sized to Classic's limits per group (design.md: 16 terrain tiles, up to
 | Provisions | 2 | Bread and cheese, healing herbs |
 | Treasures | 9 | Gold coins, open chest, gems, crown, chalice, necklace, dragon statuette, silver bars, dragon egg |
 | Creatures | 46 | [fantasy-creatures.md](fantasy-creatures.md) |
-| **Total** | **169** | All made (November 2026); door overlays and recolour variants to come |
+| **Total** | **232** | All made (November 2026); recolour variants to come |
 
 ## 8. First round (29 November 2026)
 
@@ -219,7 +220,37 @@ not come through; at 64 px her skin and hair carry who she is.
 models loaded when the card is free. Two generation scripts at once
 always ran out of memory, so `_scripts/queue.ps1` runs them in turn.
 
-**Still to do:** the door overlays; mood ramps, emissive and normal
+**Door overlays (29 November 2026).** As pirates-style.md 11 (Rooms):
+`_scripts/doorcut.ps1` has Qwen-Image-Edit 2511 (Lightning, 4 steps,
+seeds 761 and 762) replace each door's wall with flat magenta and keep
+the door and its frame; `_scripts/doors.py` cuts it out, shrinks it with
+its pick's crop (0.8, k-centroid), snaps it to the palette and lays it
+over the eight walls as `rooms/doors/<door>-<wall>.png`, with the door
+alone as `rooms/doors/<door>.png` (run it after `terrainpick.py`, before
+`assemble.py`). The plain door things (`wooden_door`) take the door
+alone; `wooden_door_castlestone` and the rest take a door on a wall. All
+seven doors kept their shape on both seeds; notes:
+
+- **Gatehouses:** the portcullis and archway were drawn as whole
+  gatehouses with battlements, so their prompt names the battlements,
+  towers and stone blocks to remove; only the arch and the opening are
+  left. They stand a little smaller than the other doors, as in their
+  picks.
+- **The portcullis lost its bars:** the edit redrew them dark brown on
+  black, which the shrink merges into one dark opening. `doors.py`
+  paints the grille back (an iron-grey bar every third column and three
+  crossbars on the opening's near-black), a hand edit as data like
+  `faces.py`'s.
+- **Cave passage:** seed 761 left a faint square in the background, so
+  the kit takes seed 762.
+
+`pack.py` now takes a pick by the whole tile key (`doorcut/picks.json`
+maps `rooms/doors/woodendoor` to its edit) before one by stem, so the
+door alone traces to its edit and back to the first generation while
+`rooms/woodendoor` keeps its own pick. A door on a wall is recorded as a
+composite of the two.
+
+**Still to do:** mood ramps, emissive and normal
 layers, animation and recolour variants (pirates-style.md 13 to 17); and a
 second face pass at 12x.
 

@@ -56,10 +56,12 @@ def chain(name, gen, depth=0):
     return out
 
 
-def raw_names(stem, picks):
+def raw_names(stem, picks, key=None):
     names = [stem + ".png"]
     base = re.sub(r"-\d+$", "", stem)
-    for folder, v in picks.get(stem, []) + picks.get(base, []):  # an exact pick beats one by picture name
+    # A pick by the whole tile key (rooms/doors/woodendoor) beats one by its stem, which
+    # beats one by picture name.
+    for folder, v in (picks.get(key, []) if key else []) + picks.get(stem, []) + picks.get(base, []):
         if isinstance(v, int):
             names.append(f"{base}-{v}.png")
         elif isinstance(v, str):
@@ -92,7 +94,7 @@ def main():
         atlas.alpha_composite(Image.open(kit / k).convert("RGBA"), (x, y))
         stem = Path(k).stem; key = k[:-4]
         g = []
-        for rn in raw_names(stem, picks):
+        for rn in raw_names(stem, picks, key):
             g = chain(rn, gen)
             if g:
                 break

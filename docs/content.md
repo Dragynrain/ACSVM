@@ -597,9 +597,9 @@ from the original's builder sets (design.md, "Our own spy"):
 `kits/fantasy`, the stand-in for the original's fantasy builder set: the
 same kind of library, with subjects, names, ratings and art of our own
 (style sheet [art/fantasy-style.md](art/fantasy-style.md), creatures
-[art/fantasy-creatures.md](art/fantasy-creatures.md)): 169 pictures
-(16 terrain, 27 room squares, 46 creatures, 80 things), 113 things and
-46 creatures. Tiles at 64 px, the pirate kit's build with a palette of
+[art/fantasy-creatures.md](art/fantasy-creatures.md)): 232 pictures
+(16 terrain, 27 room squares, 63 door overlays, 46 creatures, 80 things),
+169 things and 46 creatures. Tiles at 64 px, the pirate kit's build with a palette of
 its own. As in 4.3:
 
 - **Weapons and armour** run from a dagger to a greatsword and a crossbow
@@ -610,10 +610,13 @@ its own. As in 4.3:
   the floating eye have natural missile weapons (fire breath, eye ray).
   **The dead and the damned** take `non_magic_half` magic defence, the
   ghost `only_magic`.
-- **Doors** are seven open, two-way portals, each picture a door in the
-  wall it was drawn in (castle stone, dungeon brick, cave rock, marble);
-  the pirate kit's overlays, one per door and wall, are still to do.
-  Stairs and a trapdoor are floor squares.
+- **Doors**, as in the pirate kit, are open, two-way portals, one per door
+  and wall: seven doors (wooden, iron, portcullis, cave passage, double,
+  rune, archway) on each of the eight walls (`wooden_door_castlestone`,
+  picture `door_woodendoor_castlestone`), and the plain `wooden_door` and
+  so on, the door alone, for any wall: 63 in all. `room_woodendoor` and
+  the like, each door in the wall it was drawn in, stay in the picture
+  list. Stairs and a trapdoor are floor squares.
 - **Places and spaces:** a lava pool and a pit hurt whoever steps in
   (`access` spells, as the pirate kit's lava vent).
 

@@ -403,9 +403,9 @@ fn the_whole_fantasy_kit_builds() {
         .iter()
         .filter(|t| !matches!(t.kind, ThingKind::Undefined))
         .count();
-    assert_eq!(used, 113 + 4, "the kit's things and the four built-ins");
+    assert_eq!(used, 169 + 4, "the kit's things and the four built-ins");
     assert_eq!(a.creatures.len(), 46);
-    assert_eq!(a.pictures.len(), 169 + 1);
+    assert_eq!(a.pictures.len(), 232 + 1);
     assert!(acs_bundle::read(&acs_bundle::write(&b).unwrap()).is_ok());
 }
 

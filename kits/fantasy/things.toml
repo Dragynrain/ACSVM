@@ -943,55 +943,449 @@ name = "TRAPDOOR"
 type = "portal"
 picture = "room_trapdoor"
 
-# --- Doors: open and two-way ------------------------
-# Each door is one square with its own wall; overlays for every wall picture
-# (as the pirate kit has) are still to come (fantasy-style.md 7).
+# --- Doors: one per door and wall, open and two-way ------------------------
+# The plain ones (wooden_door and so on) are the door alone and suit any wall;
+# the others are laid over a wall picture (wooden_door_castlestone is a wooden
+# door in castle stone). room_woodendoor and the like, each door in the wall
+# it was drawn in, stay in the picture list.
 
 [[thing]]
 key = "wooden_door"
 name = "WOODEN DOOR"
 type = "portal"
-picture = "room_woodendoor"
+picture = "door_woodendoor"
+two_way = true
+
+[[thing]]
+key = "wooden_door_castlestone"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_castlestone"
+two_way = true
+
+[[thing]]
+key = "wooden_door_caverock"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_caverock"
+two_way = true
+
+[[thing]]
+key = "wooden_door_dungeonbrick"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "wooden_door_timber"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_timber"
+two_way = true
+
+[[thing]]
+key = "wooden_door_logs"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_logs"
+two_way = true
+
+[[thing]]
+key = "wooden_door_marble"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_marble"
+two_way = true
+
+[[thing]]
+key = "wooden_door_ice"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_ice"
+two_way = true
+
+[[thing]]
+key = "wooden_door_hedge"
+name = "WOODEN DOOR"
+type = "portal"
+picture = "door_woodendoor_hedge"
 two_way = true
 
 [[thing]]
 key = "iron_door"
 name = "IRON DOOR"
 type = "portal"
-picture = "room_irondoor"
+picture = "door_irondoor"
+two_way = true
+
+[[thing]]
+key = "iron_door_castlestone"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_castlestone"
+two_way = true
+
+[[thing]]
+key = "iron_door_caverock"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_caverock"
+two_way = true
+
+[[thing]]
+key = "iron_door_dungeonbrick"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "iron_door_timber"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_timber"
+two_way = true
+
+[[thing]]
+key = "iron_door_logs"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_logs"
+two_way = true
+
+[[thing]]
+key = "iron_door_marble"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_marble"
+two_way = true
+
+[[thing]]
+key = "iron_door_ice"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_ice"
+two_way = true
+
+[[thing]]
+key = "iron_door_hedge"
+name = "IRON DOOR"
+type = "portal"
+picture = "door_irondoor_hedge"
 two_way = true
 
 [[thing]]
 key = "portcullis"
 name = "PORTCULLIS"
 type = "portal"
-picture = "room_portcullis"
+picture = "door_portcullis"
+two_way = true
+
+[[thing]]
+key = "portcullis_castlestone"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_castlestone"
+two_way = true
+
+[[thing]]
+key = "portcullis_caverock"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_caverock"
+two_way = true
+
+[[thing]]
+key = "portcullis_dungeonbrick"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "portcullis_timber"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_timber"
+two_way = true
+
+[[thing]]
+key = "portcullis_logs"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_logs"
+two_way = true
+
+[[thing]]
+key = "portcullis_marble"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_marble"
+two_way = true
+
+[[thing]]
+key = "portcullis_ice"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_ice"
+two_way = true
+
+[[thing]]
+key = "portcullis_hedge"
+name = "PORTCULLIS"
+type = "portal"
+picture = "door_portcullis_hedge"
 two_way = true
 
 [[thing]]
 key = "cave_passage"
 name = "CAVE PASSAGE"
 type = "portal"
-picture = "room_cavepass"
+picture = "door_cavepass"
+two_way = true
+
+[[thing]]
+key = "cave_passage_castlestone"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_castlestone"
+two_way = true
+
+[[thing]]
+key = "cave_passage_caverock"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_caverock"
+two_way = true
+
+[[thing]]
+key = "cave_passage_dungeonbrick"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "cave_passage_timber"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_timber"
+two_way = true
+
+[[thing]]
+key = "cave_passage_logs"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_logs"
+two_way = true
+
+[[thing]]
+key = "cave_passage_marble"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_marble"
+two_way = true
+
+[[thing]]
+key = "cave_passage_ice"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_ice"
+two_way = true
+
+[[thing]]
+key = "cave_passage_hedge"
+name = "CAVE PASSAGE"
+type = "portal"
+picture = "door_cavepass_hedge"
 two_way = true
 
 [[thing]]
 key = "double_door"
 name = "DOUBLE DOOR"
 type = "portal"
-picture = "room_doubledoor"
+picture = "door_doubledoor"
+two_way = true
+
+[[thing]]
+key = "double_door_castlestone"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_castlestone"
+two_way = true
+
+[[thing]]
+key = "double_door_caverock"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_caverock"
+two_way = true
+
+[[thing]]
+key = "double_door_dungeonbrick"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "double_door_timber"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_timber"
+two_way = true
+
+[[thing]]
+key = "double_door_logs"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_logs"
+two_way = true
+
+[[thing]]
+key = "double_door_marble"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_marble"
+two_way = true
+
+[[thing]]
+key = "double_door_ice"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_ice"
+two_way = true
+
+[[thing]]
+key = "double_door_hedge"
+name = "DOUBLE DOOR"
+type = "portal"
+picture = "door_doubledoor_hedge"
 two_way = true
 
 [[thing]]
 key = "rune_door"
 name = "RUNE DOOR"
 type = "portal"
-picture = "room_runedoor"
+picture = "door_runedoor"
+two_way = true
+
+[[thing]]
+key = "rune_door_castlestone"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_castlestone"
+two_way = true
+
+[[thing]]
+key = "rune_door_caverock"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_caverock"
+two_way = true
+
+[[thing]]
+key = "rune_door_dungeonbrick"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "rune_door_timber"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_timber"
+two_way = true
+
+[[thing]]
+key = "rune_door_logs"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_logs"
+two_way = true
+
+[[thing]]
+key = "rune_door_marble"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_marble"
+two_way = true
+
+[[thing]]
+key = "rune_door_ice"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_ice"
+two_way = true
+
+[[thing]]
+key = "rune_door_hedge"
+name = "RUNE DOOR"
+type = "portal"
+picture = "door_runedoor_hedge"
 two_way = true
 
 [[thing]]
 key = "archway"
 name = "ARCHWAY"
 type = "portal"
-picture = "room_archway"
+picture = "door_archway"
+two_way = true
+
+[[thing]]
+key = "archway_castlestone"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_castlestone"
+two_way = true
+
+[[thing]]
+key = "archway_caverock"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_caverock"
+two_way = true
+
+[[thing]]
+key = "archway_dungeonbrick"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_dungeonbrick"
+two_way = true
+
+[[thing]]
+key = "archway_timber"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_timber"
+two_way = true
+
+[[thing]]
+key = "archway_logs"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_logs"
+two_way = true
+
+[[thing]]
+key = "archway_marble"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_marble"
+two_way = true
+
+[[thing]]
+key = "archway_ice"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_ice"
+two_way = true
+
+[[thing]]
+key = "archway_hedge"
+name = "ARCHWAY"
+type = "portal"
+picture = "door_archway_hedge"
 two_way = true

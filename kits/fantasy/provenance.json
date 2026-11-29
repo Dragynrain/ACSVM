@@ -2909,5 +2909,1020 @@
   "hand_edits": [],
   "tile": "terrain/village",
   "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/archway-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/archway",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_archway": {
+  "group": "rooms/doors",
+  "source": "doorcut/archway-761.png",
+  "generation": [
+   {
+    "file": "archway-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the castle wall, battlements, towers and stone blocks around the gateway: replace all of them, the ground and the background with a plain flat magenta colour. Keep only the portcullis or the dark opening itself and its stone arch frame exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\archway-manifest.json"
+   },
+   {
+    "file": "archway-751.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 751,
+    "prompt": "acspirates style. An open stone archway with a pointed top, dark inside, set in a grey castle stone wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/archway",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/cavepass-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/cavepass",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_cavepass": {
+  "group": "rooms/doors",
+  "source": "doorcut/cavepass-762.png",
+  "generation": [
+   {
+    "file": "cavepass-762.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 762,
+    "prompt": "Remove the wall around the doorway: replace all of the wall, stone, rock, ground and background around it with a plain flat magenta colour. Keep only the door itself and its frame or arch exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\cavepass-manifest.json"
+   },
+   {
+    "file": "cavepass-752.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 752,
+    "prompt": "acspirates style. A dark cave passage opening into blackness, set in a rough grey and brown rock wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/cavepass",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/doubledoor-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/doubledoor",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_doubledoor": {
+  "group": "rooms/doors",
+  "source": "doorcut/doubledoor-761.png",
+  "generation": [
+   {
+    "file": "doubledoor-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the wall around the doorway: replace all of the wall, stone, rock, ground and background around it with a plain flat magenta colour. Keep only the door itself and its frame or arch exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\doubledoor-manifest.json"
+   },
+   {
+    "file": "doubledoor-752.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 752,
+    "prompt": "acspirates style. Tall arched double doors of dark carved wood with gold handles and gold hinges, set in a white marble wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, bright colours, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/doubledoor",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/irondoor-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/irondoor",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_irondoor": {
+  "group": "rooms/doors",
+  "source": "doorcut/irondoor-761.png",
+  "generation": [
+   {
+    "file": "irondoor-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the wall around the doorway: replace all of the wall, stone, rock, ground and background around it with a plain flat magenta colour. Keep only the door itself and its frame or arch exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\irondoor-manifest.json"
+   },
+   {
+    "file": "irondoor-752.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 752,
+    "prompt": "acspirates style. A heavy dark iron door covered with rows of rivets and a big iron lock plate, set in a dark grey brick wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/irondoor",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/portcullis-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/portcullis",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_portcullis": {
+  "group": "rooms/doors",
+  "source": "doorcut/portcullis-761.png",
+  "generation": [
+   {
+    "file": "portcullis-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the castle wall, battlements, towers and stone blocks around the gateway: replace all of them, the ground and the background with a plain flat magenta colour. Keep only the portcullis or the dark opening itself and its stone arch frame exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\portcullis-manifest.json"
+   },
+   {
+    "file": "portcullis-751.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 751,
+    "prompt": "acspirates style. A castle gateway: a stone arch closed by a black iron portcullis grid with pointed bottom spikes, set in a grey stone castle wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/portcullis",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/runedoor-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/runedoor",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_runedoor": {
+  "group": "rooms/doors",
+  "source": "doorcut/runedoor-761.png",
+  "generation": [
+   {
+    "file": "runedoor-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the wall around the doorway: replace all of the wall, stone, rock, ground and background around it with a plain flat magenta colour. Keep only the door itself and its frame or arch exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\runedoor-manifest.json"
+   },
+   {
+    "file": "runedoor-751.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 751,
+    "prompt": "acspirates style. A sealed round stone door carved with glowing blue runes in a ring, set in a dark grey stone wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/runedoor",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_castlestone": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-castlestone.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/castlestone"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-castlestone",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_caverock": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-caverock.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/caverock"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-caverock",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_dungeonbrick": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-dungeonbrick.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/dungeonbrick"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-dungeonbrick",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_hedge": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-hedge.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/hedge"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-hedge",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_ice": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-ice.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/ice"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-ice",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_logs": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-logs.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/logs"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-logs",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_marble": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-marble.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/marble"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-marble",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor_timber": {
+  "group": "rooms/doors",
+  "source": "work/faces/rooms/doors/woodendoor-timber.png",
+  "generation": [
+   {
+    "composite": [
+     "rooms/doors/woodendoor",
+     "rooms/timber"
+    ]
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor-timber",
+  "licence": "CC BY-SA 4.0"
+ },
+ "door_woodendoor": {
+  "group": "rooms/doors",
+  "source": "doorcut/woodendoor-761.png",
+  "generation": [
+   {
+    "file": "woodendoor-761.png",
+    "model": "qwen-image-edit-2511-Q4_K_M",
+    "lora": "Qwen-Image-Edit-2511-Lightning-4steps",
+    "seed": 761,
+    "prompt": "Remove the wall around the doorway: replace all of the wall, stone, rock, ground and background around it with a plain flat magenta colour. Keep only the door itself and its frame or arch exactly as they are, same size, same position, same outline, flat cel-shaded cartoon style and colours.",
+    "log": "doorcut\\woodendoor-manifest.json"
+   },
+   {
+    "file": "woodendoor-752.png",
+    "model": "SwarmUI_Z-Image-Turbo-FP8Mix",
+    "lora": "acspirates/acspirates-v3-final",
+    "seed": 752,
+    "prompt": "acspirates style. A sturdy arched wooden plank door with black iron hinges and a ring handle, set in a grey stone wall. Seen straight from the front, flat, no perspective. A game tile that fills the whole square image edge to edge: the doorway is centred and the wall around it fills the rest of the square, no border, no frame. Flat cel shading with two or three solid tones per colour and hard edges, no texture noise, no brush strokes, clean dark outlines around shapes, bright colours, light from the top left.",
+    "log": "rooms1\\manifest-20261129-043623.json"
+   }
+  ],
+  "hand_edits": [],
+  "tile": "rooms/doors/woodendoor",
+  "licence": "CC BY-SA 4.0"
  }
 }
