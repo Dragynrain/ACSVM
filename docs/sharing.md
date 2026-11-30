@@ -2,8 +2,8 @@
 
 How an adventure made with *Adventure Construction Set* back then can
 be played by people who don't have the disk, and what it takes for
-ACSVM to offer one for download. Plan and policy: the remake tool in
-section 5 is not built yet. Licensed CC BY 4.0.
+ACSVM to offer one for download. Plan, policy, and the remake tool's
+spec (5.1). Licensed CC BY 4.0.
 
 ## 1. What is in an adventure
 
@@ -82,9 +82,10 @@ content.md 2), with EA's stock taken out and ours put in:
    a builder set's name and ratings takes our kit's, or new ones chosen
    with the author. Ones the author named and rated keep theirs.
 4. **Build the bundle** with the author's credits and licence, and our
-   kit's credits for the art. `acs bundle` takes a licence but no
-   credits, and only an Extended model, while `acs dump` writes a
-   Classic one, which the bundle reader refuses.
+   kit's credits for the art. (`acs bundle` won't do: it takes no
+   credits and only an Extended model, while `acs dump` writes a
+   Classic one. `acs remake`, 5.1, does steps 2 to 4 and the picture
+   check of 5 in one go.)
 5. **Check it.** A remake ships only when no picture in it matches a
    stock picture, and someone has played it to the end.
 
@@ -94,16 +95,116 @@ local copies and stays outside the repository, with the corpus
 author's work and ours, is published.
 
 **What it needs.** A kit for each builder set's genre. The pirate kit
-exists; the fantasy kit is started, with its 46 creatures briefed in
-[art/fantasy-creatures.md](art/fantasy-creatures.md) for the first
-remakes, RoePipi's two *Coco's Adventures* disks. Steps 2 to 5
-need a tool that isn't written yet.
+exists, and the fantasy kit (content.md 4.4), its creatures briefed in
+[art/fantasy-creatures.md](art/fantasy-creatures.md), was made for the
+first remakes, RoePipi's two *Coco's Adventures* disks. Steps 2 to 5
+are `acs remake` (5.1); the playthrough in step 5 is still by hand.
 
 **A remake looks different.** The map, rooms,
 story and rules are the author's, but the stock pictures are new
 drawings, so a room can look quite unlike the one remembered. The
 original file, for anyone who has it, still plays with its own pictures
 (section 2).
+
+### 5.1 `acs remake`
+
+```
+acs remake FILE MAP.toml --kit kits/fantasy -o OUT.advx
+```
+
+`FILE` is any original adventure `acs dump` reads (a C64 disk, a PC
+file, an Amiga `adventure` or `.adf`); a bundle is refused, being
+Extended already. `MAP.toml` says what in it is stock and what replaces
+it. It is made from local copies and stays outside the repository,
+beside the corpus, like the rest of the pairing. The kit is a kit
+folder (content.md 4.1). The tool reads the adventure, applies the map,
+checks everything, and writes the bundle only when no problem is left;
+otherwise it lists every problem and writes nothing.
+
+**`MAP.toml`:**
+
+```toml
+license = "CC BY-SA 4.0"                # required: the author's licence
+name = "COCO'S ADVENTURES"              # optional: the bundle's name (default the adventure's)
+byline = "RoePipi"                      # optional (default the adventure's byline)
+credits = ["Story, map, rooms, text and own pictures: RoePipi"]
+own = [0, 1, 2, 40]                     # the author's own pictures, kept as they are
+
+[stock]                                 # stock picture number = kit picture key
+3 = "wall_castlestone"
+17 = "skeleton"
+18 = ""                                 # stock, and the kit has nothing for it yet
+
+[[thing]]
+number = 12                             # the adventure's thing number
+kit = "longsword"                       # the kit thing whose name and ratings it takes
+name = "RUSTY SWORD"                    # optional: a name of its own, over the kit's
+keep_ratings = false                    # optional: true takes the name only
+
+[[creature]]
+named = "SKELETON"                      # every creature of this name
+kit = "skeleton"
+name = "BONE GUARD"                     # optional, as for things
+keep_ratings = false
+```
+
+Picture numbers are the model's (`acs dump`, from 0). Unknown fields are
+problems, as in a source folder (content.md 3.1).
+
+- **Every picture is accounted for.** Each picture is in exactly one of
+  `own` and `[stock]`, or the remake stops. A picture of one colour
+  throughout (`Picture::is_blank`, an empty slot) may be in neither: it
+  holds no drawing. [choice] The map can't leave a picture out by
+  accident, so nothing stock goes through unlisted.
+- **A stock picture** takes its kit picture: the kit's tile is the
+  picture's Native HD art in the bundle, and its Classic pixels are
+  written from the tile as `acs build` writes them (16 x 16, one pixel
+  wide, snapped to the adventure's palette; content.md 3.3). A stock
+  picture whose key is empty, or names no kit picture, is a problem
+  naming it: the list of empty ones is the kit's gap for this adventure.
+- **The author's pictures** keep their pixels and get no HD art, so they
+  are drawn Smoothed (content.md 2).
+- **A `[[thing]]`** names a thing the adventure defines (not an empty
+  slot). It takes the kit thing's name, then `name` if given, and,
+  unless `keep_ratings`, its ratings: weight and value for anything
+  carried, and for weapons and armour power, range, break chance, attack
+  adjustment, "usable by anyone" and "magic". Taking ratings needs the
+  kit thing to be the same type, or it is a problem. The rest is the
+  author's and stays: the type, the picture number (its pixels are the
+  picture's business), the spell, the messages, the "disappears" flags,
+  how many ACS may add. Its property bytes are written again from the
+  new ratings, with the flags the model doesn't hold kept.
+- **A `[[creature]]`** applies to every creature whose name is `named`
+  exactly: the master list, every region's residents and random
+  creatures, the world map's random creatures, and players and retired
+  players saved in the file. A resident is a copy of a master, not a
+  link to it, so naming by the stock name is what reaches them all.
+  [choice] A `named` that matches nothing is a problem. A creature takes
+  the kit creature's name (then `name`) and, unless `keep_ratings`, its
+  ratings: constitution, life force, strength, dexterity, speed, wisdom,
+  power, size, dodge, parry, armour skill, melee, missile and magic
+  defence. Its picture number, class, alignment and strategy, mimicry,
+  wealth, readied weapon and armour, what it carries and where it is
+  stay the author's, so the adventure's placement and treasure hold.
+  A `kit` key is needed unless `name` is given and `keep_ratings` is
+  true (a new name only).
+- **Everything else stays**: the map, regions, rooms, text, messages,
+  theme, palette and every thing and creature the map doesn't name. The
+  tool can't tell a stock name from the author's; the map has to.
+- **Classic to Extended.** The model's `profile` becomes `extended`; its
+  `limits` stay Classic's, which are inside Extended's, so the remake
+  plays under the same caps as the original. [choice]
+- **The manifest** takes `name` and `byline` (or the adventure's),
+  `license`, and `credits`: the map's, then the kit's that aren't
+  already listed (content.md 2, 4.1).
+
+**The checks**, before anything is written: every problem above; then
+that no picture in the remake has the size and pixels of any picture
+the map marks stock (so a stock picture copied to a second number, or
+listed as `own`, stops it too; blank pictures aside); then the bundle is
+written and read back through the reader's checks (content.md 2). The
+playthrough of step 5 is separate: `acs play` on the bundle with a
+walkthrough, or by hand.
 
 ## 6. Sharing yours
 

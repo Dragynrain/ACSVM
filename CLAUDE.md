@@ -80,6 +80,7 @@ cargo run -p acs-cli -- pictures FILE.D64 outdir --scale 4 --sheet
 cargo run -p acs-cli -- extract DISK.adf [-o DIR/adventure]   # an Amiga disk's adventure file, checked (default: DISK/adventure beside it)
 cargo run -p acs-cli -- build SRC_DIR -o OUT.advx          # an adventure source folder to a bundle (content.md 3)
 cargo run -p acs-cli -- bundle MODEL.json -o OUT.advx [--art ATLAS.png --tile 64]   # Extended bundle from model JSON (content.md 2)
+cargo run -p acs-cli -- remake FILE MAP.toml --kit kits/fantasy -o OUT.advx   # an original remade on a kit (sharing.md 5.1); MAP.toml stays beside the corpus
 cargo run -p acs-cli --release -- play FILE --script S.txt --seed N [--players 2] --save s.json [--trace t.jsonl]   # scripted playthrough (docs/play.md)
 cargo run -p acs-capture --release -- run move-basic --snapshot RUN/start.vsf --disk RUN/disk.d64 --out RUN [--jobs 4]  # docs/capture.md 4
 python scripts/combatcheck.py RUNS.jsonl [--case NAME] [-v]   # combat rules vs a case's runs, roll by roll (capture.md 10.14.9-10, 10.15, 10.16, 10.24, 10.32, 10.35)
@@ -144,7 +145,8 @@ Write CLI output and viewer screenshots for real adventures outside the repo
   acs-core. The engine sees only the `Adventure` in a bundle.
 - `crates/acs-build`: `acs build`, a source folder of TOML to a bundle
   (content.md 3): keys to numbers, every reference and limit checked;
-  `acs_core::encode` writes things' property bytes. acs-build and acs-cli
+  `acs_core::encode` writes things' property bytes. `remake.rs` is
+  `acs remake` (sharing.md 5.1), on `library`, a whole kit built. acs-build and acs-cli
   need Rust 1.88 too, through acs-bundle.
 - `adventures/`: our own adventures' source folders (content.md 3, 6),
   CC BY-SA 4.0, each with a `walkthrough.txt` a test plays to the end.

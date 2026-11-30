@@ -90,6 +90,22 @@ enum Command {
         #[arg(short, long)]
         output: PathBuf,
     },
+    /// Remake an original adventure as a bundle, its stock pictures, names
+    /// and ratings swapped for a kit's (docs/sharing.md 5.1).
+    Remake {
+        /// The original adventure, as for dump (not a bundle).
+        file: PathBuf,
+        /// The map: which pictures are stock and what replaces them.
+        map: PathBuf,
+        /// The kit folder (kit.toml, atlas, things, creatures).
+        #[arg(long)]
+        kit: PathBuf,
+        /// The bundle to write.
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long, value_enum)]
+        platform: Option<PlatformArg>,
+    },
     /// Copy the adventure file off an Amiga .adf disk, checking it decodes.
     Extract {
         /// The .adf disk image.
@@ -421,6 +437,39 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
                 out.display(),
                 adventure.name.trim(),
                 bytes.len()
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Remake {
+            file,
+            map,
+            kit,
+            output,
+            platform,
+        } => {
+            distinct(&[("adventure", &file), ("map", &map)], &[("output", &output)])?;
+            let adventure = load(&file, platform)?.adventure;
+            let map_text = String::from_utf8(read(&map)?).map_err(|e| about(&map, e))?;
+            let kit = acs_build::Folder::read(&kit)?;
+            let (bundle, report) = match acs_build::remake::remake(&adventure, &map_text, &kit) {
+                Ok(b) => b,
+                Err(problems) => {
+                    for p in &problems {
+                        eprintln!("{p}");
+                    }
+                    return Err(format!("{} problems; nothing written", problems.len()).into());
+                }
+            };
+            let bytes = acs_bundle::write(&bundle)?;
+            acs_bundle::read(&bytes)?;
+            write(&output, &bytes)?;
+            eprintln!(
+                "wrote {}: {} stock pictures replaced, {} own kept, {} things and {} creatures renamed",
+                output.display(),
+                report.pictures,
+                report.own,
+                report.things,
+                report.creatures
             );
             Ok(ExitCode::SUCCESS)
         }

@@ -178,6 +178,41 @@ pub fn build(folder: &Folder) -> Result<Bundle, Vec<Problem>> {
     }
 }
 
+/// A kit's entries as the model holds them, each by its key: what `acs
+/// remake` takes names, ratings and pictures from (docs/sharing.md 5.1).
+/// Numbers inside them (a thing's picture, a creature's weapon) are the
+/// kit's own numbering, as if an adventure took the whole kit.
+#[derive(Debug, Clone)]
+pub struct Library {
+    pub credits: Vec<String>,
+    /// Tile side in pixels.
+    pub tile: u32,
+    /// Each picture's tile, RGBA (`tile * tile * 4` bytes).
+    pub pictures: BTreeMap<String, Rc<Vec<u8>>>,
+    pub things: BTreeMap<String, Thing>,
+    pub creatures: BTreeMap<String, Creature>,
+}
+
+/// Reads a kit folder (content 4.1) whole, checking it as `acs build`
+/// checks the entries an adventure takes.
+pub fn library(kit: &Folder) -> Result<Library, Vec<Problem>> {
+    let p = Problems::default();
+    let host = Folder::default();
+    let lib = Build::new(&host, &p).library(kit);
+    let problems = p.0.into_inner();
+    match lib {
+        Some(l) if problems.is_empty() => Ok(l),
+        _ if problems.is_empty() => Err(vec![Problem {
+            file: KIT.into(),
+            at: String::new(),
+            message: "the kit wasn't read".into(),
+        }]),
+        _ => Err(problems),
+    }
+}
+
+pub mod remake;
+
 const ADVENTURE: &str = "adventure.toml";
 const PICTURES: &str = "pictures.toml";
 const THINGS: &str = "things.toml";
@@ -508,6 +543,56 @@ impl<'a> Build<'a> {
             manifest,
             adventure,
             art: Some(art),
+        })
+    }
+
+    /// The whole kit, every entry built (`library`).
+    fn library(mut self, kit: &Folder) -> Option<Library> {
+        if !self.load_from(kit, "kit.toml", KIT, true) {
+            return None;
+        }
+        self.load_from(kit, "things.toml", KIT_THINGS, false);
+        self.load_from(kit, "creatures.toml", KIT_CREATURES, false);
+        let tables = std::mem::take(&mut self.tables);
+        let credits = self.kit_credits(tables.get(KIT));
+        let (tile, tiles) = self.atlas(kit, KIT, &tables[KIT])?;
+        let mut pictures = BTreeMap::new();
+        for (i, (key, px)) in tiles.iter().enumerate() {
+            self.pictures.insert(key.clone(), i as u16 + 1);
+            pictures.insert(key.clone(), px.clone());
+        }
+        let thing_list = self.entries(KIT_THINGS, tables.get(KIT_THINGS), "thing");
+        let creature_list = self.entries(KIT_CREATURES, tables.get(KIT_CREATURES), "creature");
+        self.number_things(&thing_list);
+        self.number_creatures(&creature_list);
+        // `things` adds the built-ins an adventure.toml names; a kit has
+        // none, so any picture of its own stands in (they are dropped).
+        let mut stand_in = Table::new();
+        if let Some((key, _)) = tiles.first() {
+            let mut t = Table::new();
+            t.insert("picture".into(), Value::String(key.clone()));
+            stand_in.insert("gold".into(), Value::Table(t.clone()));
+            stand_in.insert("area_door".into(), Value::Table(t));
+        }
+        let a = Obj::new(&stand_in, KIT, "", self.p);
+        let built = self.things(&thing_list, &a);
+        let masters = self.creature_list(&creature_list, &[]);
+        let things = self
+            .things
+            .iter()
+            .filter_map(|(k, &(n, _))| Some((k.clone(), built.get(usize::from(n) - 1)?.clone())))
+            .collect();
+        let creatures = self
+            .creatures
+            .iter()
+            .filter_map(|(k, &n)| Some((k.clone(), masters.get(usize::from(n) - 1)?.clone())))
+            .collect();
+        Some(Library {
+            credits,
+            tile,
+            pictures,
+            things,
+            creatures,
         })
     }
 
