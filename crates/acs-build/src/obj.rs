@@ -107,6 +107,14 @@ impl<'a, 'p> Obj<'a, 'p> {
         }
     }
 
+    /// A true or false that is `default` when absent (wrong ones reported).
+    pub fn bool_or(&self, key: &str, default: bool) -> bool {
+        match self.raw(key) {
+            None => default,
+            Some(_) => self.bool(key),
+        }
+    }
+
     /// An integer within `lo..=hi`, or `None` if absent (or wrong, reported).
     pub fn int(&self, key: &str, lo: i64, hi: i64) -> Option<i64> {
         match self.raw(key)? {

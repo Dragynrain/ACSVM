@@ -258,6 +258,22 @@ fn stock_is_swapped_and_the_authors_work_kept() {
 }
 
 #[test]
+fn hd_false_gives_stock_its_pixels_only() {
+    let adv = original();
+    let map = format!("hd = false\n{MAP}");
+    let (b, report) = remake(&adv, &map, &kit()).expect("remakes");
+    assert!(b.art.is_none(), "no HD art at all");
+    assert_eq!(
+        b.adventure.pictures[1],
+        classic_pixels(&atlas().1[1], TILE as usize, &adv.palette),
+        "the stock picture still takes the kit's pixels"
+    );
+    assert_eq!(report.pictures, 1);
+    let p = problems(&adv, &format!("hd = 1\n{MAP}"));
+    has(&p, "hd: should be true or false");
+}
+
+#[test]
 fn every_picture_is_accounted_for() {
     let adv = original();
     let p = problems(&adv, &MAP.replace("own = [2]", "own = []"));

@@ -122,6 +122,7 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
             }
         }
     }
+    let hd = o.bool_or("hd", true);
     let things = o.array("thing");
     let creatures = o.array("creature");
     o.done();
@@ -320,7 +321,8 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
         }
     }
     manifest.credits = credits;
-    let art = (!places.is_empty()).then_some(Art {
+    // `hd = false`: the kit's pixels only, so every picture smooths alike (5.1).
+    let art = (hd && !places.is_empty()).then_some(Art {
         tile,
         width,
         height,

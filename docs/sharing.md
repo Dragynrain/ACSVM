@@ -130,6 +130,7 @@ byline = "RoePipi"                      # optional (default the adventure's byli
 credits = ["Story, map, rooms, text and own pictures: RoePipi"]
 own = [0, 1, 2, 40]                     # the author's own pictures, kept as they are
 drop = [90, 91]                         # stock pictures nothing shows: blanked
+hd = true                               # optional: false gives stock pictures no HD art (below)
 
 [stock]                                 # stock picture number = kit picture key
 3 = "wall_castlestone"
@@ -174,6 +175,13 @@ problems, as in a source folder (content.md 3.1).
   pictures (rules/characters.md 2.4), so that covers players too.
 - **The author's pictures** keep their pixels and get no HD art, so they
   are drawn Smoothed (content.md 2).
+- **`hd = false`** gives the stock pictures their kit picture's Classic
+  pixels only, with no HD art, so the bundle has none and every picture
+  is drawn the same way, in Original (the default for a bundle without
+  art) or Smoothed (client.md 5). For an adventure whose
+  pictures are mostly the author's: with HD art, the kit's few tiles stand
+  out, sharp, among the author's smoothed ones (the *Coco's Adventures*
+  doors in their walls). Default `true`. [choice]
 - **A `[[thing]]`** names a thing the adventure defines (not an empty
   slot). It takes the kit thing's name, then `name` if given, and,
   unless `keep_ratings`, its ratings: weight and value for anything
