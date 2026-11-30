@@ -1,0 +1,359 @@
+{
+ "_note": "Emissive layer of the fantasy kit (docs/art/fantasy-style.md section 10; format as pirates-emissive.json, pirates-style.md section 14). Codes are the fantasy palette's short names (its _codes). Built by scripts/emissive.py. CC BY 4.0.",
+ "kit/torch": {
+  "codes": [
+   "c0",
+   "c1",
+   "y1",
+   "y2",
+   "m0"
+  ],
+  "box": [
+   26,
+   5,
+   38,
+   20
+  ]
+ },
+ "kit/lantern": {
+  "codes": [
+   "y1",
+   "m0",
+   "m1",
+   "m2",
+   "c0"
+  ],
+  "box": [
+   27,
+   38,
+   36,
+   50
+  ]
+ },
+ "kit/brazier": {
+  "codes": [
+   "m1",
+   "y1"
+  ],
+  "box": [
+   22,
+   5,
+   42,
+   28
+  ]
+ },
+ "kit/fireplace": {
+  "codes": [
+   "m0",
+   "m1",
+   "m2",
+   "y1",
+   "c2"
+  ],
+  "box": [
+   26,
+   35,
+   46,
+   54
+  ]
+ },
+ "kit/cauldron": {
+  "codes": [
+   "m1"
+  ],
+  "box": [
+   17,
+   44,
+   46,
+   53
+  ]
+ },
+ "kit/orb": {
+  "codes": [
+   "t0",
+   "b0",
+   "b1",
+   "s1"
+  ],
+  "box": [
+   15,
+   13,
+   48,
+   46
+  ],
+  "strength": 0.6
+ },
+ "kit/wand": {
+  "codes": [
+   "y0",
+   "y1",
+   "y2",
+   "m0"
+  ],
+  "box": [
+   9,
+   5,
+   17,
+   13
+  ]
+ },
+ "kit/staff": {
+  "codes": [
+   "t0",
+   "b1",
+   "b2",
+   "s0"
+  ],
+  "box": [
+   21,
+   5,
+   27,
+   12
+  ],
+  "strength": 0.8
+ },
+ "kit/runestone": {
+  "codes": [
+   "b1"
+  ],
+  "strength": 0.8
+ },
+ "kit/sorceress": {
+  "codes": [
+   "f0",
+   "f1"
+  ],
+  "box": [
+   18,
+   8,
+   25,
+   15
+  ]
+ },
+ "kit/dragon": {
+  "codes": [
+   "y1",
+   "y2",
+   "m0",
+   "m1",
+   "c1"
+  ],
+  "box": [
+   46,
+   30,
+   60,
+   48
+  ],
+  "px": [
+   [
+    44,
+    31,
+    "y1"
+   ]
+  ]
+ },
+ "kit/ghost": {
+  "px": [
+   [
+    30,
+    8,
+    "s0"
+   ],
+   [
+    33,
+    8,
+    "s0"
+   ]
+  ]
+ },
+ "kit/mummy": {
+  "px": [
+   [
+    27,
+    9,
+    "y1"
+   ],
+   [
+    28,
+    9,
+    "y1"
+   ],
+   [
+    33,
+    9,
+    "y1"
+   ],
+   [
+    34,
+    9,
+    "y1"
+   ]
+  ]
+ },
+ "kit/demon": {
+  "px": [
+   [
+    30,
+    12,
+    "y1"
+   ],
+   [
+    33,
+    12,
+    "y1"
+   ]
+  ]
+ },
+ "kit/vampire": {
+  "px": [
+   [
+    30,
+    9,
+    "c1"
+   ],
+   [
+    33,
+    9,
+    "c1"
+   ]
+  ],
+  "strength": 0.6
+ },
+ "rooms/lavapool": {
+  "codes": [
+   "m0",
+   "m1",
+   "y2"
+  ]
+ },
+ "rooms/runedoor": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-castlestone": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-caverock": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-dungeonbrick": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-hedge": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-ice": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-logs": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-marble": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ },
+ "rooms/doors/runedoor-timber": {
+  "codes": [
+   "t1",
+   "b1"
+  ],
+  "box": [
+   8,
+   9,
+   56,
+   56
+  ],
+  "strength": 0.8
+ }
+}

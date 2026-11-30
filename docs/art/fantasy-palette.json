@@ -1,5 +1,6 @@
 {
   "_note": "Fantasy kit palette (docs/art/fantasy-style.md section 5): hue-shifted ramps, light to dark. Darks lean cool and muted, lights warm. Skin is the pirate kit's ramp, so people match across kits. CC BY 4.0.",
+  "_codes": {"outline": "o", "skin": "k", "stone": "s", "forest": "f", "earth": "e", "wood": "w", "leather": "l", "crimson": "c", "sage": "g", "blue": "b", "violet": "v", "gold": "y", "parchment": "p", "rock": "r", "sand": "d", "ember": "m", "teal": "t"},
   "outline": ["#3a1a12", "#1c1419"],
   "skin": ["#f2c6a6", "#d69866", "#a8693f", "#76432c", "#4c2a26"],
   "stone": ["#f4f1ea", "#d2ccc6", "#b0adab", "#929194", "#757784", "#585c6e", "#3d4052", "#282a37"],

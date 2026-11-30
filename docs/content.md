@@ -597,9 +597,9 @@ from the original's builder sets (design.md, "Our own spy"):
 `kits/fantasy`, the stand-in for the original's fantasy builder set: the
 same kind of library, with subjects, names, ratings and art of our own
 (style sheet [art/fantasy-style.md](art/fantasy-style.md), creatures
-[art/fantasy-creatures.md](art/fantasy-creatures.md)): 232 pictures
-(16 terrain, 27 room squares, 63 door overlays, 46 creatures, 80 things),
-169 things and 46 creatures. Tiles at 64 px, the pirate kit's build with a palette of
+[art/fantasy-creatures.md](art/fantasy-creatures.md)): 238 pictures
+(16 terrain, 27 room squares, 63 door overlays, 46 creatures, 6 recolour
+variants, 80 things), 169 things and 52 creatures. Tiles at 64 px, the pirate kit's build with a palette of
 its own. As in 4.3:
 
 - **Weapons and armour** run from a dagger to a greatsword and a crossbow

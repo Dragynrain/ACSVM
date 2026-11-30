@@ -111,9 +111,22 @@ will use.
 | 45 | `floating_eye` | Hovering eyeball with trailing stalks | Floating eye, watcher, beholder-like |
 | 46 | `ooze` | Glistening blob with debris inside | Slime, ooze, jelly |
 
+### Recolour variants (6)
+
+A base picture with one ramp swapped or a mood applied (fantasy-style.md
+10); each is a creature of its own.
+
+| # | Key | Picture | From | Serves as |
+| --- | --- | --- | --- | --- |
+| 47 | `red_knight` | `knight_red` | Knight | Rival knight, black knight, champion of a foe |
+| 48 | `watchman` | `guard_blue` | Guard | A second town's watch, castle guard |
+| 49 | `cursed_skeleton` | `skeleton_cursed` | Skeleton | Cursed dead, barrow guard |
+| 50 | `white_wolf` | `wolf_white` | Wolf | Winter wolf, ghost hound |
+| 51 | `green_dragon` | `dragon_green` | Dragon | Green dragon, swamp wyrm |
+| 52 | `blue_jelly` | `ooze_blue` | Ooze | Blue jelly, ice slime |
+
 ## 3. Open
 
-- Mood ramps for the fantasy palette (its own, fantasy-style.md 5).
 - Whether the remakes need any subject not above (a harpy, a sea horse, a
   sphinx, a hydra each fold into a row now; split one out if a remake's
   story turns on it).

@@ -3924,5 +3924,53 @@
   "hand_edits": [],
   "tile": "rooms/doors/woodendoor",
   "licence": "CC BY-SA 4.0"
+ },
+ "dragon_green": {
+  "group": "variants",
+  "source": "work/variants/dragon-green.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/dragon-green",
+  "licence": "CC BY-SA 4.0"
+ },
+ "guard_blue": {
+  "group": "variants",
+  "source": "work/variants/guard-blue.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/guard-blue",
+  "licence": "CC BY-SA 4.0"
+ },
+ "knight_red": {
+  "group": "variants",
+  "source": "work/variants/knight-red.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/knight-red",
+  "licence": "CC BY-SA 4.0"
+ },
+ "ooze_blue": {
+  "group": "variants",
+  "source": "work/variants/ooze-blue.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/ooze-blue",
+  "licence": "CC BY-SA 4.0"
+ },
+ "skeleton_cursed": {
+  "group": "variants",
+  "source": "work/variants/skeleton-cursed.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/skeleton-cursed",
+  "licence": "CC BY-SA 4.0"
+ },
+ "wolf_white": {
+  "group": "variants",
+  "source": "work/variants/wolf-white.png",
+  "generation": [],
+  "hand_edits": [],
+  "tile": "variants/wolf-white",
+  "licence": "CC BY-SA 4.0"
  }
 }

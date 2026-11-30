@@ -60,6 +60,14 @@ FANTASY = [
     ("unicorn", "UNICORN", "unicorn", (22, 16, 17, 12, 22, 16), (32, 20, 40, 0, 10), "friend", "brave", 0, "horn_strike", None, ["mend"]),
     ("floating_eye", "FLOATING EYE", "floating_eye", (16, 4, 8, 3, 24, 10), (10, 0, 10, 36, 0), "enemy", "aggressive", 0, "slam", None, ["eye_ray", "wither"]),
     ("ooze", "OOZE", "ooze", (24, 12, 3, 2, 1, 12), (0, 0, 30, 0, 40), "enemy", "aggressive brave", 10, "acid", None, []),
+    # Recolour variants (fantasy-style.md 10, fantasy-variants.json): a picture of their own,
+    # ratings near their base's.
+    ("red_knight", "RED KNIGHT", "knight_red", (20, 16, 12, 5, 12, 12), (18, 36, 48, 10, 40), "enemy", "aggressive brave", 150, "longsword", "plate_armour", ["kite_shield"]),
+    ("watchman", "WATCHMAN", "guard_blue", (15, 13, 11, 5, 9, 11), (16, 24, 34, 12, 25), "neutral", "brave", 15, "halberd", "chain_mail", ["helmet"]),
+    ("cursed_skeleton", "CURSED SKELETON", "skeleton_cursed", (14, 14, 10, 5, 5, 10), (14, 20, 34, 0, 12), "enemy", "aggressive brave", 10, "short_sword", None, ["round_shield"]),
+    ("white_wolf", "WHITE WOLF", "wolf_white", (14, 12, 15, 10, 5, 9), (28, 0, 36, 0, 0), "enemy", "aggressive", 0, "teeth", None, []),
+    ("green_dragon", "GREEN DRAGON", "dragon_green", (50, 28, 13, 9, 22, 28), (12, 28, 60, 46, 45), "enemy", "aggressive brave", 2000, "claws", None, ["fire_breath"]),
+    ("blue_jelly", "BLUE JELLY", "ooze_blue", (22, 10, 3, 2, 1, 11), (0, 0, 28, 0, 40), "enemy", "aggressive brave", 10, "acid", None, []),
 ]
 
 # Magic defence: the dead and the damned; ghosts only magic hurts; the ooze
@@ -72,4 +80,6 @@ FANTASY_DEFENCE = {
     "demon": "non_magic_half",
     "ghost": "only_magic",
     "ooze": "non_magic_half",
+    "cursed_skeleton": "non_magic_half",
+    "blue_jelly": "non_magic_half",
 }

@@ -69,8 +69,9 @@ def tables(palette):
     ramps = load_ramps(palette)
     names = [f"{k}{i}" for k, v in ramps.items() for i in range(len(v))]
     cols = np.array([c for v in ramps.values() for c in v], np.uint8)
-    out = {"_note": "Mood ramps for the pirate kit: each kit colour (ramp name and step) to its colour in "
-                    "that mood. Built by scripts/mood.py; docs/art/pirates-style.md section 13. CC BY 4.0.",
+    kit = Path(palette).stem.replace("-palette", "")
+    out = {"_note": f"Mood ramps for the {kit} kit: each kit colour (ramp name and step) to its colour in "
+                    "that mood. Built by scripts/mood.py (docs/art/pirates-style.md section 13). CC BY 4.0.",
            "_params": MOODS}
     for m, p in MOODS.items():
         new = apply(cols, p)

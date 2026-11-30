@@ -980,3 +980,136 @@ magic_defense = "non_magic_half"
 wealth = 10
 weapon = "acid"
 carries = [{ thing = "acid" }]
+
+[[creature]]
+key = "red_knight"
+name = "RED KNIGHT"
+picture = "knight_red"
+constitution = 20
+strength = 16
+dexterity = 12
+speed = 5
+wisdom = 12
+size = 12
+dodge = 18
+parry = 36
+melee = 48
+missile = 10
+armor_skill = 40
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 150
+weapon = "longsword"
+armor = "plate_armour"
+carries = [{ thing = "longsword" }, { thing = "plate_armour" }, { thing = "kite_shield" }]
+
+[[creature]]
+key = "watchman"
+name = "WATCHMAN"
+picture = "guard_blue"
+constitution = 15
+strength = 13
+dexterity = 11
+speed = 5
+wisdom = 9
+size = 11
+dodge = 16
+parry = 24
+melee = 34
+missile = 12
+armor_skill = 25
+alignment = "neutral"
+brave = true
+wealth = 15
+weapon = "halberd"
+armor = "chain_mail"
+carries = [{ thing = "halberd" }, { thing = "chain_mail" }, { thing = "helmet" }]
+
+[[creature]]
+key = "cursed_skeleton"
+name = "CURSED SKELETON"
+picture = "skeleton_cursed"
+constitution = 14
+strength = 14
+dexterity = 10
+speed = 5
+wisdom = 5
+size = 10
+dodge = 14
+parry = 20
+melee = 34
+missile = 0
+armor_skill = 12
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 10
+weapon = "short_sword"
+carries = [{ thing = "short_sword" }, { thing = "round_shield" }]
+
+[[creature]]
+key = "white_wolf"
+name = "WHITE WOLF"
+picture = "wolf_white"
+constitution = 14
+strength = 12
+dexterity = 15
+speed = 10
+wisdom = 5
+size = 9
+dodge = 28
+parry = 0
+melee = 36
+missile = 0
+armor_skill = 0
+alignment = "enemy"
+aggressive = true
+weapon = "teeth"
+carries = [{ thing = "teeth" }]
+
+[[creature]]
+key = "green_dragon"
+name = "GREEN DRAGON"
+picture = "dragon_green"
+constitution = 50
+strength = 28
+dexterity = 13
+speed = 9
+wisdom = 22
+size = 28
+dodge = 12
+parry = 28
+melee = 60
+missile = 46
+armor_skill = 45
+alignment = "enemy"
+aggressive = true
+brave = true
+wealth = 2000
+weapon = "claws"
+carries = [{ thing = "claws" }, { thing = "fire_breath" }]
+
+[[creature]]
+key = "blue_jelly"
+name = "BLUE JELLY"
+picture = "ooze_blue"
+constitution = 22
+strength = 10
+dexterity = 3
+speed = 2
+wisdom = 1
+size = 11
+dodge = 0
+parry = 0
+melee = 28
+missile = 0
+armor_skill = 40
+alignment = "enemy"
+aggressive = true
+brave = true
+magic_defense = "non_magic_half"
+wealth = 10
+weapon = "acid"
+carries = [{ thing = "acid" }]

@@ -1,0 +1,173 @@
+{
+ "_note": "Simple animation of the fantasy kit (docs/art/fantasy-style.md section 10; kinds as pirates-anim.json, pirates-style.md section 16), built from the finished tiles by scripts/animate.py, no new drawing. Codes are the fantasy palette's short names (its _codes). CC BY 4.0.",
+ "terrain/lake": {
+  "kind": "wave",
+  "frames": 8,
+  "ms": 220,
+  "amp": 1,
+  "period": 32
+ },
+ "rooms/fwater": {
+  "kind": "wave",
+  "frames": 8,
+  "ms": 200,
+  "amp": 1,
+  "period": 16
+ },
+ "rooms/lavapool": {
+  "kind": "cycle",
+  "frames": 3,
+  "ms": 260,
+  "seq": [
+   [
+    "m0",
+    "m1",
+    "y2"
+   ],
+   [
+    "m1",
+    "y2",
+    "m0"
+   ],
+   [
+    "y2",
+    "m0",
+    "m1"
+   ]
+  ]
+ },
+ "kit/torch": {
+  "kind": "cycle",
+  "frames": 4,
+  "ms": 140,
+  "box": [
+   26,
+   5,
+   38,
+   20
+  ],
+  "seq": [
+   [
+    "y1",
+    "m0",
+    "y1",
+    "y2"
+   ],
+   [
+    "c1",
+    "c0",
+    "c1",
+    "c1"
+   ]
+  ]
+ },
+ "kit/lantern": {
+  "kind": "cycle",
+  "frames": 4,
+  "ms": 140,
+  "box": [
+   27,
+   38,
+   36,
+   50
+  ],
+  "seq": [
+   [
+    "y1",
+    "m0",
+    "y1",
+    "y1"
+   ],
+   [
+    "m0",
+    "y1",
+    "m1",
+    "m0"
+   ]
+  ]
+ },
+ "kit/brazier": {
+  "kind": "cycle",
+  "frames": 2,
+  "ms": 160,
+  "box": [
+   22,
+   5,
+   42,
+   28
+  ],
+  "seq": [
+   [
+    "m1",
+    "y1"
+   ],
+   [
+    "y1",
+    "m1"
+   ]
+  ]
+ },
+ "kit/fireplace": {
+  "kind": "cycle",
+  "frames": 3,
+  "ms": 160,
+  "box": [
+   26,
+   35,
+   46,
+   54
+  ],
+  "seq": [
+   [
+    "m1",
+    "m0",
+    "m2"
+   ],
+   [
+    "m0",
+    "y1",
+    "m1"
+   ],
+   [
+    "y1",
+    "m0",
+    "y1"
+   ]
+  ]
+ },
+ "kit/cauldron": {
+  "kind": "cycle",
+  "frames": 2,
+  "ms": 180,
+  "box": [
+   17,
+   44,
+   46,
+   53
+  ],
+  "seq": [
+   [
+    "m1",
+    "m0"
+   ]
+  ]
+ },
+ "kit/ghost": {
+  "kind": "bob",
+  "frames": 4,
+  "ms": 400,
+  "amp": 1
+ },
+ "kit/pixie": {
+  "kind": "bob",
+  "frames": 4,
+  "ms": 200,
+  "amp": 1
+ },
+ "kit/floating_eye": {
+  "kind": "bob",
+  "frames": 4,
+  "ms": 350,
+  "amp": 1
+ }
+}

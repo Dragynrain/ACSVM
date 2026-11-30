@@ -158,7 +158,8 @@ sized to Classic's limits per group (design.md: 16 terrain tiles, up to
 | Provisions | 2 | Bread and cheese, healing herbs |
 | Treasures | 9 | Gold coins, open chest, gems, crown, chalice, necklace, dragon statuette, silver bars, dragon egg |
 | Creatures | 46 | [fantasy-creatures.md](fantasy-creatures.md) |
-| **Total** | **232** | All made (November 2026); recolour variants to come |
+| Recolour variants | 6 | Red knight, blue-tabard watchman, cursed skeleton, white wolf, green dragon, blue jelly (section 10) |
+| **Total** | **238** | All made (November 2026) |
 
 ## 8. First round (29 November 2026)
 
@@ -293,9 +294,8 @@ in order, and short ramp codes such as `k2` as well as `skin2`;
   spine and its handle at the corner (with the handle centred it read as
   a toolbox).
 
-**Still to do:** mood ramps, emissive and normal
-layers (the ghost's and mummy's eyes), animation and recolour variants
-(pirates-style.md 13 to 17).
+**Still to do:** hero idle loops (pirates-style.md 19), if a fantasy
+adventure wants them.
 
 ## 9. Kit LoRA
 
@@ -340,3 +340,49 @@ subjects and seeds; research `_scripts/loratest2.ps1`, then
   toadstools and ballista differ only in detail.
 
 Keep v1 for new pictures. v2 stays installed for comparison.
+
+## 10. Layers, animation and variants (29 November 2026)
+
+As the pirate kit's (pirates-style.md 13 to 17), with the same scripts;
+like those, art made ahead of the client, which reads none of it yet.
+The scripts named the pirate palette's ramps by first letter, which
+collides here (stone, sage and sand); a palette may now give its own
+letters as `_codes`, and the fantasy palette does (grid.py's: `s` stone,
+`g` sage, `d` sand, `r` rock and so on).
+
+- **Moods** ([fantasy-moods.json](fantasy-moods.json), `scripts/mood.py`):
+  the pirate kit's four (night, fog, cursed, underwater) with the same
+  parameters on this palette, so a client has one set of mood names.
+- **Emissive** ([fantasy-emissive.json](fantasy-emissive.json)): 26
+  tiles. Flames (torch, lantern, brazier, fireplace, the fire under the
+  cauldron, the dragon's breath), the lava pool, magic (the orb, the
+  wand's and the staff's tips, the rune stone, the sorceress's orb) and
+  the rune door's runes in all nine of its pictures; and eyes: the
+  ghost's dark pixels glow white and the mummy's sockets yellow (the
+  second face pass left them dark for this), the demon's yellow, the
+  vampire's red at 0.6, the dragon's with its fire. The oil lamp was
+  left out: it has no flame, and its first entry lit the handle.
+- **Normal maps:** every tile, `scripts/normals.py`, unchanged.
+- **Animation** ([fantasy-anim.json](fantasy-anim.json)): water waves on
+  the lake and the shallow-water floor; colour cycles on the lava pool
+  and the five fires (the brazier and the cauldron's fire flicker in two
+  frames: a third came out the same as the first); a 1 px bob for the
+  ghost, the pixie and the floating eye.
+- **Variants** ([fantasy-variants.json](fantasy-variants.json), research
+  `work/variants`, which `assemble.py` copies into `final/variants`):
+
+| Variant | From | Swap |
+| --- | --- | --- |
+| Red knight | Knight | Blue to crimson: a rival lord's knight |
+| Watchman | Guard | Gold tabard to blue: a second town's watch |
+| Cursed skeleton | Skeleton | The cursed mood |
+| White wolf | Wolf | Stone squeezed into its four lightest steps |
+| Green dragon | Dragon | Crimson to forest; the red edge of its flame goes green too, a poison breath |
+| Blue jelly | Ooze | Forest to blue |
+
+Each is a creature of its own in `scripts/kitcreatures_fantasy.py`
+(ratings near its base's; the cursed skeleton and the jelly keep
+`non_magic_half`), so the kit has 238 pictures and 52 creatures.
+`pack.py --layer emit=work/final-emit --layer normal=work/final-normals`
+packs the layers beside the atlas in research `pack/`; the kit folder
+carries only the base atlas, as the pirate kit's does.

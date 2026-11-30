@@ -22,8 +22,15 @@ AB = {"outline": "o", "sea": "s", "sand": "n", "skin": "k", "wood": "w", "leathe
       "gold": "g", "jungle": "j", "moss": "m", "stone": "t", "kraken": "q"}
 
 
+def letters(palette):
+    return json.load(open(palette, encoding="utf-8")).get("_codes", AB)
+
+
 def codes(palette):
-    return {f"{AB[k]}{i}": c for k, v in load_ramps(palette).items() for i, c in enumerate(v)}
+    """Short names (g1 = gold step 1). A palette may give its own letters as "_codes"
+    (the fantasy palette's ramps share first letters); otherwise the pirate kit's AB."""
+    ab = letters(palette)
+    return {f"{ab[k]}{i}": c for k, v in load_ramps(palette).items() for i, c in enumerate(v)}
 
 
 def emit_layer(tile, spec, col):
@@ -69,7 +76,8 @@ def main():
         from mood import recolour, hexc
         md = json.load(open(a.moods, encoding="utf-8"))[a.mood]
         names = list(col); cols = np.array([col[n] for n in names], np.uint8)
-        mc = np.array([hexc(md[f"{[k for k, v in AB.items() if v == n[0]][0]}{n[1:]}"]) for n in names])
+        full = {v: k for k, v in letters(a.palette).items()}
+        mc = np.array([hexc(md[f"{full[n.rstrip('0123456789')]}{n.lstrip('abcdefghijklmnopqrstuvwxyz')}"]) for n in names])
         z = 4; S = Image.new("RGBA", (3 * (64 * z + 8), len(rows) * (64 * z + 8)), (96, 96, 104, 255))
         for i, (key, tile, e) in enumerate(rows):
             night = recolour(tile, cols, mc); lit = glow(night, e)

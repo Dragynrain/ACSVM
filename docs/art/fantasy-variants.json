@@ -1,0 +1,68 @@
+{
+ "_note": "Recolour variants of fantasy kit creatures (docs/art/fantasy-style.md section 10; format as pirates-variants.json, pirates-style.md section 17), built by scripts/variants.py from research work/faces. Each is a creature of its own in kitcreatures_fantasy.py. CC BY 4.0.",
+ "dragon-green": {
+  "base": "kit/dragon",
+  "swap": [
+   [
+    "crimson",
+    "forest",
+    0,
+    5
+   ]
+  ],
+  "why": "a green dragon, a second wyrm for forest and swamp"
+ },
+ "wolf-white": {
+  "base": "kit/wolf",
+  "swap": [
+   [
+    "stone",
+    "stone",
+    0,
+    4
+   ]
+  ],
+  "why": "a white wolf for snow and the far north"
+ },
+ "ooze-blue": {
+  "base": "kit/ooze",
+  "swap": [
+   [
+    "forest",
+    "blue",
+    0,
+    5
+   ]
+  ],
+  "why": "a blue jelly for caves and ice"
+ },
+ "knight-red": {
+  "base": "kit/knight",
+  "swap": [
+   [
+    "blue",
+    "crimson",
+    0,
+    5
+   ]
+  ],
+  "why": "a rival lord's knight, red where ours is blue"
+ },
+ "guard-blue": {
+  "base": "kit/guard",
+  "swap": [
+   [
+    "gold",
+    "blue",
+    1,
+    4
+   ]
+  ],
+  "why": "a second town's watch, blue tabards"
+ },
+ "skeleton-cursed": {
+  "base": "kit/skeleton",
+  "mood": "cursed",
+  "why": "cursed dead, a tougher skeleton"
+ }
+}
