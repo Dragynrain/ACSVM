@@ -320,3 +320,23 @@ bard, harpy, goblet, ballista, toadstools; seed 801 and 802):
 
 Use v1 for new fantasy kit pictures; keep v5 to hand for objects it
 draws badly.
+
+**v2 (29 November 2026), the same trigger.** v1's set and settings on the
+126 tiles after the second face pass (section 8; research
+`_scripts/dataset2.py`, captions changed where that pass changed the
+tile: auburn hair, the bandit's sword, the ghost's and mummy's dark
+eyes). 40 epochs, 5,040 steps, 62 minutes; installed as
+`acsfantasy/acsfantasy-v2` (and `-s3780`). On v1's test (same six
+subjects and seeds; research `_scripts/loratest2.ps1`, then
+`_scripts/loracheck.py` for cut, snap and tidy) it is no step forward:
+
+- **Strays:** `tidy.py` fixed 121 on the 12 tiles against v1's 78
+  (`loracheck.py` gives 78 for v1 too, so the counts compare).
+- **Faces:** the paladin's and bard's heads come out much as v1's, a
+  skin patch with no readable eyes at 64 px. Some 40 hand-finished faces
+  in 126 tiles do not teach the model 1 px features; they are still
+  placed by hand.
+- **Subjects:** the same, both draw the harpy as an eagle; the goblet,
+  toadstools and ballista differ only in detail.
+
+Keep v1 for new pictures. v2 stays installed for comparison.
