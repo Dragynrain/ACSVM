@@ -386,3 +386,15 @@ Each is a creature of its own in `scripts/kitcreatures_fantasy.py`
 `pack.py --layer emit=work/final-emit --layer normal=work/final-normals`
 packs the layers beside the atlas in research `pack/`; the kit folder
 carries only the base atlas, as the pirate kit's does.
+
+**Checks again** (`kitcheck.py`, research `check2/`, 175 tiles: the
+creatures, things, variants, terrain and rooms; door overlays are the
+doors already checked): nothing to fix. The second face pass moved no
+silhouette, so the old pairs stand (priest and ruler 0.85, knight and
+skeleton 0.83). The new flags are the three variants of standing
+figures against their bases (IoU 1.0), told apart by colour by design.
+In the colour-blind views every variant still parts from its base by
+blue against yellow or by lightness; the closest is the green dragon,
+which under deuteranopia turns the red dragon's olive but stays a step
+lighter (mean lightness 0.54 against 0.44), and under protanopia, which
+darkens red, they part clearly.
