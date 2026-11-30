@@ -178,27 +178,41 @@ impl Game {
                 return Some((0, full));
             }
         }
+        // 2.7, 6: one goal for the whole turn, chosen after the top of the
+        // turn and before its first decision (no roll).
+        let goal = self
+            .squares(region, slot)
+            .and_then(|(grid, w, h)| self.choose_goal(region, slot, &grid, w, h));
+        // 2.7: the turn's first decision alone takes the smartness checks
+        // and their cast or use (magic 6.1 to 6.5), then the overburdened
+        // drop, then readying. Whatever it did, the step choices after it
+        // are not the turn's first step (6.5: an exit costs 1 or 3).
+        let mut first = true;
         // Magic 6.3: casting takes the whole turn. 6.5: a use costs two
-        // moves and the turn goes on, ending with none left (4.3).
-        match self.creature_magic(region, slot, ev) {
-            Magic::None => {}
+        // moves and the turn goes on with its later decisions (no drop, no
+        // readying), ending with none left (4.3).
+        let used = match self.creature_magic(region, slot, goal, ev) {
+            Magic::None => false,
             Magic::Cast => return None,
             Magic::Used => {
                 self.creature(region, slot)?;
+                first = false;
                 left = left.saturating_sub(2);
                 if left == 0 {
                     return Some((0, full));
                 }
+                true
             }
-        }
+        };
         // 8.1.2: the overburdened drop, after the healing die and the
         // smartness checks, is the turn's first action and uses one move;
         // the moves were set from the load before it. A drop that leaves no
         // move ends the turn, with no readying (combat 6.2): the weapon is
         // readied next turn. With moves left the turn goes on: readying,
         // then the steps.
-        if !hindered && self.overburdened_drop(region, slot, ev) {
+        if !used && !hindered && self.overburdened_drop(region, slot, ev) {
             self.creature(region, slot)?; // its drop spell may have killed it
+            first = false;
             left = left.saturating_sub(1);
             if left == 0 {
                 return Some((0, full));
@@ -206,7 +220,8 @@ impl Game {
         }
         // Combat 6.2: readying after the smartness checks, before the
         // first step; a move for each change.
-        if self.creature_ready(region, slot, ev) {
+        if !used && self.creature_ready(region, slot, ev) {
+            first = false;
             left = left.saturating_sub(1);
             // 2.7: above Speed 0, readying with the last move ends the
             // turn there: no shot, no step choice or its rolls, no idle
@@ -215,10 +230,6 @@ impl Game {
                 return Some((0, full));
             }
         }
-        // 6.2: one goal for the whole turn.
-        let goal = self
-            .squares(region, slot)
-            .and_then(|(grid, w, h)| self.choose_goal(region, slot, &grid, w, h));
         let start = self.creature(region, slot).map(|c| (c.x, c.y))?;
         let mut stood = vec![start];
         loop {
@@ -234,7 +245,9 @@ impl Game {
                 self.creature(region, slot)?;
                 return Some((0, full));
             }
-            match self.creature_step(region, slot, goal, start, &mut stood, &mut left, full, ev) {
+            let step = self.creature_step(region, slot, goal, start, first, &mut stood, &mut left, full, ev);
+            first = false;
+            match step {
                 Stepped::Moved => left = left.saturating_sub(1),
                 Stepped::Ended => break,
                 Stepped::Stood if left == 0 => {
@@ -254,32 +267,64 @@ impl Game {
         Some((left, full))
     }
 
-    /// Magic 6.1-6.5: a smart creature that may cast (6.2: a friend, or
-    /// any fighter) casts its lowest-numbered fitting spell at the
-    /// individual it is after (Power after drift at least Wisdom), or else
-    /// uses a fitting magic item (2 x Power above Wisdom).
-    fn creature_magic(&mut self, region: u8, slot: usize, ev: &mut Vec<Event>) -> Magic {
-        let me = Who::Creature { region, slot };
+    /// Magic 6.1, 6.2: the turn's first decision's smartness tests, each
+    /// drawing its own check whatever the creature owns or targets. The
+    /// attack test (every fighter) casts or uses a hurtful thing at a foe
+    /// goal; unless it led to a cast or use, the help test (friends and
+    /// enemies, fighter or slinker) casts or uses a helpful thing at a goal
+    /// on the creature's side. A slinker neutral or thief takes neither.
+    fn creature_magic(&mut self, region: u8, slot: usize, goal: Option<Goal>, ev: &mut Vec<Event>) -> Magic {
         let Some(c) = self.creature(region, slot).cloned() else {
             return Magic::None;
         };
-        let may_cast = c.strategy.alignment == Friend || is_fighter(&c);
-        let can_cast = c.power >= c.wisdom;
-        let can_use = 2 * u16::from(c.power) > u16::from(c.wisdom);
-        if !may_cast || !(can_cast || can_use) {
+        let individual = goal.and_then(|g| g.individual);
+        if is_fighter(&c) {
+            let target = individual.filter(|o| is_foe(&c, o));
+            let m = self.smartness_test(region, slot, &c, target, true, ev);
+            if m != Magic::None {
+                return m;
+            }
+        }
+        if matches!(c.strategy.alignment, Friend | Enemy) {
+            let target = individual.filter(|o| !is_foe(&c, o));
+            return self.smartness_test(region, slot, &c, target, false, ev);
+        }
+        Magic::None
+    }
+
+    /// Magic 6.1: the smartness check, a roll of 0 to 9 below Wisdom - 5;
+    /// nothing drawn below Wisdom 6 (a fail) or above 14 (a pass).
+    fn smartness_check(&mut self, wisdom: u8) -> bool {
+        match crate::view::wits(wisdom) {
+            crate::view::Wits::Smart => true,
+            crate::view::Wits::Dumb => false,
+            crate::view::Wits::Sometimes => self.rng.below(10) < u32::from(wisdom - 5),
+        }
+    }
+
+    /// Magic 6.1, 6.3 to 6.5: one test. Its check is drawn; when it passes
+    /// and `target` (the goal, of the side the test wants) is set, the
+    /// creature casts its lowest-numbered fitting spell (Power after drift
+    /// at least Wisdom), else uses its lowest-numbered fitting magic item
+    /// that acts when used (2 x Power above Wisdom).
+    fn smartness_test(
+        &mut self,
+        region: u8,
+        slot: usize,
+        c: &Creature,
+        target: Option<Other>,
+        foe: bool,
+        ev: &mut Vec<Event>,
+    ) -> Magic {
+        let me = Who::Creature { region, slot };
+        if !self.smartness_check(c.wisdom) {
             return Magic::None;
         }
-        let Some((grid, w, h)) = self.squares(region, slot) else {
+        let Some(goal) = target else {
             return Magic::None;
         };
-        let Some(Goal {
-            individual: Some(goal),
-            ..
-        }) = self.choose_goal(region, slot, &grid, w, h)
-        else {
-            return Magic::None;
-        };
-        let foe = is_foe(&c, &goal);
+        let can_cast = c.power >= c.wisdom;
+        let can_use = 2 * u16::from(c.power) > u16::from(c.wisdom);
         let mut owned: Vec<ThingId> = c
             .possessions
             .iter()
@@ -310,14 +355,6 @@ impl Game {
         let Some((thing, is_spell)) = pick else {
             return Magic::None;
         };
-        let smart = match crate::view::wits(c.wisdom) {
-            crate::view::Wits::Smart => true,
-            crate::view::Wits::Dumb => false,
-            crate::view::Wits::Sometimes => self.rng.percent((c.wisdom - 5) * 10),
-        };
-        if !smart {
-            return Magic::None;
-        }
         // Magic 2.4: a creature aims at the square of its goal.
         let Some(aim) = self.aim_at(goal.who) else {
             return Magic::None;
@@ -543,6 +580,7 @@ impl Game {
         slot: usize,
         goal: Option<Goal>,
         start: (u8, u8),
+        first_choice: bool,
         stood: &mut Vec<(u8, u8)>,
         left: &mut u8,
         full: u8,
@@ -575,11 +613,11 @@ impl Game {
             }
         }
         let target = goal.map_or(start, |g| g.at);
-        // 6.5: an exit costs 4 on the turn's first step choice (scored from
-        // the square the turn began on, no step taken yet), goal or not;
-        // after that 1 for a slinker, 3 for a fighter. Speed 0 makes only
-        // the first.
-        let first_choice = stood.len() == 1;
+        // 6.5: an exit costs 4 on a step choice made as the turn's first
+        // decision (2.7: scored from the square the turn began on, nothing
+        // else done that turn), goal or not; on every other, the first
+        // after an item use, a drop or readying included, 1 for a slinker,
+        // 3 for a fighter. Speed 0 makes only the first.
         let exit_cost: u16 = if first_choice {
             4
         } else if is_fighter(&c) {

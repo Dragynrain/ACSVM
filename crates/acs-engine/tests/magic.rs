@@ -2498,7 +2498,8 @@ fn a_peaceful_friend_casts_and_its_summons_lands_on_the_goal() {
 
 #[test]
 fn a_peaceful_enemy_still_casts_nothing() {
-    // 6.2: other creatures cast and use items only as fighters.
+    // 6.2: a slinker enemy helps only a fellow enemy that is its goal;
+    // with none in the room it casts and uses nothing at the player.
     both(|p| {
         let mut a = adventure(p);
         put_creature(&mut a, 1, 6, 3, |c| {
@@ -3380,5 +3381,233 @@ fn a_rid_room_under_activate_all_takes_what_lies_lower_before_it_runs() {
             kept: true
         }));
         assert_eq!(stack(&g, 0, 3, 2), vec![DOALL, CLEAN, GIFT]);
+    });
+}
+
+// ---- random-rolls pass 4 (capture.md 10.53): the smartness checks ----
+
+fn rng_u64(g: &Game) -> u64 {
+    serde_json::to_value(g).expect("serializes")["rng"]["state"]
+        .as_u64()
+        .expect("a state")
+}
+
+/// Draws between two generator states (SplitMix64 adds its constant once
+/// a draw).
+fn draws(before: u64, after: u64) -> u64 {
+    const STEP: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut inv = STEP;
+    for _ in 0..6 {
+        inv = inv.wrapping_mul(2u64.wrapping_sub(STEP.wrapping_mul(inv)));
+    }
+    after.wrapping_sub(before).wrapping_mul(inv)
+}
+
+/// The draws over one round with a Speed 0 creature of this class and
+/// Wisdom, owning nothing, far from the player.
+fn round_draws(p: Platform, alignment: Alignment, aggressive: bool, wisdom: u8) -> u64 {
+    let mut a = adventure(p);
+    put_creature(&mut a, 1, 7, 5, |c| {
+        c.strategy.alignment = alignment;
+        c.strategy.aggressive = aggressive;
+        c.wisdom = wisdom;
+    });
+    let mut g = start(a, 2, 1, setup());
+    let before = rng_u64(&g);
+    g.apply(Command::Wait);
+    draws(before, rng_u64(&g))
+}
+
+#[test]
+fn the_smartness_checks_follow_the_table_whatever_the_creature_owns() {
+    // Magic 6.1 (capture.md 10.53): at Wisdom 6 to 14 a creature draws its
+    // checks at its turn's first decision whatever it owns: two for a
+    // fighter friend or enemy, one for a fighter neutral or thief or a
+    // slinker friend or enemy, none for a slinker neutral or thief. Below
+    // 6 and above 14 nothing is drawn.
+    use Alignment::{Enemy, Friend, Neutral, Thief};
+    both(|p| {
+        for (alignment, aggressive, checks) in [
+            (Friend, true, 2),
+            (Enemy, true, 2),
+            (Neutral, true, 1),
+            (Thief, true, 1),
+            (Friend, false, 1),
+            (Enemy, false, 1),
+            (Neutral, false, 0),
+            (Thief, false, 0),
+        ] {
+            let dumb = round_draws(p, alignment, aggressive, 3);
+            assert_eq!(
+                round_draws(p, alignment, aggressive, 10),
+                dumb + checks,
+                "{alignment:?}, aggressive {aggressive}"
+            );
+            assert_eq!(round_draws(p, alignment, aggressive, 20), dumb);
+        }
+    });
+}
+
+#[test]
+fn a_check_passes_below_wisdom_minus_5() {
+    // Magic 6.1: a roll of 0 to 9 below Wisdom - 5, so at Wisdom 10 about
+    // half the turns cast; at Wisdom 6 about one in ten.
+    both(|p| {
+        for (wisdom, low, high) in [(10u8, 80, 120), (6, 8, 40)] {
+            let mut casts = 0;
+            for seed in 0..200 {
+                let mut a = adventure(p);
+                put_creature(&mut a, 1, 7, 5, |c| {
+                    c.wisdom = wisdom;
+                    c.power = 40;
+                    c.possessions = owning(&[CALL]);
+                });
+                let (mut g, _) = Game::new(a, seed, Rules { diagonals: true }, setup());
+                g.place(0, hall(2, 2));
+                let ev = g.apply(Command::Wait);
+                casts += usize::from(!magic_of(&ev, 1).is_empty());
+            }
+            assert!((low..high).contains(&casts), "Wisdom {wisdom}: {casts} of 200");
+        }
+    });
+}
+
+#[test]
+fn a_slinker_enemy_helps_a_fellow_enemy_and_never_the_player() {
+    // Magic 6.2 (capture.md 10.53 `se`, `se5`): a peaceful enemy casts a
+    // helpful spell at the fellow enemy that is its goal, and nothing
+    // hurtful; its helpful item likewise (engine: a slinker's item as its
+    // spell).
+    both(|p| {
+        for (owns, want) in [
+            (HEAL, vec![(true, HEAL, cr(2))]),
+            (BOLT, vec![]),
+            (POTION, vec![(false, POTION, cr(2))]),
+            (ROD, vec![]),
+        ] {
+            let mut a = adventure(p);
+            put_creature(&mut a, 1, 7, 5, |c| {
+                c.strategy.aggressive = false;
+                c.speed = 3;
+                c.wisdom = 20;
+                c.power = 30;
+                c.possessions = owning(&[owns]);
+            });
+            put_creature(&mut a, 2, 3, 5, |c| {
+                c.strategy.aggressive = false;
+                c.life_force = 3;
+            });
+            let mut g = start(a, 2, 1, setup());
+            let ev = g.apply(Command::Wait);
+            assert_eq!(magic_of(&ev, 1), want, "owning {owns}: {ev:?}");
+        }
+    });
+}
+
+#[test]
+fn a_fighter_neutral_only_hurts() {
+    // Magic 6.2 (capture.md 10.53 `fn1`, `fn4`, `sn`): an aggressive
+    // neutral casts a hurtful spell at the player, never a helpful one;
+    // made peaceful it casts nothing.
+    both(|p| {
+        for (aggressive, owns, want) in [
+            (true, BOLT, vec![(true, BOLT, ME)]),
+            (true, HEAL, vec![]),
+            (false, BOLT, vec![]),
+        ] {
+            let mut a = adventure(p);
+            put_creature(&mut a, 1, 7, 5, |c| {
+                c.strategy.alignment = Alignment::Neutral;
+                c.strategy.aggressive = aggressive;
+                c.wisdom = 20;
+                c.power = 30;
+                c.possessions = owning(&[owns]);
+            });
+            let mut g = start(a, 2, 2, setup());
+            let ev = g.apply(Command::Wait);
+            assert_eq!(magic_of(&ev, 1), want, "aggressive {aggressive}, owning {owns}");
+        }
+    });
+}
+
+#[test]
+fn after_a_use_an_exit_is_not_the_first_steps() {
+    // Creatures 6.5, magic 6.5 (capture.md 10.53 `ex`): the step choice
+    // after an item use is not the turn's first step, so an exit costs 3
+    // (a fighter), not 4. An enemy at 6,3 with a door at 5,3 between it
+    // and the player at 2,3: the door scores 24 + 4 rolls after a use and
+    // the other squares 25 + 4 rolls, so it wins about 4 times in 9; as the
+    // turn's first decision it scores 29 and wins 1 time in 81.
+    both(|p| {
+        let mut through = [0usize; 2];
+        for (used, n) in [(true, 0), (false, 1)] {
+            for seed in 0..200 {
+                let mut a = adventure(p);
+                let mut door = a.regions[0].rooms[0].items[0].clone();
+                door.x = 5;
+                door.y = 3;
+                a.regions[0].rooms[0].items.push(door);
+                put_creature(&mut a, 1, 6, 3, |c| {
+                    c.speed = 3;
+                    c.wisdom = 20;
+                    c.power = if used { 28 } else { 0 };
+                    c.possessions = owning(&[ROD]);
+                });
+                let (mut g, _) = Game::new(a, seed, Rules { diagonals: true }, setup());
+                g.place(0, hall(2, 3));
+                let ev = g.apply(Command::Wait);
+                assert_eq!(!magic_of(&ev, 1).is_empty(), used);
+                // The turn's first step choice only: the creature's first
+                // move or door.
+                let first = ev.iter().find_map(|e| match e {
+                    Event::CreatureMoved { slot: 1, .. } => Some(false),
+                    Event::CreatureTookDoor { slot: 1, .. } => Some(true),
+                    _ => None,
+                });
+                through[n] += usize::from(first == Some(true));
+            }
+        }
+        assert!(through[0] > 60, "after a use: {} of 200", through[0]);
+        assert!(through[1] < 15, "first decision: {} of 200", through[1]);
+    });
+}
+
+#[test]
+fn a_use_means_no_readying_that_turn() {
+    // Creatures 2.7, magic 6.3, 6.5: the drop and readying are the first
+    // decision's, after the checks; a creature that uses an item neither
+    // readies nor takes another check that turn. Without the use it
+    // readies its bow.
+    const BOW: u16 = 6;
+    both(|p| {
+        for used in [true, false] {
+            let mut a = adventure(p);
+            a.things[BOW as usize - 1].kind = ThingKind::MissileWeapon {
+                picture: 6,
+                disappears_after_use: false,
+                carry: Carry { weight: 0, value: 0 },
+                stats: WeaponStats {
+                    power: 3,
+                    range: Some(9),
+                    break_chance: 0,
+                    attack_adjustment: 0,
+                    usable_by_anyone: true,
+                    magic: false,
+                },
+            };
+            put_creature(&mut a, 1, 7, 5, |c| {
+                c.speed = 6;
+                c.wisdom = 20;
+                c.power = if used { 28 } else { 0 };
+                c.possessions = owning(&[ROD, BOW]);
+            });
+            let mut g = start(a, 2, 1, setup());
+            let ev = g.apply(Command::Wait);
+            assert_eq!(magic_of(&ev, 1).len(), usize::from(used), "{ev:?}");
+            let readied = ev
+                .iter()
+                .any(|e| matches!(e, Event::CreatureReadied { slot: 1, .. }));
+            assert_eq!(readied, !used, "used {used}: {ev:?}");
+        }
     });
 }

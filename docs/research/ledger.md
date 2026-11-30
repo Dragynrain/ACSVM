@@ -22,13 +22,19 @@ daily cap: 3 passes closed per day
 | combat | 4 | closed | next: no research pass; capture work listed in the brief (what the 0..9 roll decides, a late-arriving player, a weapon breaking mid-attack, a foe beside an archer, drop edge cases, gifts) |
 | stores | 2 | closed | next: none planned; saving the stock (2.8) is a capture job; area items now in the model (0fabf93) |
 | characters | 2 | closed | next: no research pass; capture work: destroy in a room by kind, disk identity, a full roster, a real absence. Retire and the catch-up now in the engine (e0d267e, 0fabf93) |
-| random-rolls | 4 | queued | the smartness check's place in a creature's turn (magic 6.1), the step choice's give-up case (creatures 6.5), optionally slinkers casting (magic 6.2); asked by the maintainer |
+| random-rolls | 4 | checked | the Rivers of Light walkthrough re-recorded on seed 36 at the maintainer's word (playthrough/final.md); creatures 2.7 and 8.1.2 made to agree |
 | stock-pictures | 1 | closed | which pictures of the two Coco's Adventures disks are Amiga builder-set stock (sharing.md 5); not a rules topic: its findings update the local remake maps, nothing goes to the spec or engine; asked by the maintainer |
 
 ## Log
 
 Newest first. One line per step: date, topic, pass, step, outcome.
 
+- 2026-11-30: random-rolls, 4, checker, all 10 checks PASS after the maintainer's re-record of the Rivers of Light save (seed 36, 3,876 commands, round 562; the checker's first corpus command hit the hook on its own $ and was rerun without it).
+- 2026-11-30: random-rolls, 4, engine-implementer, ai.rs (checks by the table at the first decision, slinker enemies help, one goal a turn, no drop or readying after a cast or use, exit cost 4 only at the first decision), tests in magic.rs, duel and magic traces blessed; `two_players_finish_rivers_of_light` fails (replay diverged); escalated, nothing committed.
+- 2026-11-30: random-rolls, 4, spec-writer, magic 6.1-6.3 and 6.5, creatures 2.7, 6.5, 6.6, 7.2, 8.1.2, combat 6.2; three engine changes marked; `fn` left [unknown]; engine-implementer started.
+- 2026-11-30: random-rolls, 4, capture-confirmer, items 19-21 confirmed (capture.md 10.53, rr48; 1,536/1,536 for 19); engine differs in three places (the check's draws, slinker enemies helping, the first-step exit cost after a use); one fighter-neutral case (`fn`) left [unknown]; spec-writer started.
+- 2026-11-30: random-rolls, 4, findings-reviewer, PASS (items 19-21 answered; 21's slinker enemy traced only); capture-confirmer started.
+- 2026-11-30: random-rolls, 4, research, done (status file); findings-reviewer started.
 - 2026-11-20: capture backlog, ours (no research pass): capture.md 10.50 (fighter friends' and neutrals' goals among individuals, rr47: 6.2's rank plus steps with 6.3's rows fitted every run of 17 cases, 544 runs, ties to the first looked at whatever the rank; a fighter enemy takes a neutral or thief over an exit, 64 of 64); creatures 6.2, 6.4 and "Captures needed" 4 tagged; engine agrees, golden tests added; nothing committed.
 
 - 2026-11-20: random-rolls, 4, brief-writer, planned and queued at the maintainer's request (random-rolls-p4, items 19-21, 3 h; inputs: six Wisdom 10 snapshot pairs from rr39's `cc`, capture run rr46).

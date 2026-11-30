@@ -7,7 +7,7 @@ start 72ae54447f579f09
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 3c495976d1e06d70
+state 7a805a36cc522ee3
 > {"command":"cast","thing":33,"target":{"who":"creature","region":1,"slot":1}}
   {"event":"spell_cast","by":{"who":"player","player":0},"thing":33,"target":{"who":"creature","region":1,"slot":1},"chance":90,"cost":10,"success":true}
   {"event":"spell_triggered","by":{"who":"player","player":0},"target":{"who":"creature","region":1,"slot":1},"source":"cast","thing":33,"action":{"kind":"change_life_force","parameter":134}}
@@ -15,82 +15,82 @@ state 3c495976d1e06d70
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 12dbc88b3df9e245
+state 82a21112f7d2e076
 > {"command":"move","dir":"n"}
   {"event":"moved","player":0,"from":{"on":"room","region":1,"room":0,"x":7,"y":4},"to":{"on":"room","region":1,"room":0,"x":7,"y":3}}
-state c6c89c456cb7171c
+state 010e1fc12953f981
 > {"command":"move","dir":"n"}
   {"event":"moved","player":0,"from":{"on":"room","region":1,"room":0,"x":7,"y":3},"to":{"on":"room","region":1,"room":0,"x":7,"y":2}}
-state 53ad0dd78eabdd6f
+state 7f39daee686cff68
 > {"command":"move","dir":"n"}
   {"event":"moved","player":0,"from":{"on":"room","region":1,"room":0,"x":7,"y":2},"to":{"on":"room","region":1,"room":0,"x":7,"y":1}}
-state ecb60b1200deb61e
+state a2a9cf0249a41133
 > {"command":"move","dir":"n"}
   {"event":"took_door","player":0,"from":{"on":"room","region":1,"room":0,"x":7,"y":1},"to":{"on":"room","region":1,"room":1,"x":1,"y":4},"thing":82}
   {"event":"entered_room","player":0,"region":1,"room":1}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":2}
-state 7faad61f113a5c39
+state f12e7c59df085607
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"turn_started","player":0,"moves":6}
-state c0ebee0556e457af
+state b11894f1268f667c
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"turn_started","player":0,"moves":6}
-state 7149fcd569f59d71
+state 497a8ee5fc47333e
 > {"command":"move","dir":"w"}
   {"event":"took_door","player":0,"from":{"on":"room","region":1,"room":1,"x":1,"y":4},"to":{"on":"room","region":1,"room":0,"x":7,"y":1},"thing":82}
   {"event":"entered_room","player":0,"region":1,"room":0}
   {"event":"turn_ended","player":0}
   {"event":"turn_started","player":0,"moves":5}
-state 1f784239b09def94
+state 9ebe6ea417128109
 > {"command":"idle"}
-state d9015e10f095983c
+state 01c31741c68656e8
 > {"command":"idle"}
-state 938ec4cfd0b9767c
+state 85be8dc2bab46730
 > {"command":"idle"}
-state cfd66a8e96c1b739
+state 38ea1f2d0cb66055
 > {"command":"idle"}
-state ad7699650ccccef8
-> {"command":"idle"}
-  {"event":"turn_ended","player":0}
-  {"event":"creature_turn","region":1,"slot":1,"moves":0}
-  {"event":"turn_started","player":0,"moves":6}
-state fd2cf2fe3e82a780
-> {"command":"idle"}
-state 7a1d8c18e09a7873
-> {"command":"idle"}
-state de4a44cb0cd2df13
-> {"command":"idle"}
-state 2a6f80ee33312a9c
-> {"command":"idle"}
-state eb7071437e564f7d
-> {"command":"idle"}
-state a66851f5fa8bbfc3
+state ca465a7591121a3f
 > {"command":"idle"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 5eda7b1f6f0fe6a9
+state 44eac9bf19cb7f01
 > {"command":"idle"}
-state d32bf0629de99576
+state 7ade48881544de47
 > {"command":"idle"}
-state 67c102f58fdfbed3
+state f6c6e9e4db42dc68
 > {"command":"idle"}
-state c548b83c867b5f21
+state 90b43f95742fa5e3
 > {"command":"idle"}
-state 3ab940333f3a3f5f
+state beb8aa55bac20af4
 > {"command":"idle"}
-state 4569471d9dcdc667
+state 5a450d7fe8a92509
 > {"command":"idle"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state b1f2afd2c79bf0d5
+state 326d9cbac13e9c59
 > {"command":"idle"}
-state eb76210d43201da0
+state 544f11852a4b9304
+> {"command":"idle"}
+state 442a09bee92c8263
+> {"command":"idle"}
+state 8738d1a49d3d99ef
+> {"command":"idle"}
+state 6386c34de98ea09c
+> {"command":"idle"}
+state 80f030fd2d91aa02
+> {"command":"idle"}
+  {"event":"turn_ended","player":0}
+  {"event":"creature_turn","region":1,"slot":1,"moves":0}
+  {"event":"turn_started","player":0,"moves":6}
+state cf2eedcdd8a498d2
+> {"command":"idle"}
+state fc7cb7e1196e5064
 > {"command":"cast","thing":33,"target":{"who":"creature","region":1,"slot":1}}
   {"event":"spell_cast","by":{"who":"player","player":0},"thing":33,"target":{"who":"creature","region":1,"slot":1},"chance":90,"cost":10,"success":true}
   {"event":"spell_triggered","by":{"who":"player","player":0},"target":{"who":"creature","region":1,"slot":1},"source":"cast","thing":33,"action":{"kind":"change_life_force","parameter":134}}
@@ -98,34 +98,34 @@ state eb76210d43201da0
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 5f86669a36286196
+state d69395650a8e0aad
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 0e6dba628a5b3e76
+state a214b6cd161e5c35
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state bf9044df89eb7eaf
+state f8d0e4a982a344fa
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 724a2033922b050d
+state 3ff5611ed5169e29
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 5acacbc5aecf1dc5
+state 9f4ffcf10594ab24
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 5b9a71410b6da681
+state 0094996ca1fb020c
 > {"command":"wait"}
   {"event":"turn_ended","player":0}
   {"event":"creature_turn","region":1,"slot":1,"moves":0}
   {"event":"turn_started","player":0,"moves":6}
-state 94aeb915d513d293
+state 2680350b38cfb9e2

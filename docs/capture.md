@@ -4634,3 +4634,125 @@ In this order (planned November 2026):
    name stays, the saved disk is started again to see whether the place
    is still listed (and as what), which settles how the program tests a
    place as free.
+53. **Confirming the random-rolls fourth pass, 2026-11-30**
+   ([research](research/random-rolls.md) pass 4, items 19 to 21;
+   [magic](rules/magic.md) 6.1, 6.2, 6.5, [creatures](rules/creatures.md)
+   2.7, 6.5, 6.6). `ACSVM-research/capture/runs/rr48/` (the harness binary
+   in `bin/`, `env.sh`; `sw4.sh` sweeps a turn snapshot and `all4.sh` the
+   six pass 4 inputs; `case.sh`, `build.sh` and `cases.txt` build our new
+   cases to T's first room turn under way, `mk.sh` sets bytes there and
+   saves `NAME-t/turn.vsf` when `$71FA` leaves 1, as rr46 made the
+   inputs; `swnew.sh` sweeps those, `cast21.sh` runs the Wisdom 20
+   casters, `check.sh` every check, its output in `check.out`). Sweeps:
+   `run mem --set-random-state --draws --ram`, all 256 random states from
+   a snapshot taken just after the creature's top-of-turn die (its turn
+   byte already its own, so the state set is the turn's next draw), 3M
+   instructions: the creature's turn, the round's end and T's die.
+   Harness: none. Two batches started at once share the monitor port
+   base, and parts of both failed (`ACSVM_CAPTURE_PORT_BASE` keeps them
+   apart); those were run again alone (`rerun.sh`).
+
+   New `scripts/smartcheck.py` plays the finding's turn against each run,
+   draw by draw: a fighter's attack-test check (0 to 9, passed below
+   Wisdom - 5) and a hurtful cast or item use at a foe goal; unless that
+   acted, a friend's or enemy's help-test check and a helpful cast at a
+   goal on its side; a cast ends the turn, a use spends 2 moves; then the
+   step choices (a roll of 0 to 2 per open square, creaturecheck.py's
+   scores; an exit 4 on the turn's first step, else 3 for a fighter), a
+   step choice made with no moves left onto an ordinary square cancelled,
+   with one idle move. A run is right when the cast or use (the player's
+   or the goal's Life Force), every square stepped to, going through a
+   door, the creature's own Life Force and the **number of draws** all
+   agree: the creature's draws, then the round's slot roll (0 to 15) and
+   room percentile (creatures 3; random-rolls findings 18.1, 18.2), then
+   T's die must be exactly the draws before the next mover's turn byte, so
+   one draw too many or too few anywhere in the turn shows. `--checks` and
+   `--exit-after-use` give the alternatives below; `--turns` tallies a
+   caster's turns where no draws line up (Wisdom 20).
+
+   - **Item 19, the smartness check's place** (rr46's six `turn.vsf`: EE
+     in slot 0, Speed 3, Wisdom 10, its goal T; 256 states each):
+
+     | Case | EE | The finding | Attack test only | What it did |
+     | --- | --- | --- | --- | --- |
+     | `w10-spell` | aggressive enemy, the -5 spell | **256/256** | 136/256 | 128 casts at T, the turn over |
+     | `w10-none` | aggressive enemy, owns nothing | **256/256** | 16/256 | both checks, then 3 steps |
+     | `w10-item` | aggressive enemy, the -3 item | **256/256** | 132/256 | 128 uses, then 1 step |
+     | `w10-item-s6` | the same, Speed 6 | **256/256** | 128/256 | 128 uses, then 4 steps |
+     | `w10-friend` | peaceful friend, the +5 spell | **256/256** | 11/256 (no check) | 128 casts at T |
+     | `w10-afriend` | aggressive friend, the +5 spell | **256/256** | 10/256 | 127 casts at T |
+
+     The help test alone for every friend and enemy (no attack test)
+     fits 8 of `w10-spell` and 20 of `w10-afriend`. So the check is drawn
+     after the goal (T in every run) and whatever the creature owns
+     (`w10-none` draws two and steps), passed on a roll below 5 at Wisdom
+     10, at the first decision only (after a use the 1 or 4 steps take
+     their step rolls and nothing else), and a fighter friend or enemy
+     draws the second check unless the first led to a cast or use:
+     `w10-afriend` cast exactly when its second roll was below 5, whatever
+     the first. After a cast nothing more is drawn before the round's end;
+     a failed check leaves the turn as a Wisdom 3 creature's, its one
+     draw apart. The other rows of the finding's table, from our `nt`
+     case (`ntf-t`: NN, an aggressive neutral of Speed 3, Wisdom 10,
+     owning nothing, its goal T; `nts-t`: the same made peaceful, `$E1A7`
+     19): the fighter neutral draws **one** check (**256/256**; with none,
+     13/256), the slinker neutral **none** (**256/256**; with one help-test
+     check, 2/256); the slinker enemy `lse` below draws **one** (256/256;
+     with none, 53/256).
+     **After a use the first step is not the turn's first** (`ex`: EE, an
+     aggressive enemy of Speed 6, Wisdom 10, owning the -3 item, on 8,4,
+     `--side-room`'s one-way portal on 7,4 between it and T on 4,4): the
+     exit costing 4 only to a step choice made as the first decision, 3
+     (a fighter's) to every one after a use, fits **256/256**; the exit
+     costing 4 to the first step after a use too, 199/256. EE went through
+     the portal in 63 of the 129 turns with a use, in 12 of the 127
+     without. Readying before a step was not run.
+   - **Item 20, the cancelled step of a load-slowed creature** (`ls-t`:
+     LN, a peaceful neutral of Speed 6, Strength 5, Constitution 20, Life
+     Force 16, Wisdom 3, carrying a treasure of 500 (capacity 300: 0 moves
+     at its turn's start, `$719A` 0, its Speed byte 6), on 5,4 beside T so
+     it may not drop (creatures 8.1.2); `lse-t`: the same made a peaceful
+     enemy of Wisdom 10, `$E1A7` 38). In every state: **the rolls of its
+     three open squares, no step, Life Force +1, and no other draw**
+     (`ls` **256/256**; `lse` its help-test check first, **256/256**): no
+     drop's pairs, no healing roll. Neither has an individual goal (it
+     steers by its own square), so the square picked was always an empty
+     one. So a creature slowed to 0 moves by its load takes the cancelled
+     step and idle move of a Speed 0 creature (2.7, 10.24).
+   - **Item 21, who casts** (Wisdom 20, so no draws; `cast21.sh`: 8
+     states, 40M from the case's `room.vsf` with the bytes set, every turn
+     of the caster; `smartcheck.py --turns`). `se`: SE, a peaceful enemy
+     (a slinker) of Speed 3 owning the +5 spell (`$E1C7` 4), and EF, a
+     peaceful enemy of Speed 0 and Life Force 10, five squares off, T
+     across the room: **EF +5 on each of SE's 24 turns**, SE never moving.
+     `se5`, SE owning only the -5 spell: no cast in 21 turns, SE walking.
+     From the `nt` room (NN, an aggressive neutral of Speed 3, Power 30,
+     made Wisdom 20, `$E1B4`; its goal T): `fn1`, owning only the -5
+     spell: **T -5 on each of its 24 turns**, NN never moving; `fn4`, only
+     the +5: **no cast in 24 turns**, NN walking to T. `sn` (the same made
+     peaceful, `$E1A7` 19, owning both spells): no cast in 24 turns. So
+     a fighter neutral casts hurtful spells at its foe goal and never
+     helps, a slinker neutral never casts. A thief was not run. One more
+     thing seen: `fn`, NN owning **both** spells (`$E1C7` 5, the +5 the
+     lower-numbered, thing 78 against the -5's 80), **never cast in 24
+     turns** and walked, where `fn1` with the -5 alone cast every turn:
+     a lower-numbered spell that does not fit the goal seems to stop the
+     fitting one (magic 6.3's "lowest-numbered fitting" was confirmed in
+     10.45 only with two fitting spells). One case, not followed.
+
+   **Confirmed**: items 19, 20 and 21 as the reviewer passed them, every
+   swept run (2,816: eleven cases of 256) fitting, and the casters' 117
+   turns as the finding says. Against the spec and the engine: magic
+   6.1's engine choice (one percentile roll, drawn only when the creature
+   would otherwise cast) disagrees: the 0 to 9 check is drawn at the
+   first decision whatever the creature owns or targets (`w10-none`),
+   twice for a fighter friend or enemy (attack test, then help test);
+   magic 6.2's engine choice (any creature but a friend casts only as a
+   fighter) disagrees for a slinker enemy, which helps a fellow enemy
+   (`se`); magic 6.5's [unknown] (one use a turn) is settled: one, the
+   steps after it drawing no check (`w10-item-s6`). Creatures 6.5's exit
+   cost of 4 belongs to the first decision's step choice, not to the
+   first step after a use (`ex`; the engine counts a turn's first step
+   choice, so 4 there).
+
+   No new addresses.

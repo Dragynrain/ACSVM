@@ -572,12 +572,31 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
    **Engine:** so, as for a player (5.4).
 7. **A creature's turn is a loop**: it takes one action (after the top of
    the turn: catch-up, drift and the healing die, [magic](magic.md) 5), then
-   another while it has moves left. The test comes after the action, so a
+   another while it has moves left. Its goal is chosen once, after the
+   top of the turn and before the first action (6, no roll). Each action
+   comes from a **decision** that takes the first of these that applies:
+   - **at the turn's first decision only**: the smartness checks and the
+     cast or item use they may allow (magic 6.1 to 6.5); if neither
+     happened, the overburdened drop (8.1.2) and then, with moves left,
+     readying (8.2), both in the same turn as 8.1.2 says;
+   - **at every decision**: a shot (combat 8.1), a friend's drop beside
+     the player it sought (7.3), the step choice (6.5); when the step
+     choice gives up, idle moves until the bar is out (below).
+
+   So whatever the first decision did, a later one never checks, casts,
+   uses an item, drops for its load or readies: after a use the moves
+   left go to shots or steps. [research: random-rolls pass 4, 2026-11-30,
+   `docs/research/random-rolls.md` "Pass 4 (briefed 2026-11-20)", item
+   19; traced; capture: rr48, the six Wisdom 10 sweeps, 1,536 of 1,536
+   runs, capture.md 10.53; the drop and readying after a cast or use not
+   run] **Engine:** so.
+   The test comes after the action, so a
    creature of **Speed 0** takes exactly **one action** every turn:
    [research: combat fourth pass, 2026-11-14, `docs/research/combat.md`,
    run]
-   1. its smartness checks (6.6: one for a friend that is not a fighter,
-      two for a fighter);
+   1. its smartness checks (6.6, magic 6.1: two for a fighter friend or
+      enemy, one for a fighter neutral or thief or a slinker friend or
+      enemy, none for a slinker neutral or thief);
    2. then, holding a missile weapon with [combat](combat.md) 8.1's rule
       holding, one shot (combat 8.2: Dexterity / 8), which ends the turn;
    3. else the step choice (6.5), its roll of 0 to 2 for each open square
@@ -663,7 +682,32 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
      unchanged, in 16 of 16 runs. [capture: rr33 `rmb`, capture.md 10.37
      item 4; ours, no research pass, 2026-11-15] **Engine:** so: the
      stored Speed decides, and readying ends its turn. (A drop that
-     leaves it 0 moves ends the turn before any readying: 8.1.2.)
+     leaves it 0 moves ends the turn before any readying: 8.1.2.) With
+     no weapon to ready, no drop and nothing cast or used, it takes a
+     Speed 0 creature's turn: the cancelled step and one idle move (next
+     reading).
+   - **The step choice gives up** in exactly two cases: no square beside
+     the creature is open (6.5), or it has no moves left and the square
+     it picked is ordinary (item 3's cancelled step). The loop goes round
+     only while moves are left and the bar is set before the first
+     decision, so the second case needs a bar of 0 at the turn's first
+     decision: Speed 0, or a load that slows the creature to 0 moves
+     ([movement](movement.md) 2.7) with nothing ending the turn first
+     (no drop, readying, cast or use). Either way it then takes idle moves
+     until the bar is out (at a bar of 0, one: no draw, 1 healed while
+     Life Force is below Constitution) and its turn ends, keeping no
+     moves. Its draws are the top-of-turn die, its checks and the step
+     rolls of the choice that gave up, nothing else. This is the case
+     6.5 left open. [research: random-rolls pass 4, 2026-11-30, item 20;
+     traced] A peaceful neutral of Speed 6, Wisdom 3, carrying 500 of a
+     capacity of 300 (0 moves), beside the player so it could not drop
+     (8.1.2) and owning no weapon: in every state the rolls of its three
+     open squares, no step, Life Force up 1, no other draw, 256 of 256;
+     the same made a peaceful enemy of Wisdom 10, its one help-test check
+     first, 256 of 256. With no individual goal it steered by its own
+     square, so the square picked was always empty. [capture: mem
+     `--draws`, rr48 `ls`, `lse`, capture.md 10.53; the Speed 0 case
+     10.24] **Engine:** so.
    - **What counts as ordinary** for the cancelled step (2.7.3): only an
      empty square, nothing on it and no individual. A square that is not
      the goal's but holds an individual the creature would strike is not
@@ -1010,10 +1054,24 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
    --draws, case thief, capture.md 10.14.4]
    **An exit on the turn's first step costs 4**, for a slinker and a
    fighter alike, whether the exit is its goal or not (so 4 replaces the
-   goal's own square's 1 there too). The turn's first step is its first
-   step choice: the one scored from the square the turn began on, before
-   any step has been taken that turn. Every later step choice of the turn
-   scores an exit 1 (slinker) or 3 (fighter) as above. A Speed 0 creature
+   goal's own square's 1 there too). The turn's first step is a step
+   choice made **as the turn's first decision** (2.7): the one scored
+   from the square the turn began on, nothing else having been done that
+   turn. Every other step choice of the turn scores an exit 1 (slinker)
+   or 3 (fighter) as above, the first one after an item use included.
+   [research: random-rolls pass 4, 2026-11-30, item 19; traced] An
+   aggressive enemy of Speed 6 and Wisdom 10 owning the Life Force -3
+   item, a one-way portal between it and the player: the exit at 4 only
+   for a step choice made as the first decision and at 3 for every one
+   after a use fitted 256 of 256 runs; at 4 for the first step after a
+   use too, 199 of 256. It went through in 63 of the 129 turns with a
+   use, 12 of the 127 without. [capture: mem `--draws`, rr48 `ex`,
+   capture.md 10.53] **Engine:** so. **To change in the engine:** it
+   counts the turn's first step choice as the first step whatever came
+   before it, and so scores an exit 4 after a use; it must score 1 or 3
+   there. After the overburdened drop or readying with moves left the
+   research traced the same (not the first step), not run [research,
+   unconfirmed]; **Engine:** the same as after a use. A Speed 0 creature
    makes only that first step choice (2.7), so for it an exit always
    costs 4. Read draw by draw, a creature by a portal fitted this rule in
    every run (Speed 0 and 2; peaceful neutral, peaceful friend and
@@ -1043,21 +1101,29 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
    runs; 4 on the first step fitted none. [capture: mem `--draws`, rr37
    `w5-m2`, `g1-m`, `scripts/goalcheck.py --cand gold:..`, capture.md
    10.41 item 6; ours, no research pass, 2026-11-16] **Engine:** so.
-   Not settled: one more case in which the step choice gives up. [unknown]
-   It needs a research pass: the case is not known, so no capture can aim
-   at it (capture.md 10.44).
-6. **Engine:** 6.2 to 6.5 as written. Before the goal, a smartness roll
-   decides whether a creature acts smart (magic 6.1). On the C64 that roll
-   is taken at the top of the turn by friends, enemies and every fighter
-   (4.2; a fighter thief too, [capture] 10.14.4),
-   whether or not it has anything to cast; the engine rolls it only when
-   it has. A fighter friend or enemy whose first check leads to nothing
-   takes a second (helping an ally), right after: the "one roll more" of
-   an unarmed fighter enemy (capture.md 10.14.6). [research: combat first
-   pass; capture: armed, every run] A peaceful (slinker) friend takes one,
-   a brave aggressive enemy two, on every Speed 0 turn (2.7). [research:
-   combat fourth pass; capture: still-hurt, still-enemy, capture.md 10.24]
-   **Engine:** not taken (helping allies comes with a later pass).
+   The one more case in which the step choice gives up, which the third
+   research pass found and could not reach, is 2.7's cancelled step
+   ("The step choice gives up"). [research: random-rolls pass 4,
+   2026-11-30, item 20; capture: rr48 `ls`, `lse`, capture.md 10.53]
+6. **Engine:** 6.2 to 6.5 as written. **The smartness checks** decide
+   whether a creature acts smart (magic 6.1). On the C64 they are taken
+   after the goal, at the turn's first decision (2.7), whether or not the
+   creature has anything to cast or use: the attack test's by every
+   fighter (4.2; a fighter thief too, [capture] 10.14.4), the help test's
+   by friends and enemies, fighter or slinker. A fighter friend or enemy
+   whose first check leads to nothing (a fail, or a pass with no cast or
+   use) takes the second (helping an ally) right after: the "one roll
+   more" of an unarmed fighter enemy (capture.md 10.14.6). [research:
+   combat first pass; random-rolls pass 4, 2026-11-30, item 19; capture:
+   armed, every run] A peaceful (slinker) friend takes one, a brave
+   aggressive enemy two, on every Speed 0 turn (2.7). [research: combat
+   fourth pass; capture: still-hurt, still-enemy, capture.md 10.24] An
+   aggressive neutral takes one, a peaceful neutral none, a peaceful
+   enemy one; an aggressive enemy owning nothing two. [capture: rr48
+   `ntf`, `nts`, `lse`, `w10-none`, 256 of 256 each, capture.md 10.53]
+   **Engine:** so, by magic 6.1's table. (Superseded: the engine's
+   earlier choice of one roll, only when the creature had something to
+   cast, and no second check; the engine must change.)
 
 ## 7. Reaching a goal
 
@@ -1075,7 +1141,8 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
    **Engine:** combat 2.
 2. **Anyone else** (a slinker friend beside a player, a slinker enemy
    beside a fellow enemy): the creature keeps stepping round it until its
-   bar runs out (6.5). [research, capture]
+   bar runs out (6.5), unless it casts or uses a helpful thing on it
+   ([magic](magic.md) 6.2). [research, capture]
 3. **A friend next to the player it sought** drops a magic item if it
    carries one. [manual] On the C64 a peaceful friend of ours (Strength
    20, a treasure of ours and 100 gold, no magic item) dropped the
@@ -1224,7 +1291,8 @@ step choice (6.5, combat 2), and the attack itself is combat 3 to 7.
       runs); its next turn readied the bow and stepped on. [capture: rr33
       `r0b`, `r0b-long`, capture.md 10.37 item 4] **Engine:** so: at the
       top of its turn, after the healing die and the smartness checks
-      (6.6), a creature of Speed above 0 whose load is above half its
+      (6.6) when they led to no cast or use (2.7: the first decision
+      only), a creature of Speed above 0 whose load is above half its
       capacity, with no foe beside it (2.6's test), drops all its gold
       (one pile), else its lowest-numbered treasure or magic item, onto
       8.1.1's square; one drop a turn, using one move. With no move left
@@ -1329,9 +1397,12 @@ creatures replay exactly.
    goal (6.5, capture.md 10.41); a goal's square holding an individual
    on an obstacle (5.1: a bump only on the turn after a shared door,
    never from beside; capture.md 10.44), on no obstacle not worth a run.
-   Fighter or slinker afresh each turn (4.2, capture.md 10.44). Still
-   open: the step choice's give-up case (6.5, a research pass); the
-   golden test's check of the bump's rate at cost 4 (5.1).
+   Fighter or slinker afresh each turn (4.2, capture.md 10.44). The step
+   choice's give-up case (2.7's cancelled step, 6.5) and an exit's cost
+   after an item use (6.5: not the first step): researched and captured
+   (random-rolls pass 4, capture.md 10.53). Still open: the golden
+   test's check of the bump's rate at cost 4 (5.1); an exit's cost after
+   the overburdened drop or readying (6.5, traced only).
 6. A creature following through a door: captured (5.4: the step ends its
    turn; it lands on the destination square, sharing it with a player or a
    creature standing there; its next turn starts with the moves it had
@@ -1371,4 +1442,7 @@ creatures replay exactly.
    Speed 0 aggressive neutral with no weapon included: captured (capture.md
    10.39). A Speed 0 fighter, owning a melee weapon or not, taking the
    one open square beside it when that is an exit or gold (2.7):
-   captured (capture.md 10.41).
+   captured (capture.md 10.41). A creature slowed to 0 moves by its load
+   with no weapon to ready and no drop taking the cancelled step and one
+   idle move, and the smartness checks' place in a turn (2.7, 6.6):
+   researched and captured (capture.md 10.53).

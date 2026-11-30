@@ -1492,7 +1492,17 @@ fn pb_push(a: &Adventure, seed: u64) -> (Vec<Event>, u64) {
     ready(&mut g, BLADE);
     let before = rng_state(&g);
     let ev = g.apply(Command::Move { dir: Dir::E });
-    let n = draws(before, rng_state(&g));
+    // FF's own turn closes the command: its smartness checks (magic 6.1,
+    // capture.md 10.53) depend on its class, so they come off the count,
+    // which is then T's draws and the rest of FF's turn (alike by class).
+    let checks = match g.creature(1, 0) {
+        Some(c) if (6..=14).contains(&c.wisdom) && c.strategy.aggressive => match c.strategy.alignment {
+            Alignment::Friend | Alignment::Enemy => 2,
+            Alignment::Neutral | Alignment::Thief => 1,
+        },
+        _ => 0,
+    };
+    let n = draws(before, rng_state(&g)) - checks;
     assert_eq!(attacks(&ev, ME), [(slot(0), 5)], "seed {seed}: {ev:?}");
     let end = ev
         .iter()

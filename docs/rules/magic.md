@@ -648,33 +648,107 @@ spell included: it vanishes instead of landing
 
 1. Smart creatures (Wisdom above 14) cast spells and use magic items; dumb
    ones (below 6) never do; in between they act smart some of the time, more
-   often the higher their Wisdom. [manual] **Engine:** a creature with
-   Wisdom 6..14 counts as smart with chance (Wisdom - 5) x 10% (on the
-   C64 a roll of 0 to 9 below Wisdom - 5, once a turn at its first
-   decision, for fighters, friends and enemies; [research: random-rolls
-   third pass]), rolled when
-   it would otherwise cast. [unknown] When that roll is drawn against the
-   turn's other first-decision draws needs a research pass on the draws'
-   order inside a creature's turn (capture.md 10.43 (b)).
+   often the higher their Wisdom. [manual] On the C64 this is the
+   **smartness check**: a roll of 0 to 9, passed when it is below Wisdom
+   minus 5. Below Wisdom 6 the check fails and above 14 it passes, and in
+   both cases nothing is drawn. A creature takes its checks **once a
+   turn, at its first decision** ([creatures](creatures.md) 2.7): after
+   its goal has been chosen for the turn (creatures 6, no roll), and
+   whatever it owns and whatever the goal is. Two tests, in this order,
+   each drawing its own check:
+   1. **The attack test**, for fighters of every alignment: when its check
+      passes and the goal is an individual that is the creature's foe, it
+      casts a fitting hurtful spell (6.3), else uses a fitting hurtful
+      magic item (6.5).
+   2. **The help test**, for friends and enemies, fighter or slinker
+      alike, taken unless the attack test led to a cast or a use: when its
+      check passes and the goal is an individual on the creature's side,
+      it casts a fitting helpful spell, else uses a fitting helpful item.
+
+   So the checks of a turn's first decision (Wisdom 6 to 14 only):
+
+   | Creature | Checks |
+   | --- | --- |
+   | fighter friend, fighter enemy | two: the attack test's, then the help test's |
+   | fighter neutral, fighter thief | one: the attack test's |
+   | slinker friend, slinker enemy | one: the help test's |
+   | slinker neutral, slinker thief | none |
+
+   A failed check leaves the creature exactly as if its Wisdom were below
+   6, apart from the draw it used; so does a passed check that leads to
+   nothing (the goal not an individual, or of the wrong side, too little
+   Power, nothing fitting owned). Later decisions of the turn take no
+   check, so a creature casts or uses an item **at most once a turn**: a
+   cast ends the turn (6.3), a use leaves the moves left to firing or
+   steps (6.5). [research: random-rolls pass 4, 2026-11-30,
+   `docs/research/random-rolls.md` "Pass 4 (briefed 2026-11-20)", item 19;
+   traced, and 61 turns logged] All 256 random states set just after the
+   top-of-turn die, every draw of the turn read: aggressive enemies of
+   Wisdom 10 owning the Life Force -5 spell, nothing, the -3 item (Speed 3
+   and 6), a peaceful friend and an aggressive friend owning the +5 spell,
+   1,536 of 1,536 runs fitting these rules, about half casting or using
+   (a roll below 5), the enemy owning nothing drawing both checks and
+   stepping, the aggressive friend casting exactly when its second roll
+   was below 5. An aggressive neutral drew one check, a peaceful neutral
+   none and a peaceful enemy one, 256 of 256 each. [capture: mem
+   `--draws`, rr48 `w10-*`, `ntf`, `nts`, `lse`, `scripts/smartcheck.py`,
+   capture.md 10.53] **Engine:** so. **To change in the engine:** its
+   earlier choice was one percentile roll, a chance of (Wisdom - 5) x
+   10%, drawn only when the creature would otherwise cast; it must draw
+   the 0 to 9 checks above at every first decision, by the table,
+   whatever the creature owns or targets, and none at later decisions.
+   (Superseded: that earlier choice.) Thieves' casting was not run
+   (6.2).
 2. Only fighters cast; slinkers never attack or cast. [manual] On the C64
    a **peaceful friend** (a slinker by [creatures](creatures.md) 4.2) of
    Wisdom 20 cast: a Life Force +5 at the player on each of its turns,
    and a summons (6.4). [capture: rr39 `cc-fr`, `cc-fsum`, capture.md
    10.43 item 7; ours, no research pass, 2026-11-16] So the manual's rule
-   does not hold for casting, at least for friends; slinker enemies,
-   thieves and neutrals, and a slinker's magic item, were not tried
-   [unknown]. **Engine:** a friend casts and uses magic items (6.3 to
-   6.5) whether a fighter or a slinker; any other creature only as a
-   fighter, as the manual says. (Superseded: the engine's earlier choice
-   of fighters only.)
+   holds only for the attack test (6.1): **the attack test needs a
+   fighter, the help test looks only at the alignment**, a friend or an
+   enemy, fighter or slinker. Hence:
+   - a fighter friend or enemy casts and uses hurtful things at a foe
+     goal, and helpful ones at a goal on its side;
+   - a fighter neutral or thief casts and uses only hurtful things, at a
+     foe goal, and never helps;
+   - a slinker friend casts and uses only helpful things, at the player
+     (its goal on its side, [creatures](creatures.md) 6.2 to 6.4);
+   - a slinker enemy casts and uses only helpful things, at a fellow
+     enemy that is its goal, never anything at the player;
+   - a slinker neutral or thief never casts or uses an item, and draws no
+     check.
+   [research: random-rolls pass 4, 2026-11-30,
+   `docs/research/random-rolls.md` "Pass 4 (briefed 2026-11-20)", item
+   21; traced] At
+   Wisdom 20 (no draws): a peaceful enemy of Speed 3 owning the +5 spell,
+   a fellow peaceful enemy of Speed 0 and Life Force 10 five squares off
+   and the player in the room, cast the +5 at the fellow enemy on each of
+   its 24 turns without moving; owning only the -5 it never cast (21
+   turns) and walked. An aggressive neutral, its goal the player, owning
+   only the -5 cast it at the player on each of its 24 turns; owning only
+   the +5 it never cast (24 turns); made peaceful and owning both, it
+   never cast (24 turns). [capture: mem, rr48 `se`, `se5`, `fn1`, `fn4`,
+   `sn`, `scripts/smartcheck.py --turns`, capture.md 10.53] Thieves were
+   not run, nor a slinker's magic item [research, unconfirmed: traced].
+   **Engine:** so, a thief as a neutral of its kind, as traced; a
+   slinker's item as its spell. **To change in the engine:** its earlier
+   choice let a friend cast and use as a fighter or a slinker and any
+   other creature only as a fighter, which leaves out a slinker enemy
+   helping a fellow enemy, and let a fighter neutral or thief help a goal
+   not its foe. (Superseded: that choice, and before it fighters only.)
 3. A smart creature casts only when its Power is at least its Wisdom, on the
    goal it has chosen if that goal is an individual, with its lowest-numbered
-   appropriate spell. [manual] **Engine:** at the start of its turn,
-   before the overburdened drop and readying (a creature that casts
-   doesn't ready: combat 6.2, creatures 8.1.2), the creature chooses its goal as
-   usual (creatures 6); if the goal is an individual anywhere in the room and
+   appropriate spell. [manual] **Engine:** the creature chooses its goal
+   as usual at the top of its turn (creatures 6); at its first decision,
+   in the attack or help test whose check passed (6.1, 6.2), if the goal
+   is an individual anywhere in the room of the side that test wants and
    the creature has a fitting spell, it casts it (section 4.1 chance and
-   cost) and its turn ends. On the C64 an aggressive enemy of Wisdom 20
+   cost) and its turn ends. Both tests come before the overburdened drop
+   and readying, so a creature that casts or uses an item neither drops
+   nor readies that turn (combat 6.2, creatures 2.7, 8.1.2) [research:
+   random-rolls pass 4, item 19, traced; research, unconfirmed: the
+   captures' casters carried no load and owned no weapon]; the engine
+   does so. On the C64 an aggressive enemy of Wisdom 20
    and Speed 3, owning a Life Force -5 spell of cost 0, six squares from
    the player, cast it at the player on each of its turns without
    moving, its moves going from 3 to 0 at the cast: the turn over. The
@@ -691,8 +765,17 @@ spell included: it vanishes instead of landing
    every turn, 120 turns of 120 (two of them a failed cast of it, the
    Power spent and no harm). [capture: mem, rr41 `cs-p1` to `cs-p5`,
    capture.md 10.45 item 3; ours, no research pass, 2026-11-17]
-   **Engine:** the lowest-numbered fitting spell: confirmed. Where the cast falls against the overburdened drop
-   and readying was not seen (the caster carried neither) [unknown].
+   **Engine:** the lowest-numbered fitting spell: confirmed.
+   **A lower-numbered spell that does not fit.** An aggressive neutral of
+   Wisdom 20 and Power 30, its goal the player, owning both the Life
+   Force +5 spell (thing 78) and the -5 (thing 80), never cast in 24
+   turns and walked to the player, where the same creature owning only
+   the -5 cast it on every turn. [capture: mem, rr48 `fn`, `fn1`,
+   capture.md 10.53; one case, not followed] That may contradict
+   "lowest-numbered fitting": the program may take the lowest-numbered
+   spell and cast it only when it fits (10.45's pairs both fitted).
+   [unknown] **Engine:** the lowest-numbered fitting spell, as above,
+   until a research pass or a capture settles it.
 4. **Fitting.** Hurtful spells only on foes, helpful ones only on friends.
    [manual] A peaceful friend of Wisdom 20 owning only a Life Force +5
    spell cast it at the player on each of its turns (40, 45, 50, 55).
@@ -739,11 +822,20 @@ spell included: it vanishes instead of landing
    fitting magic item that acts when used, on its goal, at the point
    where 6.3 would cast; the use spends 2 Power (not below 0) and two moves
    (all it has if fewer), and with moves left after that the turn goes on
-   as usual (its steps); with none left the turn ends, as for a player's
-   use (4.3). At most one use a
-   turn: a creature with two or more moves left after a use was not seen
-   [unknown]. (Superseded: the engine's earlier choice of Power at least
-   half the Wisdom rounded down, the turn ending at the use.)
+   with its later decisions (a shot, a friend's drop, its steps:
+   [creatures](creatures.md) 2.7); with none left the turn ends, as for
+   a player's use (4.3). **At most one use a turn**, and no check after
+   it: the later decisions take no smartness check and make no cast, use,
+   overburdened drop or readying (6.1). [research: random-rolls pass 4,
+   2026-11-30, item 19; traced] An aggressive enemy of Speed 6 and Wisdom
+   10 owning the Life Force -3 item used it in the 128 of 256 states
+   whose check passed, then took 4 steps drawing only their step rolls;
+   at Speed 3, the use and then 1 step. [capture: mem `--draws`, rr48
+   `w10-item-s6`, `w10-item`, 256 of 256 each, capture.md 10.53] The
+   step choices after a use are not the turn's first step: an exit costs
+   1 or 3 there, not 4 (creatures 6.5). (Superseded: the engine's earlier
+   choice of Power at least half the Wisdom rounded down, the turn ending
+   at the use.)
 6. **Spells creatures set off.** A creature that takes a door with a spell
    (other than the forbidden Activate All, Rid Room and Add to Room,
    creatures 5.3) sets it off, acting on itself; a creature that drops a
@@ -902,11 +994,14 @@ Melee and Armor skill 30, Missile 15) are only for tests and tools.
    and at a friend; 6.5: "half power" is Power above half the Wisdom, a
    use costing two moves, the turn going on; 6.2: a peaceful friend
    casts; capture.md 10.43); the lowest-numbered spell whatever its cost
-   or strength (6.3, capture.md 10.45). Still open: an odd Wisdom at the "half
-   power" boundary, a creature's summons' square, slinkers other than
-   friends casting, a use with two or more moves left. When the 0 to 9
-   smartness roll is drawn (6.1) needs a research pass (capture.md 10.43
-   (b)).
+   or strength (6.3, capture.md 10.45). The smartness checks' place in a
+   turn (6.1), who casts (6.2: slinker enemies helping, fighter neutrals
+   only hurting, slinker neutrals never) and one use a turn (6.5):
+   researched and captured (random-rolls pass 4, capture.md 10.53).
+   Still open: an odd Wisdom at the "half power" boundary, a creature's
+   summons' square, thieves casting (6.2), a fighter neutral owning a
+   lower-numbered spell that does not fit (6.3, capture.md 10.53 `fn`),
+   the tests' place against the drop and readying (6.3, traced only).
 8. What casting costs in moves: captured (4.3: the rest of the turn).
 9. Increase Magic Defense (3.3: one level), Give (3.9: not readied),
    "disappears after first use" (3: a working cast only), Add to Room
