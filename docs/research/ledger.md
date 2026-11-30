@@ -23,6 +23,7 @@ daily cap: 3 passes closed per day
 | stores | 2 | closed | next: none planned; saving the stock (2.8) is a capture job; area items now in the model (0fabf93) |
 | characters | 2 | closed | next: no research pass; capture work: destroy in a room by kind, disk identity, a full roster, a real absence. Retire and the catch-up now in the engine (e0d267e, 0fabf93) |
 | random-rolls | 4 | queued | the smartness check's place in a creature's turn (magic 6.1), the step choice's give-up case (creatures 6.5), optionally slinkers casting (magic 6.2); asked by the maintainer |
+| stock-pictures | 1 | queued | which pictures of the two Coco's Adventures disks are Amiga builder-set stock (sharing.md 5); not a rules topic: its findings update the local remake maps, nothing goes to the spec or engine; asked by the maintainer |
 
 ## Log
 
