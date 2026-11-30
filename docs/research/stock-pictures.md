@@ -1,7 +1,8 @@
 # Research brief: stock pictures
 
 A request to the project's clean-room researcher (docs/research/README.md).
-Licensed CC BY 4.0. Status: pass 1 queued 2026-11-30.
+Licensed CC BY 4.0. Status: pass 1 done 2026-11-30; the two remake maps
+updated from it (end of "Findings"). No second pass for now.
 
 ## Why
 
@@ -65,4 +66,22 @@ Where the builder sets sit on EA's disks is for the researcher to find.
 
 ## Findings
 
-None yet.
+Pass 1 (2026-11-30, in `ACSVM-research/research/stock-pictures/findings.md`):
+
+- Both disks were started from the **fantasy** set, not spy and mystery
+  (a theme setting is the likely source of that note).
+- Coco_Eng 1 to 13 and 15 are the author's own: in no set. The remake
+  needs no car, stairs up, curb or fence.
+- Stock on Coco_Eng: the door (14, 18), and a wall (19) and a floor (27)
+  with small edits, now mapped to `room_castlestone` and
+  `room_roomfloor`; on both disks, the set's creature row, unused in play
+  and dropped. Coco95 76 (the guard figure) and 102 are the author's
+  own, not stock as the draft had them.
+- No creature carries a set's name with its ratings; the few shared
+  thing names are generic (GOLD, STORE, EMPTY FLOOR, WALL, RID ROOM
+  SPACE), and their weights and costs were not compared.
+
+With the maps updated, both disks remake on the fantasy kit with no gap
+(Coco_Eng: 4 pictures swapped, 39 dropped; Coco95: none swapped, 30
+dropped). A next pass, if wanted: where a thing's weight and cost sit in
+the Amiga file, to finish the generic things.
