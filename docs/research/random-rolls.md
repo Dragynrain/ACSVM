@@ -7,7 +7,9 @@ chance confirmed by capture. **Second pass** (items 7 to 13) done
 2026-11-12; healing and the temporary tick confirmed by capture and in
 the engine. **Third pass** (items 14 to 17) done 2026-11-12; goals,
 steps and random creatures appearing confirmed by capture and in the
-engine. **Fourth pass** (items 19 to 21) briefed and queued 2026-11-20.
+engine. **Fourth pass** (items 19 to 21) done 2026-11-30; the smartness
+checks, the load-slowed give-up and who casts confirmed by capture and in
+the engine. No fifth pass planned: what is left goes to capture first.
 
 ## Why
 
@@ -369,6 +371,48 @@ right and 1 down of their true place):
 | `follow-stay`, `follow-route` | the follow scenario, T idling on 4,4, or walking onto the portal, 3 runs each: AA's and CC's paths varied between runs |
 
 ## Findings
+
+**Fourth pass, 2026-11-30** (items 19 to 21, C64; the hand-off reviewed
+and accepted). Summary, as confirmed:
+
+19. **The smartness check** is a roll of 0 to 9, passed below Wisdom - 5
+    (so a real roll only at Wisdom 6 to 14), drawn after the goal is
+    chosen and at the turn's first decision only, whatever the creature
+    owns. Who draws it goes by kind and alignment: a fighter draws an
+    attack test (a hurtful cast or item use at a foe goal); a friend or
+    enemy then draws a help test (a helpful cast at a goal on its side)
+    unless the first check led to a cast or use. So a fighter friend or
+    enemy draws two, a fighter neutral one, a slinker friend or enemy
+    one, a slinker neutral none. A cast ends the turn with nothing more
+    drawn; an item use spends two moves and the steps after it take only
+    their step rolls (one use a turn, no second check). A failed check
+    leaves the turn as a low-Wisdom creature's, the one draw apart. The
+    exit's cost of 4 belongs to a step choice made as the first decision;
+    after a use the first step pays a fighter's 3.
+20. **The step choice giving up**: a creature slowed to 0 moves by its
+    load takes the step rolls of its open squares, does not step, takes
+    one idle move (Life Force +1 below Constitution) and draws nothing
+    else: the cancelled step of a Speed 0 creature (creatures 2.7).
+21. **Who casts**: a slinker enemy helps a fellow enemy; a fighter
+    neutral casts hurtful spells at its foe goal and never helps; a
+    slinker neutral never casts.
+
+**Checked by capture** (capture.md 10.53, rr48): item 19, 1,536 of 1,536
+runs over the six pass 4 inputs, and our neutral and slinker-enemy cases
+256/256 each, every draw counted; the exit cost after a use 256/256;
+item 20, 256/256 in both the neutral and the Wisdom 10 enemy case; item
+21 at Wisdom 20, the slinker enemy's help 24 of 24 turns, the fighter
+neutral's -5 24 of 24 and its +5 never, the slinker neutral never. Specs:
+magic 6.1 to 6.5, creatures 2.7 and 6.5 to 8.1, combat 6.2; the engine
+follows them (the duel and magic golden traces re-blessed). **Open**: one
+case seen and not followed, a fighter neutral owning both the +5 and the
+-5 never cast though the -5 alone fits its goal (`fn`; magic 6.3
+[unknown]: a lower-numbered spell that does not fit may stop the fitting
+one); not run: the exit's cost after readying or a drop, and thieves
+casting ([research, unconfirmed]). All three are capture jobs first
+(cases of ours with the spells' or things' numbers swapped, readying
+before a step, a thief caster); a fifth pass only if `fn` stays
+unexplained after that.
 
 **First pass, 2026-11-11** (C64, as running in the scenario snapshots;
 brief items 1, 3 and 5, parts of 2 and 4, and 6 for casting only). The

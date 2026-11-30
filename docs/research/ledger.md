@@ -22,13 +22,14 @@ daily cap: 3 passes closed per day
 | combat | 4 | closed | next: no research pass; capture work listed in the brief (what the 0..9 roll decides, a late-arriving player, a weapon breaking mid-attack, a foe beside an archer, drop edge cases, gifts) |
 | stores | 2 | closed | next: none planned; saving the stock (2.8) is a capture job; area items now in the model (0fabf93) |
 | characters | 2 | closed | next: no research pass; capture work: destroy in a room by kind, disk identity, a full roster, a real absence. Retire and the catch-up now in the engine (e0d267e, 0fabf93) |
-| random-rolls | 4 | checked | the Rivers of Light walkthrough re-recorded on seed 36 at the maintainer's word (playthrough/final.md); creatures 2.7 and 8.1.2 made to agree |
+| random-rolls | 4 | closed | next: no research pass; capture work first: `fn` (spell numbers swapped, two hurtful spells), the exit cost after readying, a thief casting |
 | stock-pictures | 1 | closed | which pictures of the two Coco's Adventures disks are Amiga builder-set stock (sharing.md 5); not a rules topic: its findings update the local remake maps, nothing goes to the spec or engine; asked by the maintainer |
 
 ## Log
 
 Newest first. One line per step: date, topic, pass, step, outcome.
 
+- 2026-11-30: random-rolls, 4, committed (5f36073); brief-writer closed the pass; no fifth pass planned (the open points are capture jobs first). Digest: 1 pass closed (random-rolls 4, items 19-21 confirmed and in the engine), stock-pictures 1 closed, nothing escalated or running.
 - 2026-11-30: random-rolls, 4, checker, all 10 checks PASS after the maintainer's re-record of the Rivers of Light save (seed 36, 3,876 commands, round 562; the checker's first corpus command hit the hook on its own $ and was rerun without it).
 - 2026-11-30: random-rolls, 4, engine-implementer, ai.rs (checks by the table at the first decision, slinker enemies help, one goal a turn, no drop or readying after a cast or use, exit cost 4 only at the first decision), tests in magic.rs, duel and magic traces blessed; `two_players_finish_rivers_of_light` fails (replay diverged); escalated, nothing committed.
 - 2026-11-30: random-rolls, 4, spec-writer, magic 6.1-6.3 and 6.5, creatures 2.7, 6.5, 6.6, 7.2, 8.1.2, combat 6.2; three engine changes marked; `fn` left [unknown]; engine-implementer started.
