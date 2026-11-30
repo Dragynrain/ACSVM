@@ -464,9 +464,10 @@ fn run(cli: Cli) -> AnyResult<ExitCode> {
             acs_bundle::read(&bytes)?;
             write(&output, &bytes)?;
             eprintln!(
-                "wrote {}: {} stock pictures replaced, {} own kept, {} things and {} creatures renamed",
+                "wrote {}: {} stock pictures replaced, {} dropped, {} own kept, {} things and {} creatures renamed",
                 output.display(),
                 report.pictures,
+                report.dropped,
                 report.own,
                 report.things,
                 report.creatures

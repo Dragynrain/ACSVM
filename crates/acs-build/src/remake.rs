@@ -27,6 +27,8 @@ pub struct Report {
     pub pictures: usize,
     /// The author's own pictures kept.
     pub own: usize,
+    /// Stock pictures nothing shows, blanked.
+    pub dropped: usize,
     /// Things renamed or re-rated.
     pub things: usize,
     /// Creatures renamed or re-rated (every copy counted).
@@ -85,16 +87,21 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
         }
     }
     let count = original.pictures.len();
-    let mut own = vec![false; count];
-    for v in o.array("own") {
-        match v.as_integer().filter(|n| (0..count as i64).contains(n)) {
-            Some(n) => own[n as usize] = true,
-            None => o.err(format!(
-                "own: {v} is not a picture number, 0..{}",
-                count.saturating_sub(1)
-            )),
+    let numbers = |field: &str| -> Vec<bool> {
+        let mut out = vec![false; count];
+        for v in o.array(field) {
+            match v.as_integer().filter(|n| (0..count as i64).contains(n)) {
+                Some(n) => out[n as usize] = true,
+                None => o.err(format!(
+                    "{field}: {v} is not a picture number, 0..{}",
+                    count.saturating_sub(1)
+                )),
+            }
         }
-    }
+        out
+    };
+    let own = numbers("own");
+    let drop = numbers("drop");
     let mut stock: BTreeMap<usize, &str> = BTreeMap::new();
     if let Some(s) = o.table("stock") {
         for (k, v) in s {
@@ -126,15 +133,41 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
     // Every picture accounted for (5.1).
     for (n, pic) in original.pictures.iter().enumerate() {
         let at = format!("picture {n}");
-        match (own[n], stock.contains_key(&n)) {
-            (true, true) => p.push(MAP, &at, "both own and stock"),
-            (false, false) if !pic.is_blank() => p.push(
+        let lists = [
+            (own[n], "own"),
+            (drop[n], "drop"),
+            (stock.contains_key(&n), "stock"),
+        ];
+        let named: Vec<&str> = lists.iter().filter(|l| l.0).map(|l| l.1).collect();
+        match named.as_slice() {
+            [] if !pic.is_blank() => p.push(
                 MAP,
                 &at,
-                "neither own nor stock: list it in one (a drawing can't go through unlisted)",
+                "in none of own, drop and stock: list it in one (a drawing can't go through unlisted)",
             ),
-            (true, false) => report.own += 1,
-            _ => {}
+            [] => {}
+            [_] => {}
+            more => p.push(MAP, &at, format!("in more than one list: {}", more.join(", "))),
+        }
+        if own[n] && named.len() == 1 {
+            report.own += 1;
+        }
+    }
+
+    // Dropped pictures: blanked, once nothing shows them.
+    let shown = shown_by(original);
+    for (n, d) in drop.iter().enumerate() {
+        if !d {
+            continue;
+        }
+        let at = format!("picture {n}");
+        match shown.get(&(n as u16)) {
+            Some(who) => p.push(MAP, &at, format!("dropped, but {who} shows it")),
+            None => {
+                let pic = &mut adv.pictures[n];
+                pic.pixels.iter_mut().for_each(|x| *x = 0);
+                report.dropped += 1;
+            }
         }
     }
 
@@ -260,7 +293,9 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
     // No stock picture left anywhere (5.1, the checks).
     let stock_px: Vec<&Picture> = stock
         .keys()
-        .map(|&n| &original.pictures[n])
+        .copied()
+        .chain((0..count).filter(|&n| drop[n]))
+        .map(|n| &original.pictures[n])
         .filter(|pic| !pic.is_blank())
         .collect();
     for (n, pic) in adv.pictures.iter().enumerate() {
@@ -305,6 +340,41 @@ fn run(original: &Adventure, map: &str, lib: &Library, p: &Problems) -> Option<(
             None
         }
     }
+}
+
+/// What shows each picture, the first found (5.1, a dropped picture):
+/// defined things, terrain, rooms' walls, in-use creatures anywhere, and
+/// the player pictures.
+fn shown_by(a: &Adventure) -> BTreeMap<u16, String> {
+    let mut out = BTreeMap::new();
+    let mut put = |p: u16, who: String| {
+        out.entry(p).or_insert(who);
+    };
+    for t in &a.things {
+        if let Some(p) = t.kind.picture() {
+            put(p, format!("thing {} ({})", t.number, t.name));
+        }
+    }
+    for t in &a.world.terrain {
+        put(t.picture, format!("terrain {} ({})", t.number, t.name));
+    }
+    for r in &a.regions {
+        for room in r.rooms.iter().filter(|room| !room.deleted) {
+            put(
+                room.wall_picture,
+                format!("region {} room {} ({})'s wall", r.number, room.number, room.name),
+            );
+        }
+    }
+    for c in all_creatures(a).filter(|c| c.in_use) {
+        if let Some(p) = c.picture {
+            put(p, format!("creature {}", c.name));
+        }
+    }
+    for &p in &a.player_pictures {
+        put(p, "player_pictures".into());
+    }
+    out
 }
 
 /// Whether an entry says enough: a kit entry, or a name with

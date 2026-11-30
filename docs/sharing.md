@@ -129,6 +129,7 @@ name = "COCO'S ADVENTURES"              # optional: the bundle's name (default t
 byline = "RoePipi"                      # optional (default the adventure's byline)
 credits = ["Story, map, rooms, text and own pictures: RoePipi"]
 own = [0, 1, 2, 40]                     # the author's own pictures, kept as they are
+drop = [90, 91]                         # stock pictures nothing shows: blanked
 
 [stock]                                 # stock picture number = kit picture key
 3 = "wall_castlestone"
@@ -152,7 +153,7 @@ Picture numbers are the model's (`acs dump`, from 0). Unknown fields are
 problems, as in a source folder (content.md 3.1).
 
 - **Every picture is accounted for.** Each picture is in exactly one of
-  `own` and `[stock]`, or the remake stops. A picture of one colour
+  `own`, `drop` and `[stock]`, or the remake stops. A picture of one colour
   throughout (`Picture::is_blank`, an empty slot) may be in neither: it
   holds no drawing. [choice] The map can't leave a picture out by
   accident, so nothing stock goes through unlisted.
@@ -162,6 +163,15 @@ problems, as in a source folder (content.md 3.1).
   wide, snapped to the adventure's palette; content.md 3.3). A stock
   picture whose key is empty, or names no kit picture, is a problem
   naming it: the list of empty ones is the kit's gap for this adventure.
+- **A dropped picture** is stock that nothing in the adventure shows:
+  an original keeps every picture of the builder set it started from,
+  used or not. It is blanked (every pixel colour 0) and gets no HD art,
+  so it needs no kit picture. Something that shows it is a problem
+  naming what: a thing the adventure defines (by its picture), a
+  terrain, a room's wall (rooms not deleted), an in-use creature
+  anywhere (5.1's `[[creature]]` list), or `player_pictures`. A Classic
+  new character picks from the master list's in-use creatures'
+  pictures (rules/characters.md 2.4), so that covers players too.
 - **The author's pictures** keep their pixels and get no HD art, so they
   are drawn Smoothed (content.md 2).
 - **A `[[thing]]`** names a thing the adventure defines (not an empty
@@ -200,8 +210,8 @@ problems, as in a source folder (content.md 3.1).
 
 **The checks**, before anything is written: every problem above; then
 that no picture in the remake has the size and pixels of any picture
-the map marks stock (so a stock picture copied to a second number, or
-listed as `own`, stops it too; blank pictures aside); then the bundle is
+the map marks stock or drops (so a stock picture copied to a second
+number, or listed as `own`, stops it too; blank pictures aside); then the bundle is
 written and read back through the reader's checks (content.md 2). The
 playthrough of step 5 is separate: `acs play` on the bundle with a
 walkthrough, or by hand.

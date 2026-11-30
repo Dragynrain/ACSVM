@@ -247,6 +247,7 @@ fn stock_is_swapped_and_the_authors_work_kept() {
         acs_build::remake::Report {
             pictures: 1,
             own: 1,
+            dropped: 0,
             things: 1,
             creatures: 2
         }
@@ -260,9 +261,9 @@ fn stock_is_swapped_and_the_authors_work_kept() {
 fn every_picture_is_accounted_for() {
     let adv = original();
     let p = problems(&adv, &MAP.replace("own = [2]", "own = []"));
-    has(&p, "picture 2: neither own nor stock");
+    has(&p, "picture 2: in none of own, drop and stock");
     let p = problems(&adv, &MAP.replace("own = [2]", "own = [1, 2]"));
-    has(&p, "picture 1: both own and stock");
+    has(&p, "picture 1: in more than one list: own, stock");
     let p = problems(&adv, &MAP.replace("own = [2]", "own = [2, 400]"));
     has(&p, "own: 400 is not a picture number");
 }
@@ -328,4 +329,36 @@ fn the_fantasy_kit_reads_whole() {
     assert_eq!((lib.things.len(), lib.creatures.len()), (169, 52));
     assert!(lib.pictures.contains_key("skeleton"));
     assert!(!lib.credits.is_empty());
+}
+
+#[test]
+fn a_picture_nothing_shows_can_be_dropped() {
+    let mut adv = original();
+    adv.pictures[3] = stripes(3);
+    let p = problems(&adv, MAP);
+    has(&p, "picture 3: in none of own, drop and stock");
+    let (b, report) = remake(
+        &adv,
+        &MAP.replace(
+            "own = [2]",
+            "own = [2]
+drop = [3]",
+        ),
+        &kit(),
+    )
+    .expect("remakes");
+    assert!(b.adventure.pictures[3].is_blank());
+    assert_eq!(report.dropped, 1);
+    assert!(!b.art.unwrap().places.contains_key(&3));
+    // A picture something shows can't be dropped: the thing, then the
+    // creature, are named.
+    let map = MAP
+        .replace(
+            "own = [2]",
+            "own = [2]
+drop = [1]",
+        )
+        .replace("1 = \"bones\"", "");
+    let p = problems(&adv, &map);
+    has(&p, "picture 1: dropped, but thing 1 (SWORD) shows it");
 }
