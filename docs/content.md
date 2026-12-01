@@ -689,8 +689,8 @@ noise bursts (bright to dull), each with its own length.
   chooses it), a logbook gives the sea chant, and a chest of coin on a
   success stack (winning 1.2) ends it.
 - ***The King's Pardon***, mid-size, on the pirate kit. Its story,
-  design, script and **buildable source** are their own project
-  (`D:\Projects\KingsPardon`), kept private for now (the maintainer's
+  design, script and **buildable source** are their own project,
+  kept private for now (the maintainer's
   call, November 2026): built with `acs build` against `kits/pirates`,
   its bundle and walkthrough stay out of this repository. Whether it
   ships with 1.0, and so the gate's "both sample adventures" (1), is

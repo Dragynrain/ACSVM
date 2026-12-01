@@ -25,6 +25,11 @@ Arts and ships none of EA's code, art, music, manual text or adventures.*
 ## What it looks like
 
 These screenshots are from *First Voyage*, drawn in our own pirate art.
+That art was made with open-weight image models and a style model we
+trained on our own pictures, then tidied with our own scripts and, for
+some pictures, by hand. Each picture's model, prompt and seed are listed
+in its kit's `provenance.json`. Adventures you open keep their own
+pictures unless you load an HD pack.
 
 | | |
 | --- | --- |
@@ -210,9 +215,8 @@ Asset by asset, as each one states it now:
   `adventure.toml`.
 - The Play Music scores (`crates/acs-viewer/src/audio/music.rs`):
   GPL-3.0-or-later as code, and also CC BY-SA 4.0, as its header says.
-- The title art (`crates/acs-viewer/assets/title.png`): art, so CC BY-SA
-  4.0 by the list above, though the file says nothing and sits in a
-  GPL-3.0 crate.
+- The title art (`crates/acs-viewer/assets/title.png`): CC BY-SA 4.0,
+  like the rest of the art, although it sits in a GPL-3.0 crate.
 - The UI fonts (`crates/acs-viewer/assets/font.ttf`, `font-bold.ttf`) and
   their glyphs (`docs/art/pirates-font.txt`): CC BY 4.0, unlike the rest
   of the art, as the glyph source's first line says.
