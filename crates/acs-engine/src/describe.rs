@@ -526,14 +526,18 @@ pub fn describe(game: &Game, ev: &Event) -> String {
             alignment,
             aggressive,
         } => {
-            let setting = if *aggressive { "aggressive" } else { "peaceful" };
+            let setting = if *aggressive {
+                "an aggressive"
+            } else {
+                "a peaceful"
+            };
             let side = match alignment {
                 Alignment::Friend => "friend",
                 Alignment::Enemy => "enemy",
                 Alignment::Neutral => "neutral",
                 Alignment::Thief => "thief",
             };
-            format!("{} is now a {setting} {side}.", creature(game, *region, *slot))
+            format!("{} is now {setting} {side}.", creature(game, *region, *slot))
         }
         Event::CreatureUsedUp {
             region,

@@ -157,6 +157,21 @@ impl Game {
         }
     }
 
+    /// Whether a store stands in any room of `region` (stores 3), so its
+    /// stock is something a player can see.
+    pub fn has_store(&self, region: u8) -> bool {
+        let adv = self.adventure();
+        self.region(region).is_some_and(|r| {
+            r.rooms.iter().filter(|room| !room.deleted).any(|room| {
+                room.items.iter().any(|it| {
+                    adv.things
+                        .get((it.thing as usize).wrapping_sub(1))
+                        .is_some_and(|t| matches!(t.kind, ThingKind::Store { .. }))
+                })
+            })
+        })
+    }
+
     /// The open store's shelves and offers, or `None` when no store is open.
     pub fn store_offers(&self) -> Option<StoreOffers> {
         let visit = self.store_visit()?;

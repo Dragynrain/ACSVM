@@ -22,6 +22,8 @@ use std::collections::HashSet;
 
 /// The stored width of a long message's line.
 const WIDTH: usize = 32;
+/// The stored width of a short message's line.
+const SHORT_WIDTH: usize = 40;
 /// Above this share of full-line breaks that cut a word for certain, the
 /// adventure is taken to run words across line ends as a habit.
 const SPLITTER_SHARE: f64 = 0.15;
@@ -113,7 +115,7 @@ impl Reflow {
                 continue;
             }
             for w in lines.windows(2) {
-                if let Some((x, y)) = Self::full_break(w[0], w[1]) {
+                if let Some((x, y)) = Self::full_break(w[0], w[1], WIDTH) {
                     full += 1;
                     if matches!(r.meet(x, y), Meet::Join) {
                         cut += 1;
@@ -131,8 +133,8 @@ impl Reflow {
 
     /// The last word of `a` and the first of `b`, where `a` is a full line
     /// running into a letter or digit at the start of `b`.
-    fn full_break<'a>(a: &'a str, b: &'a str) -> Option<(&'a str, &'a str)> {
-        let full = a.chars().count() >= WIDTH && !a.ends_with(' ');
+    fn full_break<'a>(a: &'a str, b: &'a str, width: usize) -> Option<(&'a str, &'a str)> {
+        let full = a.chars().count() >= width && !a.ends_with(' ');
         let starts = b.chars().next().is_some_and(|c| c.is_ascii_alphanumeric());
         if !full || !starts {
             return None;
@@ -163,6 +165,47 @@ impl Reflow {
         }
     }
 
+    /// What goes between stored line `a` and the next, `line`, in lines
+    /// `width` characters wide: a space, or nothing where a word runs on.
+    fn glue(&self, a: &str, line: &str, width: usize) -> &'static str {
+        let body = line.trim_start();
+        if body.starts_with(|c: char| ",.;:!?)\"'".contains(c))
+            && !a.ends_with(' ')
+            && a.chars().count() >= width
+        {
+            // The end of a word's punctuation pushed onto the next line.
+            ""
+        } else if a.ends_with('-') && !a.ends_with("--") {
+            // A hyphenated word broken at its hyphen.
+            ""
+        } else {
+            match Self::full_break(a, line, width).map(|(x, y)| self.meet(x, y)) {
+                Some(Meet::Join) => "",
+                Some(Meet::Unsure) if self.splits => "",
+                _ => " ",
+            }
+        }
+    }
+
+    /// `text` (a short message's stored lines of 40, separated by line
+    /// breaks) as one line: the lines meet as a long message's do (client
+    /// 3), and runs of spaces become one.
+    pub fn short(&self, text: &str) -> String {
+        let mut out = String::new();
+        let mut prev: Option<&str> = None;
+        for line in text.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            if let Some(a) = prev {
+                out.push_str(self.glue(a, line, SHORT_WIDTH));
+            }
+            out.push_str(line);
+            prev = Some(line);
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// `text` (a long message's stored lines, separated by line breaks)
     /// as it is shown.
     pub fn show(&self, text: &str) -> Shown {
@@ -188,23 +231,7 @@ impl Reflow {
             }
             let p = paras.last_mut().expect("never empty");
             if let Some(a) = prev.filter(|_| !p.is_empty()) {
-                let glue = if body.starts_with(|c: char| ",.;:!?)\"'".contains(c))
-                    && !a.ends_with(' ')
-                    && a.chars().count() >= WIDTH
-                {
-                    // The end of a word's punctuation pushed onto the next line.
-                    ""
-                } else if a.ends_with('-') && !a.ends_with("--") {
-                    // A hyphenated word broken at its hyphen.
-                    ""
-                } else {
-                    match Self::full_break(a, line).map(|(x, y)| self.meet(x, y)) {
-                        Some(Meet::Join) => "",
-                        Some(Meet::Unsure) if self.splits => "",
-                        _ => " ",
-                    }
-                };
-                p.push_str(glue);
+                p.push_str(self.glue(a, line, WIDTH));
             }
             p.push_str(body);
             prev = Some(line);
@@ -234,6 +261,30 @@ mod tests {
             words: words.iter().map(|w| w.to_string()).collect(),
             splits,
         }
+    }
+
+    #[test]
+    fn short_message_lines_meet_with_a_space_unless_a_word_runs_on() {
+        // Client 3: a line that ends before its 40th character ends a
+        // word; a full one ending a known word keeps a space; a word cut
+        // across a full line's end (the pieces make a known word) joins.
+        let r = reflow(&["SUDDEN", "MOVEMENT", "SPONGE", "QUACK"], false);
+        let short = "DUCKS ARE KNOWN TO SWIM. HOWEVER, QUACK\nDUCK BEGINS TO ABSORB WATER!";
+        assert_eq!(
+            r.short(short),
+            "DUCKS ARE KNOWN TO SWIM. HOWEVER, QUACK DUCK BEGINS TO ABSORB WATER!"
+        );
+        let full = "LYING HERE. YOU PICK IT UP WITH A SUDDEN\nMOVEMENT.";
+        assert_eq!(
+            r.short(full),
+            "LYING HERE. YOU PICK IT UP WITH A SUDDEN MOVEMENT."
+        );
+        let cut = "AAAA BBBB CCCC DDDD EEEE FFFF GGGG HH SPO\nNGE AND MORE";
+        assert_eq!(
+            r.short(cut),
+            "AAAA BBBB CCCC DDDD EEEE FFFF GGGG HH SPONGE AND MORE"
+        );
+        assert_eq!(r.short("\n   HELLO   THERE  \n"), "HELLO THERE");
     }
 
     fn para(s: &Shown) -> &str {

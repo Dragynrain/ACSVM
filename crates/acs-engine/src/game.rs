@@ -263,6 +263,18 @@ impl PartialEq for NamesBefore {
     }
 }
 
+/// The adventure's words, learned once for joining short messages' lines
+/// (client 3) and shared by every clone. Not game state: never saved or
+/// compared.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Words(std::sync::Arc<std::sync::OnceLock<acs_core::reflow::Reflow>>);
+
+impl PartialEq for Words {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 /// A game in progress. Cloning it is a snapshot (what an autosave keeps).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Game {
@@ -313,6 +325,8 @@ pub struct Game {
     /// or restored away. Not game state: never saved or compared.
     #[serde(skip)]
     pub(crate) names_before: NamesBefore,
+    #[serde(skip)]
+    words: Words,
     /// Who moves when (creatures 2.2).
     #[serde(default)]
     pub(crate) sched: Schedule,
@@ -467,6 +481,7 @@ impl Game {
             won: None,
             pending_win: None,
             names_before: NamesBefore::default(),
+            words: Words::default(),
             sched: Schedule::default(),
             reversals: Vec::new(),
             store: None,
@@ -1366,13 +1381,16 @@ impl Game {
         self.adv.things.get((number as usize).checked_sub(1)?)
     }
 
-    /// Text of a short message slot as one line. The stored lines are split
-    /// by position (words run across line ends), so they are joined back
-    /// without a separator and runs of spaces collapsed.
+    /// Text of a short message slot as one line. Its stored lines meet as
+    /// a long message's do (client 3): with a space, unless a word runs
+    /// across the line end, which the adventure's own words settle.
     pub(crate) fn short_message(&self, slot: u8) -> Option<String> {
         let s = self.adv.short_messages.get((slot as usize).checked_sub(1)?)?;
-        let joined: String = s.lines().collect();
-        let t = joined.split_whitespace().collect::<Vec<_>>().join(" ");
+        let words = self
+            .words
+            .0
+            .get_or_init(|| acs_core::reflow::Reflow::new(&self.adv));
+        let t = words.short(s);
         (!t.is_empty()).then_some(t)
     }
 

@@ -982,6 +982,13 @@ impl Walk {
         let mut message = None;
         let extended = self.game.adventure().profile == acs_core::Profile::Extended;
         for (e, mut line) in events.iter().zip(lines) {
+            // A weapon going back into the stock of a region with no store
+            // means nothing to the player (client 3).
+            if let Event::Restocked { region, .. } = e {
+                if !self.game.has_store(*region) {
+                    continue;
+                }
+            }
             if let Event::Music { number } = e {
                 self.cues.push(*number);
             }

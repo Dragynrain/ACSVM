@@ -114,6 +114,15 @@ lines stay in the event]
   inside a line, a line drawn only in symbols, or bytes that aren't text)
   keeps its stored lines and is shown line for line.
 
+A spell's short message (3 lines of 40) is one line in the log: its
+lines meet by the same rules, a full line being 40 characters
+(`Reflow::short`, used by the engine's message text). [choice: as 3.1;
+"QUACK" at one line's end and "DUCK" at the next's start stay two words]
+
+A weapon or armor that breaks or is used up goes back into its region's
+store stock (stores 2.5); the log says so only in a region where a store
+stands (`Game::has_store`), since elsewhere the stock is never seen.
+
 ### 3.2 The end
 
 An adventure with endings (winning 4) is won when the engine says
