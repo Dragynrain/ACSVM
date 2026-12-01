@@ -163,7 +163,7 @@ extracted `adventure` files).
 - `crates/acs-build`: `acs build`, an adventure's source folder of TOML to a
   bundle ([content.md](content.md) 3).
 - `crates/acs-cli`: the `acs` binary (`dump`, `pictures`, `extract`, `build`,
-  `bundle`, `play`).
+  `bundle`, `play`, `remake`).
 - `crates/acs-viewer`: the viewer (eframe + egui; desktop and web). Rendering
   lives here; what goes on each room square is worked out in `acs-core`
   (`scene.rs`).

@@ -154,7 +154,7 @@ Write CLI output and viewer screenshots for real adventures outside the repo
   creatures, provenance; CC BY-SA 4.0. An adventure takes only what it
   names.
 - `crates/acs-cli`: the `acs` binary (`dump`, `pictures`, `extract`, `build`,
-  `bundle`, `play`); `play.rs` is `acs play`'s driver, `script.rs` its
+  `bundle`, `play`, `remake`); `play.rs` is `acs play`'s driver, `script.rs` its
   walkthrough format (docs/play.md).
 - `crates/acs-capture`: the capture harness (tool crate, not wasm): drives
   VICE 3.10 (`ACSVM_VICE`: its folder or `x64sc`) over its binary

@@ -348,7 +348,8 @@ tagged **[designer]**. Counts cover all 15 corpus adventures.
    ours, no research pass, 2026-11-16] **Engine:** so: with the flag the
    dropped thing is consumed (`ThingUsedUp`); without it, it lands on top
    of the space. Such a space does not run under Activate All
-   ([magic](magic.md) 3.14). Dropping anything else there just lands on
+   ([magic](magic.md) 3.14). One with the disappearing bit goes after its
+   spell, [unknown] (movement 5.9 gives the engine's choice and why). Dropping anything else there just lands on
    top, the space's spell not run: armor dropped on a space waiting for a
    weapon lay on top of it, and the space gave nothing. [capture: rr39
    `dh2-e`, capture.md 10.43 item 6; ours, no research pass, 2026-11-16]
@@ -425,3 +426,6 @@ tagged **[designer]**. Counts cover all 15 corpus adventures.
    (4.4): captured (capture.md 10.43). Still open, reachable but not run:
    how a gold drop asks for its amount (5.8, the front end's), and a door
    using up a readied thing (4.4).
+8. A "when dropped here" custom space with the disappearing bit, set off
+   by a drop (5.7, movement 5.9): not run. A drop onto such a space over
+   a plain obstacle, then a bump, would show whether it went.

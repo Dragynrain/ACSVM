@@ -99,6 +99,14 @@ exists, and the fantasy kit (content.md 4.4), its creatures briefed in
 [art/fantasy-creatures.md](art/fantasy-creatures.md), was made for the
 first remakes, RoePipi's two *Coco's Adventures* disks. Steps 2 to 5
 are `acs remake` (5.1); the playthrough in step 5 is still by hand.
+Both disks remake on the fantasy kit with no gap (November 2026:
+*Coco's Adventures* swaps four stock pictures, its doors, a wall and a
+floor; *Coco's Adventures '95* swaps none, and both drop the set's
+unused creature row). Both have been played to the end as remakes
+(`acs play`, the walkthroughs kept beside the disks), each with the
+same log as its original disk; they needed two engine choices on the
+disappearing bit (movement 5.9). *Coco's Adventures '95* was played
+with a tougher test character than the default, for its many fights.
 
 **A remake looks different.** The map, rooms,
 story and rules are the author's, but the stock pictures are new

@@ -519,7 +519,8 @@ adventures use. The others (the design's spy and mystery and sci-fi
 kits, and the pirate kit's runners-up) come after 1.0, when an
 adventure needs them; what 1.0 needs is the pirate kit and adventures
 loading from bundles. The fantasy kit (4.4) was started early, for the
-remakes of the two *Coco's Adventures* disks.
+remakes of the two *Coco's Adventures* disks, which it now covers with
+no gap (sharing.md 5).
 A kit is a library an adventure builds on: pictures, things and
 creatures, all under CC BY-SA 4.0, in `kits/NAME/` in the repository.
 

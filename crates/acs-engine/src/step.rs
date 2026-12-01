@@ -47,8 +47,9 @@ pub(crate) fn resolve_custom_space(
 }
 
 /// Movement 5.9: bit 4 of the first property byte makes a space, custom
-/// space, obstacle or custom obstacle go once it is set off. A portal
-/// ignores it (engine choice; carriable things use the bit otherwise).
+/// space, obstacle or custom obstacle go once it is set off. A portal with
+/// it goes only once a player has passed (the portal step), not under
+/// Activate All (engine choice; carriable things use the bit otherwise).
 pub(crate) fn disappears(t: &Thing) -> bool {
     matches!(
         t.kind,
@@ -614,6 +615,11 @@ impl Game {
                         }
                     }
                     self.use_up(p, used_up, ev);
+                    // 5.9 [unknown]: one with the bit goes once it has let
+                    // the player through (not under Activate All).
+                    if thing.raw[0] & 0x10 != 0 {
+                        self.vanish(region, room, (nx, ny), item.thing, depth, ev);
+                    }
                     // Read by nothing; kept for the state fingerprint
                     // (`Game::turn_exits`).
                     self.turn_exits.push((region, room, nx, ny));

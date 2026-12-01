@@ -353,9 +353,23 @@ Counts below come from all 15 corpus adventures unless they say otherwise.
    same kind for spaces). Not tried [unknown]: a portal with the bit, an
    *Activate All* space with the bit itself, and an "owners of" space in
    an Activate All stack whose condition fails; **Engine:** a portal
-   ignores the bit, an Activate All thing with the bit goes as a spell
-   space does, and a space whose condition failed stays. (Superseded: the
-   engine's earlier choice of plain obstacles only.)
+   that lets a player through goes after it, its spell run and its needed
+   thing used up, wherever it leads (under Activate All it stays); an
+   Activate All thing with the bit goes as a spell
+   space does, and a space whose condition failed stays. Two portals in
+   *Coco's Adventures* carry the bit, both meant to work once: a doorman
+   who lets the player through once, for a thing he then takes, and must
+   then step aside for the trade behind him, and a door opened by a
+   knock. [data] Not run either
+   [unknown]: a "when dropped here" custom space with the bit, set off by
+   a drop ([inventory](inventory.md) 5.7). Authors set the bit on such
+   spaces that work once: in *Coco's Adventures* a floor that a heavy
+   thing breaks covers a hole, and a dry flower covers its pot, and the
+   adventure can't be finished while they stay. [data] **Engine:** it
+   goes after its spell, as one set off by a step does; a thing dropped
+   there without being used up lands on what was below it. (Superseded: the
+   engine's earlier choices of plain obstacles only, and of a portal
+   ignoring the bit.)
 10. **Picking up** happens by moving onto the thing. A character who cannot
     carry more of a thing gets a message instead, and the move is refused.
     [manual] On the C64 the character takes the thing but stays on its own

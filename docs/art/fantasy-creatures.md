@@ -127,6 +127,8 @@ A base picture with one ramp swapped or a mood applied (fantasy-style.md
 
 ## 3. Open
 
-- Whether the remakes need any subject not above (a harpy, a sea horse, a
-  sphinx, a hydra each fold into a row now; split one out if a remake's
-  story turns on it).
+- Nothing for the two *Coco's Adventures* remakes: their stock
+  creatures are unused in play and dropped (research brief
+  stock-pictures, pass 1). A later remake may still need a subject not
+  above (a harpy, a sea horse, a sphinx, a hydra each fold into a row
+  now; split one out if its story turns on it).

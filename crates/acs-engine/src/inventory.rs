@@ -6,7 +6,7 @@
 
 use crate::game::{Game, Player};
 use crate::magic::Spell;
-use crate::step::resolve_custom_space;
+use crate::step::{disappears, resolve_custom_space};
 use crate::{Dir, DropRefusal, Event, Location, ReadyRefusal, Slot, SpellSource, Who};
 use acs_core::model::ThingId;
 use acs_core::model::{Adventure, CustomTrigger, RoomItem, ThingKind};
@@ -310,6 +310,7 @@ impl Game {
         let stack = self
             .room(region, room)
             .and_then(|r| r.items.iter().position(|i| i.x == x && i.y == y));
+        let depth = stack.map(|i| self.depth_of(region, room, i));
         let me = Who::Player { player: self.current };
         self.run_spell(
             Spell {
@@ -325,6 +326,11 @@ impl Game {
             },
             ev,
         );
+        // Movement 5.9 [unknown]: one with the disappearing bit goes after
+        // its spell, as one set off by a step does.
+        if let (true, Some(depth)) = (disappears(&t), depth) {
+            self.vanish(region, room, (x, y), it.thing, depth, ev);
+        }
         if destroy_needed_thing {
             ev.push(Event::ThingUsedUp {
                 player: self.current,

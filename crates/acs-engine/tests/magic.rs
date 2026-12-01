@@ -2668,7 +2668,7 @@ const IDOL_X: u16 = 111; // custom obstacle, Give AMULET, no bump bit, disappear
 const IDOL_0: u16 = 112; // custom obstacle, Give 0 (master), bump bit, disappears
 const VDOALL: u16 = 113; // space, Activate All, disappears
 const NEED: u16 = 114; // custom space, owners of CLAW (master), destroys it, Give (placement), disappears
-const VSONG: u16 = 115; // portal, invokes Play Music, bit 4 (ignored)
+const VSONG: u16 = 115; // portal, invokes Play Music, bit 4 (goes once passed; stays under Activate All)
 const ADDER: u16 = 116; // space, Add to Room VGIFT
 
 /// Property byte 0 bit 4: disappears; bit 7: the placement choice.
@@ -2829,6 +2829,65 @@ fn a_space_with_bit_4_goes_after_its_spell_and_what_lies_below_acts_next() {
 }
 
 #[test]
+fn a_when_dropped_here_space_with_bit_4_goes_after_a_drop_sets_it_off() {
+    // Movement 5.9 [unknown], inventory 5.7: set off by a drop, it goes
+    // after its spell, so the obstacle below takes the next bump. Dropping
+    // anything else there leaves it.
+    both(|p| {
+        let mut a = adventure(p);
+        disappearing(&mut a);
+        put_item(&mut a, 0, 3, 1, CHEST, 0);
+        put_item(&mut a, 0, 3, 1, VDROP, GEM as u8);
+        let mut g = start(
+            a,
+            2,
+            1,
+            PlayerSetup {
+                possessions: vec![GEM, ROD],
+                ..setup()
+            },
+        );
+        let ev = g.apply(Command::Drop {
+            thing: ROD,
+            dir: Some(Dir::E),
+        });
+        assert!(given(&ev).is_empty() && gone(&ev).is_empty(), "{ev:?}");
+        assert_eq!(stack(&g, 0, 3, 1), vec![ROD, VDROP, CHEST]);
+        mv(&mut g, Dir::E);
+        g.place(0, hall(2, 1));
+        let ev = g.apply(Command::Drop {
+            thing: GEM,
+            dir: Some(Dir::E),
+        });
+        assert_eq!((given(&ev), gone(&ev)), (vec![GEM], vec![VDROP]), "{ev:?}");
+        let at_given = ev.iter().position(|e| matches!(e, Event::Given { .. }));
+        let at_gone = ev
+            .iter()
+            .position(|e| matches!(e, Event::ObstacleVanished { .. }));
+        assert!(at_given < at_gone, "after its spell: {ev:?}");
+        assert_eq!(stack(&g, 0, 3, 1), vec![GEM, CHEST]);
+    });
+}
+
+#[test]
+fn a_portal_with_bit_4_goes_once_it_has_let_the_player_through() {
+    // Movement 5.9 [unknown]: after its spell, the player on the far side;
+    // what lay below it is what the square holds.
+    both(|p| {
+        let mut a = adventure(p);
+        disappearing(&mut a);
+        put_item(&mut a, 0, 3, 1, TUNE, 0);
+        put_portal(&mut a, 3, 1, VSONG);
+        let mut g = start(a, 2, 1, setup());
+        let ev = mv(&mut g, Dir::E);
+        assert!(ev.contains(&Event::Music { number: 5 }), "{ev:?}");
+        assert_eq!(gone(&ev), vec![VSONG]);
+        assert_eq!(g.current_player().at, side(2, 2));
+        assert_eq!(stack(&g, 0, 3, 1), vec![TUNE]);
+    });
+}
+
+#[test]
 fn a_space_put_back_by_add_to_room_works_and_goes_again() {
     // Movement 5.9: a spell space with the bit over a space adding it gave
     // its thing and went, came back at the next step, gave and went again.
@@ -2958,7 +3017,7 @@ fn activate_all_uses_up_a_needed_thing_and_takes_what_disappears() {
     // Magic 3.14, movement 5.7, 5.9: top to bottom, VDOALL (bit 4), IDOL_X
     // (no bump bit: runs anyway, the master's AMULET), NEED for GEM and
     // NEED for DUST (owners of CLAW, destroying it), VGIFT (GEM), VSONG
-    // (a portal: bit 4 ignored), TUNE. The first NEED takes the CLAW, so
+    // (a portal: bit 4 kept under Activate All), TUNE. The first NEED takes the CLAW, so
     // the second fails and stays; every bit-4 thing whose spell ran goes,
     // the Activate All space on top too.
     both(|p| {
