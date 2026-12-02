@@ -578,8 +578,10 @@ builds them as workflow artifacts only.
 - `scripts/package.py` makes each package: the program, `LICENSE`,
   `LICENSES/`, and a `README.txt` naming the project (from the
   workspace's description), how to start it, that the tutorial
-  is built in and no adventure of EA's comes with it, and the platform's notes: macOS builds are unsigned (open the
-  app with right-click, Open, the first time); Linux needs X11 or
+  is built in and no adventure of EA's comes with it, and the platform's notes: macOS builds are ad-hoc signed only
+  (`package.py` runs `codesign --sign -` on the app; an unsigned app on
+  Apple silicon is reported as damaged), so the first time the player
+  allows it under System Settings, Privacy & Security, Open Anyway; Linux needs X11 or
   Wayland, OpenGL and ALSA.
 - None bundle any EA material; the player's files are opened or
   dropped on the window. Our own sample adventures are built in

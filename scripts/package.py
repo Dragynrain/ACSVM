@@ -24,8 +24,11 @@ NAMES = {"windows": "windows-x64", "macos": "macos-universal", "linux": "linux-x
 NOTES = {
     "windows": "Start acs-viewer.exe. Windows may warn that the publisher is unknown:\n"
                "choose More info, then Run anyway.",
-    "macos": "The app is not signed. The first time, right-click acs-viewer.app, choose\n"
-             "Open, then Open again; after that it opens as usual.",
+    "macos": "The app is not signed by a registered developer, so macOS blocks it the\n"
+             "first time. Open acs-viewer.app once and close the warning, then go to\n"
+             "System Settings > Privacy & Security, choose Open Anyway beside\n"
+             "acs-viewer, and confirm. After that it opens as usual. (On macOS 14 and\n"
+             "earlier, right-clicking the app and choosing Open also works.)",
     "linux": "Start ./acs-viewer. It needs X11 or Wayland, OpenGL and ALSA (on Debian\n"
              "and Ubuntu: libgl1, libxkbcommon0 and libasound2).",
 }
@@ -117,6 +120,24 @@ def check(folder):
         sys.exit(f"package.py: the forbidden-file check failed on {folder}")
 
 
+def sign(staged, folder):
+    """Ad-hoc signs the staged macOS app (codesign, so macOS only) and adds
+    the signature's files. Unsigned, a downloaded app on Apple silicon is
+    reported as damaged; ad-hoc signed, macOS offers Open Anyway instead."""
+    if sys.platform != "darwin":
+        print("package.py: not on macOS, so the app is left unsigned")
+        return staged
+    app = folder / "acs-viewer.app"
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+    known = {name for name, _, _ in staged}
+    for path in sorted(app.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.is_file() and name not in known:
+            staged.append((name, path, False))
+    return staged
+
+
 def archive(staged, out, base, platform):
     """The archive, from the staged files."""
     if platform == "linux":
@@ -155,6 +176,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         folder = (args.stage or Path(tmp)) / base
         staged = stage(files, folder)
+        if args.platform == "macos":
+            staged = sign(staged, folder)
         check(folder)
         archive(staged, out, base, args.platform)
     print(f"{out} ({os.path.getsize(out) // 1024} KB, {len(files)} files)")

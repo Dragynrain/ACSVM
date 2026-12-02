@@ -116,6 +116,9 @@ pub struct Doc {
     pub pack: Option<std::rc::Rc<crate::hdpack::Pack>>,
     /// A bundle's credits, shown on the end screen (winning 4.6).
     pub credits: Vec<String>,
+    /// Opened from an Extended bundle: the top bar says Bundle, not the
+    /// model's platform (load::Loaded::bundle).
+    pub bundle: bool,
     /// The title screen or intro page still to show before play (client
     /// 3.3): set when the adventure opens and on a new game.
     pub opening: Option<views::opening::Opening>,
@@ -153,6 +156,7 @@ impl Doc {
             audio: Default::default(),
             pack: None,
             credits: Vec::new(),
+            bundle: false,
             opening: Some(views::opening::Opening::Title),
         }
     }
@@ -729,12 +733,14 @@ impl Viewer {
                 decoded,
                 art,
                 credits,
+                bundle,
             }) => {
                 for d in &decoded.diagnostics {
                     log::warn!("{}: {d}", file.name);
                 }
                 let mut doc = Doc::new(ctx, file.name, decoded);
                 doc.credits = credits;
+                doc.bundle = bundle;
                 if let Some(pack) = &self.pack {
                     Self::apply_pack(ctx, pack, &mut doc);
                 }
@@ -975,7 +981,12 @@ impl Viewer {
             // Narrow, the bar keeps to what matters: a phone at large
             // text would otherwise give it a quarter of the screen (client 2).
             let name = doc.decoded.adventure.name.clone();
-            let place = format!("{} · {}", doc.decoded.adventure.platform, doc.file_name);
+            let kind = if doc.bundle {
+                "Bundle"
+            } else {
+                doc.decoded.adventure.platform.name()
+            };
+            let place = format!("{kind} · {}", doc.file_name);
             let errors = doc.decoded.errors().count();
             let warnings = doc.decoded.diagnostics.len() - errors;
             if errors + warnings > 0 {

@@ -71,6 +71,9 @@ pub struct Loaded {
     pub art: Option<acs_bundle::Art>,
     /// A bundle's credits (content 2), for the end screen (winning 4.6).
     pub credits: Vec<String>,
+    /// An Extended bundle (content 2), whose model says PC (content 3.2)
+    /// whatever it was made from: the top bar says Bundle instead.
+    pub bundle: bool,
 }
 
 /// Decodes `bytes`, an original file or an Extended bundle (content 2);
@@ -95,6 +98,7 @@ pub fn load(name: &str, bytes: Vec<u8>) -> Result<Loaded, String> {
             },
             art: b.art,
             credits: b.manifest.credits,
+            bundle: true,
         });
     }
     let platform = guess_platform(name, bytes.len());
@@ -104,6 +108,7 @@ pub fn load(name: &str, bytes: Vec<u8>) -> Result<Loaded, String> {
         decoded,
         art: None,
         credits: Vec::new(),
+        bundle: false,
     })
 }
 
@@ -200,6 +205,7 @@ mod tests {
         // By its signature, whatever the name.
         let loaded = load("upload", bytes).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(loaded.decoded.adventure.name, "COVE");
+        assert!(loaded.bundle);
         let art = loaded.art.expect("art");
 
         let ctx = egui::Context::default();
