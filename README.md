@@ -4,6 +4,7 @@
 browser or on the desktop.**
 
 [**▶ Play in your browser**](https://dragynrain.github.io/ACSVM/) ·
+[Download for Windows, macOS or Linux](https://github.com/Dragynrain/ACSVM/releases/latest) ·
 [Playtest guide](docs/playtest.md) ·
 [Report a problem](https://github.com/Dragynrain/ACSVM/issues/new/choose)
 
@@ -172,8 +173,14 @@ works and what we'd need from you.
 ## Running it yourself
 
 The easiest way is the [browser version](https://dragynrain.github.io/ACSVM/),
-which needs no installation. To build the desktop viewer you need
-[Rust](https://rustup.rs) 1.95 or newer:
+which needs no installation. For the desktop, download the package for
+your system from the [latest release](https://github.com/Dragynrain/ACSVM/releases/latest)
+(Windows, macOS and Linux; each has a README.txt). The builds aren't
+signed, so Windows and macOS warn the first time; the release notes say
+how to get past that.
+
+To build the desktop viewer yourself you need [Rust](https://rustup.rs)
+1.95 or newer:
 
 ```bash
 cargo build --release

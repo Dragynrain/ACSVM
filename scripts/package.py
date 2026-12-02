@@ -47,7 +47,8 @@ Version {version}, {NAMES[platform]}.
 
 The title screen offers First Voyage, a short tutorial adventure of our
 own, built in. To play another, open an adventure you own (a C64 .d64 disk
-image, a PC ADVEN.FPY or ADVEN.HRD, or an .advx bundle) with Open..., or
+image, an Amiga .adf disk image, a PC ADVEN.FPY or ADVEN.HRD, or an .advx
+bundle) with Open..., or
 drop it on the window. No adventure of EA's comes with this program, and
 the files you open are read on your computer only.
 
