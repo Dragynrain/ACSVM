@@ -41,7 +41,7 @@ the Amiga program files and Kickstart ROM;
   EA's two release disks that hold them (`AdventureConstructionSet_A.adf`
   and `_B.adf`) and the Kickstart ROM `kick13.rom` (copyrighted, never
   commit). Adventure disks of others go in `corpus\amiga\adventures\`. The
-  rpgcodex collection's `00 Main Master Disks` folders (`corpus\c64\` and
+  `00 Main Master Disks` folders of a fan collection (`corpus\c64\` and
   `corpus\amiga\`) hold EA's disks under other names (the program disk,
   *Rivers of Light*, the builder sets) and a blank disk: the same rule, the
   hook blocks them by name and the corpus tests skip them. Only a

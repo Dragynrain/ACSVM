@@ -28,7 +28,7 @@ picture numbers, nothing of the pictures themselves.
 
 For the Amiga version, in plain language. The adventures are
 `Coco_Eng.adf` and `Coco95_Eng.adf` in
-`D:\Projects\ACSVM-research\corpus\amiga\roepipi\` (fan disks, fine to
+`ACSVM-research\corpus\amiga\roepipi\` (fan disks, fine to
 read; picture numbers count as `acs dump` and the draft maps beside them
 do, `Coco_Eng.map.toml` and `Coco95_Eng.map.toml`).
 
@@ -61,7 +61,7 @@ the builder sets reaches the repository.
 
 None copied: the two fan disks and their draft maps are read in place
 (above). EA's Amiga files are those of README 4 rule 4, and the Amiga
-copies in the rpgcodex collection's `00 Main Master Disks` folder.
+copies in a fan collection's `00 Main Master Disks` folder.
 Where the builder sets sit on EA's disks is for the researcher to find.
 
 ## Findings

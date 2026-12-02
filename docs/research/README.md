@@ -13,7 +13,7 @@ November 2026 (`random-rolls.md`). Licensed CC BY 4.0.
   this repository is an implementer.
 - **Researcher.** Reads, disassembles and traces the original program
   and reports what it does in plain language. Works only in the research
-  folder (`D:\projects\ACSVM-research`), never in this repository, and
+  folder (`ACSVM-research`, beside the repository, never in it), and
   never implements the rules it reports. An AI researcher is a separate,
   fresh Claude session started in the research folder (so it loads no
   project instructions, memory or engine context), used for nothing else,
@@ -119,8 +119,8 @@ getting the program to the right moment.
    there (`adventure`, `acs.master`) and interface text (`acs.msgs`), the
    Kickstart ROM (`ACSVM-research\corpus\amiga\kick13.rom`), EA's two
    release disks (`AdventureConstructionSet_A.adf` and `_B.adf` in
-   `corpus\amiga\`) and any Amiga emulator snapshots. The rpgcodex
-   collection's `00 Main Master Disks` folders hold copies of EA's disks
+   `corpus\amiga\`) and any Amiga emulator snapshots. The `00 Main
+   Master Disks` folders of a fan collection in the corpus hold copies of EA's disks
    under other names: the same rule applies to them. For everyone else the rule in CLAUDE.md stands.
 5. Nothing derived from the program goes into the repository except
    plain-language rules and the listed addresses. Neither version's
@@ -175,7 +175,9 @@ None yet.
 ```
 
 **The researcher prompt** (pasted by the maintainer into a fresh session
-started in `D:\Projects\ACSVM-research`). Paste all of it, with full paths:
+started in the research folder). Paste all of it, with REPO, RESEARCH and
+VICE replaced by the full paths of the repository, the research folder and
+VICE's `bin` folder:
 the researcher starts in the research folder and asks for the
 authorization and time box when they are missing. Fill in the capitals;
 `random-rolls.md`'s first pass used this, with its VICE notes:
@@ -188,29 +190,29 @@ rules from your reports and must never see the original's code.
 
 AUTHORIZATION (from me, the maintainer): for this session only you may run,
 inspect, disassemble and trace EA's C64 program (program disks, memory dumps,
-VICE snapshots), entirely inside D:\Projects\ACSVM-research. [ONLY WHEN THE
+VICE snapshots), entirely inside RESEARCH. [ONLY WHEN THE
 BRIEF NAMES THE AMIGA VERSION: the same holds for EA's Amiga version: the files
-in D:\Projects\ACSVM-research\corpus\amiga\AdventureConstructionSet\data\
+in RESEARCH\corpus\amiga\AdventureConstructionSet\data\
 (program code ACS.EXE, acs.1 to acs.4 and c\ACS.dat; adventure data adventure
 and acs.master; interface text acs.msgs), EA's release disks AdventureConstructionSet_A.adf
 and _B.adf beside them in corpus\amiga\, the Kickstart ROM
-D:\Projects\ACSVM-research\corpus\amiga\kick13.rom and any Amiga emulator
+RESEARCH\corpus\amiga\kick13.rom and any Amiga emulator
 snapshots. The Amiga program keeps multi-byte numbers big-endian (68000), unlike
 the C64, but its adventure files are the PC's bytes, low byte first, except the
 palette; say which version each finding comes from and where the two differ. No
 Amiga emulator is installed yet. Without such a brief, leave the Amiga files
 alone.] The rule against decoding the program files still holds everywhere else.
 
-READ FIRST (read-only; never edit anything under D:\Projects\ACSVM, never run git there):
-- D:\Projects\ACSVM\docs\research\README.md   the process and its rules
-- D:\Projects\ACSVM\docs\research\NAME.md     your brief
+READ FIRST (read-only; never edit anything under REPO, never run git there):
+- REPO\docs\research\README.md   the process and its rules
+- REPO\docs\research\NAME.md     your brief
 - SPECS AND CAPTURE SECTIONS THE BRIEF NAMES
-Do not read D:\Projects\ACSVM\crates.
+Do not read REPO\crates.
 
-INPUTS: D:\Projects\ACSVM-research\research\NAME\inputs\ (copies). DESCRIBE EACH.
-Program disks: advcnst1.d64 and advcnst2.d64 in D:\Projects\ACSVM-research\corpus\c64\
-ACS-Jadeworld(September 2023 update)\ (copy disk 1: capture\boot\program1.d64). VICE 3.10:
-E:\emu\vice\bin\x64sc.exe (binary and text monitors; capture.md 2 for the joystick).
+INPUTS: RESEARCH\research\NAME\inputs\ (copies). DESCRIBE EACH.
+Program disks: advcnst1.d64 and advcnst2.d64 under RESEARCH\corpus\c64\
+(copy disk 1: capture\boot\program1.d64). VICE 3.10:
+VICE\x64sc.exe (binary and text monitors; capture.md 2 for the joystick).
 
 THIS PASS (timebox HOURS): BRIEF ITEMS. Check your answers against WHAT IS CAPTURED.
 
@@ -235,7 +237,7 @@ are enforced by a hook as well as by instructions.
 | | Integration orchestrator | Research orchestrator |
 | --- | --- | --- |
 | Role | implementer | researcher-side (may be near the program) |
-| Started in | `D:\Projects\ACSVM` | `D:\Projects\ACSVM-research`, fresh, never a fork |
+| Started in | the repository | the research folder (`ACSVM-research`), fresh, never a fork |
 | Skill | `/integrate` (`.claude/skills/integrate/`) | `/research-queue` (`.claude/skills/research-queue/` there) |
 | Subagents | `findings-reviewer`, `capture-confirmer`, `spec-writer`, `engine-implementer`, `checker`, `brief-writer` (`.claude/agents/`) | `researcher`, `findings-linter` |
 | State | `docs/research/ledger.md` | `queue\*.status` |
@@ -283,7 +285,7 @@ The maintainer can stop both at once by creating `queue\STOP`.
 
 ### 7.3 The queue
 
-`D:\Projects\ACSVM-research\queue\`, one set of files per pass,
+`ACSVM-research\queue\`, one set of files per pass,
 `NAME-pN`:
 
 - `NAME-pN.request.md` (integration side): the brief's path, the pass

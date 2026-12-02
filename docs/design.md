@@ -528,7 +528,7 @@ GPL still allows selling builds or separately licensed asset packs, though anyon
 
 - **No EA material in the repo, ever.** That covers program disks, adventures, manual text, builder-set art and audio. Once pushed to a public repo, a file survives in clones and forks even after deletion.
 - **Guardrails come first.** A `.gitignore` for disk image extensions (`.d64`, `.dsk`, `.adf`, `.fpy`, `.hrd`, plus `.zip`, `.prg`, `.t64`, `.crt`), and a pre-commit hook and CI check that reject them. Both go in before any test file touches the machine.
-- **Research material lives outside the repo,** in `D:\projects\ACSVM-research`: the manual text, Boris's format draft, and the Jadeworld disks as a private test corpus. Tests read the corpus location from an environment variable (`ACSVM_CORPUS`) and skip when it isn't set.
+- **Research material lives outside the repo,** in a research folder beside it (`ACSVM-research`): the manual text, Boris's format draft, and the Jadeworld disks as a private test corpus. Tests read the corpus location from an environment variable (`ACSVM_CORPUS`) and skip when it isn't set.
 - **Clean-room record.** `docs/provenance.md` lists every outside source used (format draft, ACS Viewer, manual) and how it was used. Code ported from ACS Viewer keeps its GPL notice and credits Dan Boris.
 - **Commit history is evidence.** It is kept when the repository goes public, not squashed.
 

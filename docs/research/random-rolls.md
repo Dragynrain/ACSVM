@@ -274,7 +274,7 @@ inputs (`research/combat/inputs/pass4/`) are the nearest moments we have.
    Addresses go into `docs/capture.md` section 9. A short summary goes
    here, under "Findings".
 3. **Your notes stay outside the repo**, in the research folder
-   (`D:\projects\ACSVM-research`), and are never shown to whoever
+   (`ACSVM-research`), and are never shown to whoever
    implements the rules.
 4. **Each finding is a hypothesis until a capture confirms it.** The
    harness will set the state the finding describes, take the roll and
